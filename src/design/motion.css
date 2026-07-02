@@ -1,0 +1,15 @@
+*{
+
+transition:
+
+background var(--fast),
+
+border-color var(--fast),
+
+color var(--fast),
+
+transform var(--fast),
+
+box-shadow var(--normal);
+
+}

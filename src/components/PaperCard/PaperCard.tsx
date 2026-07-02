@@ -1,0 +1,83 @@
+import "./PaperCard.css";
+import { Link } from "react-router-dom"; 
+import { ArrowRight, Clock3 } from "lucide-react";
+import type { Paper, Question } from "../../types/paper"; // Imported Question type if needed
+
+type Props = {
+  paper: Paper;
+  // 1. Add userAnswers to props to derive completion status
+  userAnswers?: Record<string, any>; 
+};
+
+export default function PaperCard({ paper, userAnswers = {} }: Props) {
+  
+  // 2. Helper function to check if a question is answered
+  const isAnswered = (question: Question) => {
+    const answer = userAnswers[question.id];
+    // Returns true if an answer exists and isn't empty/null
+    return answer !== undefined && answer !== null && answer !== "";
+  };
+
+  const totalQuestions = paper.sections.reduce(
+    (sum, section) => sum + section.questions.length,
+    0
+  );
+
+  // 3. Derived calculation based on the new architecture rule
+  const solvedQuestions = paper.sections.reduce(
+    (sum, section) =>
+      sum + section.questions.filter((q) => isAnswered(q)).length,
+    0
+  );
+
+  const progress =
+    totalQuestions === 0
+      ? 0
+      : Math.round((solvedQuestions / totalQuestions) * 100);
+
+  return (
+    <div className="paper-card glass">
+
+      <div className="paper-header">
+        <div>
+          <h2>{paper.title}</h2>
+          <p>
+            {paper.level} • {paper.year}
+          </p>
+        </div>
+
+        <div className="paper-duration">
+          <Clock3 size={16} />
+          {paper.duration} min
+        </div>
+      </div>
+
+      <div className="paper-progress">
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{
+              width: `${progress}%`,
+            }}
+          />
+        </div>
+        <span>{progress}%</span>
+      </div>
+
+      <div className="paper-footer">
+        <span>
+          {solvedQuestions} / {totalQuestions} solved
+        </span>
+
+        <Link
+          to={`/paper/${paper.id}`}
+          className="resume-button"
+        >
+          Resume
+          <ArrowRight size={16} />
+        </Link>
+      </div>
+
+    </div>
+  );
+}

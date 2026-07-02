@@ -1,0 +1,48 @@
+:root {
+
+/* Brand */
+
+--accent:#6842BD;
+--accent-hover:#7A55CC;
+--accent-soft:rgba(104,66,189,.16);
+
+/* Background */
+
+--bg:#111114;
+--bg-elevated:#17171C;
+
+/* Glass */
+
+--glass:rgba(255,255,255,.045);
+--glass-hover:rgba(255,255,255,.065);
+
+--glass-border:rgba(255,255,255,.08);
+
+/* Text */
+
+--text:#fff;
+--text-secondary:rgba(255,255,255,.68);
+--text-muted:rgba(255,255,255,.45);
+
+/* Radius */
+
+--radius-s:10px;
+--radius-m:14px;
+--radius-l:20px;
+--radius-xl:28px;
+
+/* Motion */
+
+--fast:.18s;
+--normal:.28s;
+--slow:.45s;
+
+/* Shadows */
+
+--shadow-soft:
+0 10px 30px rgba(0,0,0,.25);
+
+--shadow-glow:
+0 0 40px rgba(104,66,189,.22);
+
+}
