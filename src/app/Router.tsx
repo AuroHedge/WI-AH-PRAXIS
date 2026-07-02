@@ -28,7 +28,10 @@ export default function Router() {
           <Route path="/resources" element={<Resources />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/focus" element={<Focus />} />
-          <Route path="/paper/:id" element={<PaperView />} />
+          <Route
+            path="/paper/:attemptId"
+            element={<PaperView />}
+          />
         </Route>
       </Routes>
     </BrowserRouter>

@@ -452,3 +452,317 @@
     transform: translateY(0);
   }
 }
+
+.question-fade {
+    animation: questionFade .28s cubic-bezier(.2,.8,.2,1);
+}
+
+@keyframes questionFade {
+
+    from{
+
+        opacity:0;
+
+        transform:
+            translateY(10px)
+            scale(.985);
+
+    }
+
+    to{
+
+        opacity:1;
+
+        transform:
+            translateY(0)
+            scale(1);
+
+    }
+
+}
+
+.question-card{
+
+    position:relative;
+
+    overflow:hidden;
+
+    transition:
+        transform .25s ease,
+        box-shadow .25s ease;
+
+}
+
+.question-card:hover{
+
+    transform:translateY(-2px);
+
+    box-shadow:
+        0 25px 60px rgba(0,0,0,.18);
+
+}
+
+.question-header{
+
+    display:flex;
+
+    align-items:flex-start;
+
+    justify-content:space-between;
+
+    gap:24px;
+
+    margin-bottom:24px;
+
+}
+
+.question-title{
+
+    margin:0;
+
+    line-height:1.35;
+
+    flex:1;
+
+}
+
+.bookmark-btn{
+
+    width:42px;
+
+    height:42px;
+
+    border-radius:12px;
+
+    border:1px solid rgba(255,255,255,.08);
+
+    background:rgba(255,255,255,.04);
+
+    color:white;
+
+    font-size:22px;
+
+    cursor:pointer;
+
+    transition:.2s;
+
+}
+
+.bookmark-btn:hover{
+
+    transform:translateY(-2px);
+
+    border-color:#C49A2B;
+
+}
+
+.bookmark-btn.active{
+
+    color:#C49A2B;
+
+    border-color:#C49A2B;
+
+    box-shadow:
+        0 0 20px rgba(196,154,43,.25);
+
+}
+
+.q-dot.bookmarked{
+
+    position:relative;
+
+}
+
+.q-dot.bookmarked::after{
+
+    content:"";
+
+    position:absolute;
+
+    right:-2px;
+
+    top:-2px;
+
+    width:8px;
+
+    height:8px;
+
+    border-radius:50%;
+
+    background:#C49A2B;
+
+    box-shadow:
+        0 0 10px #C49A2B;
+
+}
+
+.progress-bar{
+
+    width:280px;
+
+    height:8px;
+
+    border-radius:999px;
+
+    overflow:hidden;
+
+    background:rgba(255,255,255,.05);
+
+    margin-top:12px;
+
+}
+
+.progress-fill{
+
+    height:100%;
+
+    border-radius:999px;
+
+    background:
+        linear-gradient(
+            90deg,
+            #C49A2B,
+            #F5D06A
+        );
+
+    transition:width .35s ease;
+
+    box-shadow:
+
+        0 0 18px rgba(196,154,43,.35);
+
+}
+
+.timer{
+
+    font-family:"DM Mono";
+
+    font-size:22px;
+
+    letter-spacing:.08em;
+
+    transition:.25s;
+
+}
+
+.opri-slot img {
+
+  width: 80%;
+
+  height: 80%;
+
+  object-fit: cover;
+
+}
+
+.pause-overlay{
+
+    position:fixed;
+
+    inset:0;
+
+    background:rgba(8,8,12,.55);
+
+    backdrop-filter:blur(16px);
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    z-index:999;
+
+    animation:fadeIn .2s ease;
+
+}
+
+.pause-card{
+
+    width:420px;
+
+    padding:42px;
+
+    border-radius:24px;
+
+    text-align:center;
+
+}
+
+.pause-card h1{
+
+    margin-bottom:16px;
+
+}
+
+.pause-card p{
+
+    opacity:.7;
+
+    margin-bottom:32px;
+
+}
+
+.q-dot{
+
+    transition:
+
+        .22s ease,
+
+        background .2s,
+
+        border-color .2s;
+
+}
+
+.q-dot:hover{
+
+    transform:scale(1.08);
+
+}
+
+.q-dot.done{
+
+    background:#C49A2B;
+
+    color:#111;
+
+    border-color:#C49A2B;
+
+}
+
+.q-dot.active{
+
+    transform:scale(1.12);
+
+}
+
+::-webkit-scrollbar{
+
+    width:8px;
+
+}
+
+::-webkit-scrollbar-track{
+
+    background:transparent;
+
+}
+
+::-webkit-scrollbar-thumb{
+
+    border-radius:999px;
+
+    background:
+
+        rgba(255,255,255,.14);
+
+}
+
+::-webkit-scrollbar-thumb:hover{
+
+    background:
+
+        rgba(196,154,43,.6);
+
+}

@@ -1,285 +1,632 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import "./PaperView.css";
 
 import logo from "../assets/opri site.svg";
 
 import municipal2024 from "../content/papers/municipal2024";
-import { loadProgress, saveProgress } from "../lib/storage";
-import { isAnswered } from "../lib/questionState";
+
 import QuestionRenderer from "../components/QuestionRenderer/QuestionRenderer";
 
+import { isAnswered } from "../lib/questionState";
+import { loadProgress, saveProgress } from "../lib/storage";
+
 export default function PaperView() {
+  const navigate = useNavigate();
+
   const paper = municipal2024;
+
   const saved = loadProgress(paper.id);
 
-  const [paperState, setPaperState] = useState(paper);
-
-  const [sectionIndex, setSectionIndex] = useState(saved?.sectionIndex ?? 0);
-  const [questionIndex, setQuestionIndex] = useState(saved?.questionIndex ?? 0);
-
-const [selectedHighlights, setSelectedHighlights] = useState<number[]>([]);
-
-useEffect(() => {
-  const interval = setInterval(() => {
-    setTimeLeft((t) => Math.max(0, t - 1));
-  }, 1000);
-
-  return () => clearInterval(interval);
-}, []);
-
-  // optional future use
-  const [completed, setCompleted] = useState<Record<string, boolean>>(
-    saved?.completed ?? {}
+  const [paperState, setPaperState] = useState(
+    structuredClone(paper)
   );
 
-  const currentSection = paperState.sections[sectionIndex];
-  const currentQuestion = currentSection.questions[questionIndex];
+  const [sectionIndex, setSectionIndex] = useState(
+    saved?.sectionIndex ?? 0
+  );
 
-const sectionDuration =
-  currentSection.duration ?? paper.duration * 60;
+  const [questionIndex, setQuestionIndex] = useState(
+    saved?.questionIndex ?? 0
+  );
 
-const [timeLeft, setTimeLeft] = useState(sectionDuration);
+  const [paused, setPaused] = useState(false);
 
-useEffect(() => {
-  const sectionDuration =
-    currentSection.duration ?? paper.duration * 60;
+  const [bookmarks, setBookmarks] = useState<string[]>(
+    saved?.bookmarks ?? []
+  );
 
-  setTimeLeft(sectionDuration);
-}, [sectionIndex]);
+  const [warningShown, setWarningShown] = useState(false);
 
-  // ---------------- ANSWERS ----------------
-  const setAnswer = (value: any) => {
-    setPaperState((prev) => {
-      const updated = structuredClone(prev);
-      updated.sections[sectionIndex].questions[questionIndex].userAnswer = value;
-      return updated;
-    });
-  };
+  const [timeLeft, setTimeLeft] = useState(
+    saved?.timeLeft ?? paper.duration * 60
+  );
 
-  function calculateScore(paperState: any) {
-  let score = 0;
-  let total = 0;
+  const currentSection =
+    paperState.sections[sectionIndex];
 
-  for (const section of paperState.sections) {
-    for (const q of section.questions) {
-      if (!q.correctAnswer) continue;
+  const currentQuestion =
+    currentSection.questions[questionIndex];
 
-      total++;
-
-      if (q.type === "mcq" || q.type === "truefalse") {
-        if (q.userAnswer === q.correctAnswer) score++;
-      }
-
-      if (q.type === "short") {
-        if (
-          q.userAnswer?.toString().trim().toLowerCase() ===
-          q.correctAnswer.toString().trim().toLowerCase()
-        ) {
-          score++;
-        }
-      }
-
-      if (q.type === "error-highlight") {
-        const correct =
-          JSON.stringify(q.userAnswer?.sort?.()) ===
-          JSON.stringify(q.correctHighlights?.sort?.());
-
-        if (correct) score++;
-      }
-    }
-  }
-
-  return { score, total };
-}
-
-const finishPaper = () => {
-  const result = calculateScore(paperState);
-
-  saveProgress(paper.id, {
-    sectionIndex,
-    questionIndex,
-    timeLeft,
-    result,
-  });
-
-  alert(`Score: ${result.score}/${result.total}`);
-
-  window.location.href = "/papers";
-};
+  const currentKey =
+    `${sectionIndex}-${questionIndex}`;
 
   // ---------------- TIMER ----------------
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeLeft((t) => Math.max(0, t - 1));
+
+    if (paused) return;
+
+    const timer = setInterval(() => {
+
+      setTimeLeft((t) => {
+
+        if (t <= 0) return 0;
+
+        return t - 1;
+
+      });
+
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, []);
+    return () => clearInterval(timer);
+
+  }, [paused]);
+
+  useEffect(() => {
+
+    if (
+      timeLeft === 600 &&
+      !warningShown
+    ) {
+
+      setWarningShown(true);
+
+      window.dispatchEvent(
+        new CustomEvent("notify", {
+          detail: {
+            title: "10 minutes remaining",
+            type: "warning",
+          },
+        })
+      );
+
+    }
+
+    if (timeLeft === 0) {
+
+      window.dispatchEvent(
+        new CustomEvent("notify", {
+          detail: {
+            title: "Time elapsed",
+            description:
+              "You may continue working.",
+            type: "danger",
+          },
+        })
+      );
+
+    }
+
+  }, [timeLeft]);
+
+  // ---------------- ANSWERS ----------------
+
+  const setAnswer = (value: any) => {
+
+    setPaperState((prev) => {
+
+      const updated =
+        structuredClone(prev);
+
+      updated.sections
+        [sectionIndex]
+        .questions
+        [questionIndex]
+        .userAnswer = value;
+
+      return updated;
+
+    });
+
+  };
+
+  // ---------------- BOOKMARKS ----------------
+
+  const bookmarked =
+    bookmarks.includes(currentKey);
+
+  function toggleBookmark() {
+
+    if (bookmarked) {
+
+      setBookmarks((b) =>
+        b.filter((x) => x !== currentKey)
+      );
+
+    }
+
+    else {
+
+      setBookmarks((b) => [
+        ...b,
+        currentKey,
+      ]);
+
+    }
+
+  }
 
   // ---------------- PROGRESS ----------------
-  const totalQuestions = paperState.sections.reduce(
-    (acc, s) => acc + s.questions.length,
-    0
-  );
 
-  const currentFlatIndex =
-    paperState.sections
-      .slice(0, sectionIndex)
-      .reduce((acc, s) => acc + s.questions.length, 0) +
-    questionIndex +
-    1;
+  const answered =
+    useMemo(() => {
 
-  const progress = (currentFlatIndex / totalQuestions) * 100;
+      let count = 0;
+
+      paperState.sections.forEach((section) =>
+
+        section.questions.forEach((q) => {
+
+          if (isAnswered(q))
+            count++;
+
+        })
+
+      );
+
+      return count;
+
+    }, [paperState]);
+
+  const totalQuestions =
+    paperState.sections.reduce(
+
+      (acc, s) =>
+        acc + s.questions.length,
+
+      0
+
+    );
+
+  const progress =
+    answered / totalQuestions * 100;
 
   // ---------------- AUTO SAVE ----------------
+
   useEffect(() => {
-    saveProgress(paper.id, {
-      sectionIndex,
-      questionIndex,
-      completed,
-      timeLeft,
-    });
-  }, [sectionIndex, questionIndex, completed, timeLeft]);
 
-  // ---------------- NAV ----------------
-  const goNext = () => {
-    const isLastQ = questionIndex === currentSection.questions.length - 1;
+    saveProgress(
 
-    if (!isLastQ) {
+      paper.id,
+
+      {
+
+        sectionIndex,
+
+        questionIndex,
+
+        timeLeft,
+
+        bookmarks,
+
+      }
+
+    );
+
+  }, [
+
+    sectionIndex,
+
+    questionIndex,
+
+    bookmarks,
+
+    timeLeft,
+
+    paper.id,
+
+  ]);
+
+  // ---------------- NAVIGATION ----------------
+
+  function goNext() {
+
+    if (
+      questionIndex <
+      currentSection.questions.length - 1
+    ) {
+
       setQuestionIndex((q) => q + 1);
-    } else if (sectionIndex < paperState.sections.length - 1) {
+
+      return;
+
+    }
+
+    if (
+      sectionIndex <
+      paperState.sections.length - 1
+    ) {
+
       setSectionIndex((s) => s + 1);
+
       setQuestionIndex(0);
-    }
-  };
 
-  const goBack = () => {
+      return;
+
+    }
+
+    navigate("/review");
+
+  }
+
+  function goBack() {
+
     if (questionIndex > 0) {
+
       setQuestionIndex((q) => q - 1);
-    } else if (sectionIndex > 0) {
-      const prev = paperState.sections[sectionIndex - 1];
-      setSectionIndex((s) => s - 1);
-      setQuestionIndex(prev.questions.length - 1);
+
+      return;
+
     }
-  };
 
-  const saveAndExit = () => {
-    saveProgress(paper.id, {
-      sectionIndex,
-      questionIndex,
-      completed,
-      timeLeft,
-    });
+    if (sectionIndex > 0) {
 
-    window.location.href = "/papers";
-  };
+      const previous =
+        paperState.sections[
+          sectionIndex - 1
+        ];
 
-  // ---------------- RENDER ----------------
-  return (
-    <div className="paper-view">
+      setSectionIndex((s) => s - 1);
 
-      {/* SIDEBAR */}
-      <aside className="question-sidebar glass">
-        <h2 className="paper-title">{paperState.title}</h2>
+      setQuestionIndex(
+        previous.questions.length - 1
+      );
 
-        {paperState.sections.map((section, sIdx) => (
-          <div key={section.id} className="section-block">
-            <div className="section-label">{section.title}</div>
+    }
 
-            <div className="question-timeline">
-              {section.questions.map((q, qIdx) => {
-                const isActive =
-                  sIdx === sectionIndex && qIdx === questionIndex;
+  }
 
-                const isDone = isAnswered(q);
+  function saveAndExit() {
 
-                const state = isDone
-                  ? "done"
-                  : isActive
-                  ? "active"
-                  : "todo";
+    saveProgress(
 
-                return (
-                  <div
-                    key={q.id}
-                    className={`q-dot ${state}`}
-                    onClick={() => {
-                      setSectionIndex(sIdx);
-                      setQuestionIndex(qIdx);
-                    }}
-                  >
-                    {q.id}
-                  </div>
+      paper.id,
+
+      {
+
+        sectionIndex,
+
+        questionIndex,
+
+        timeLeft,
+
+        bookmarks,
+
+      }
+
+    );
+
+    navigate("/papers");
+
+  }
+
+  const timeColour =
+    timeLeft === 0
+      ? "#ff5959"
+      : "white";
+return (
+  <div className="paper-view">
+
+    {/* SIDEBAR */}
+
+    <aside className="question-sidebar glass">
+
+      <h2 className="paper-title">
+        {paperState.title}
+      </h2>
+
+      {paperState.sections.map((section, sIdx) => (
+
+        <div
+          key={section.id}
+          className="section-block"
+        >
+
+          <div className="section-label">
+            {section.title}
+          </div>
+
+          <div className="question-timeline">
+
+            {section.questions.map((q, qIdx) => {
+
+              const active =
+                sIdx === sectionIndex &&
+                qIdx === questionIndex;
+
+              const done =
+                isAnswered(q);
+
+              const bookmarked =
+                bookmarks.includes(
+                  `${sIdx}-${qIdx}`
                 );
-              })}
-            </div>
+
+              return (
+
+                <button
+
+                  key={q.id}
+
+                  className={
+                    `q-dot ${
+                      active
+                        ? "active"
+                        : done
+                        ? "done"
+                        : ""
+                    } ${
+                      bookmarked
+                        ? "bookmarked"
+                        : ""
+                    }`
+                  }
+
+                  onClick={() => {
+
+                    setSectionIndex(sIdx);
+
+                    setQuestionIndex(qIdx);
+
+                  }}
+
+                >
+
+                  {q.id}
+
+                </button>
+
+              );
+
+            })}
+
           </div>
-        ))}
-      </aside>
 
-      {/* MAIN */}
-      <main className="paper-content">
-
-        {/* HEADER */}
-        <div className="paper-header-bar">
-          <div className="paper-counter">
-            QUESTION {currentQuestion.id} —{" "}
-            {currentSection.title.toUpperCase()}
-          </div>
-
-          
-
-          <div className="paper-brand">
-            <div className="opri-slot">
-              <img src={logo} alt="OPRI" />
-            </div>
-          </div>
         </div>
 
-        <div className="timer">
-            {Math.floor(timeLeft / 60)}:
-            {(timeLeft % 60).toString().padStart(2, "0")}
-          </div>
-        
-        <div className="progress-bar">
-            <div
-              className="progress-fill"
-              style={{ width: `${progress}%` }}
-            />
+      ))}
+
+    </aside>
+
+    {/* MAIN */}
+
+    <main className="paper-content">
+
+      {/* HEADER */}
+
+      <div className="paper-header-bar">
+
+        <div>
+
+          <div className="paper-counter">
+
+            QUESTION {currentQuestion.id}
+
+            {" — "}
+
+            {currentSection.title.toUpperCase()}
+
           </div>
 
-        {/* QUESTION */}
-        <div key={currentQuestion.id} className="question-fade">
-            <div className="glass problem-card question-card">
+          <div className="progress-bar">
+
+            <div
+
+              className="progress-fill"
+
+              style={{
+
+                width: `${progress}%`
+
+              }}
+
+            />
+
+          </div>
+
+        </div>
+
+        <div className="paper-brand">
+
+          <div className="timer">
+
+            <span
+              style={{
+                color: timeColour
+              }}
+            >
+
+              {Math.floor(timeLeft / 60)}
+
+              :
+
+              {(timeLeft % 60)
+                .toString()
+                .padStart(2, "0")}
+
+            </span>
+
+          </div>
+
+          <div className="opri-slot">
+
+            <img
+
+              src={logo}
+
+              alt="OPRI"
+
+            />
+
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* QUESTION */}
+
+      <div
+        key={currentKey}
+        className="question-fade"
+      >
+
+        <div className="glass problem-card question-card">
+
+          <div className="question-header">
+
             <h1 className="question-title">
-                {currentQuestion.title}
+
+              {currentQuestion.title}
+
             </h1>
 
-            <QuestionRenderer
-                question={currentQuestion}
-                setAnswer={setAnswer}
-            />
-            </div>
+            <button
+
+              className={
+                bookmarked
+                  ? "bookmark-btn active"
+                  : "bookmark-btn"
+              }
+
+              onClick={toggleBookmark}
+
+            >
+
+              {bookmarked ? "★" : "☆"}
+
+            </button>
+
+          </div>
+
+          <QuestionRenderer
+
+            question={currentQuestion}
+
+            setAnswer={setAnswer}
+
+          />
+
         </div>
-        {/* CONTROLS */}
-        <div className="paper-controls">
-          <button onClick={goBack} className="control-btn">
-            ← Back
-          </button>
+
+      </div>
+
+      {/* CONTROLS */}
+
+      <div className="paper-controls">
+
+        <button
+
+          className="control-btn"
+
+          onClick={goBack}
+
+        >
+
+          ← Back
+
+        </button>
+
+        <button
+
+          className="control-btn secondary"
+
+          onClick={() =>
+            setPaused(!paused)
+          }
+
+        >
+
+          {paused
+            ? "Resume"
+            : "Pause"}
+
+        </button>
+
+        <button
+
+          className="control-btn secondary"
+
+          onClick={saveAndExit}
+
+        >
+
+          Save & Exit
+
+        </button>
+
+        <button
+
+          className="control-btn primary"
+
+          onClick={goNext}
+
+        >
+
+          {sectionIndex ===
+            paperState.sections.length - 1 &&
+           questionIndex ===
+            currentSection.questions.length - 1
+
+            ? "Submit"
+
+            : "Next →"}
+
+        </button>
+
+      </div>
+
+    </main>
+
+    {paused && (
+
+      <div className="pause-overlay">
+
+        <div className="pause-card glass">
+
+          <h1>
+
+            Exam Paused
+
+          </h1>
+
+          <p>
+
+            Timer stopped.
+
+          </p>
 
           <button
-            onClick={saveAndExit}
-            className="control-btn secondary"
+
+            className="control-btn primary"
+
+            onClick={() =>
+              setPaused(false)
+            }
+
           >
-            Save & Exit
+
+            Resume
+
           </button>
 
-          <button onClick={goNext} className="control-btn primary">
-            Next →
-          </button>
         </div>
 
-      </main>
-    </div>
-  );
-}
+      </div>
+
+    )}
+
+  </div>
+);}
