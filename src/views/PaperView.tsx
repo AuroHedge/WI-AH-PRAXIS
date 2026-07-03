@@ -480,6 +480,8 @@ return (
 
                   onClick={() => {
 
+                    playSound(navRef)
+
                     setSectionIndex(sIdx);
 
                     setQuestionIndex(qIdx);
@@ -574,15 +576,25 @@ return (
 
             <button
               className={`bookmark-btn ${
+
                 bookmarks.includes(questionKey) ? "active" : ""
+
               }`}
+
               onClick={toggleBookmark}
+
               aria-label="Bookmark question"
+
             >
+
               <Bookmark
+
                 size={18}
+
                 fill={bookmarks.includes(questionKey) ? "currentColor" : "none"}
+              
               />
+            
             </button>
 
           </div>
