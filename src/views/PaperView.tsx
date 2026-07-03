@@ -1,3 +1,5 @@
+import { Bookmark } from "lucide-react";
+
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -33,9 +35,9 @@ export default function PaperView() {
 
   const [paused, setPaused] = useState(false);
 
-  const [bookmarks, setBookmarks] = useState<string[]>(
-    saved?.bookmarks ?? []
-  );
+  const [bookmarks, setBookmarks] = useState<string[]>([]);
+
+  const questionKey = `${sectionIndex}-${questionIndex}`;
 
   const [warningShown, setWarningShown] = useState(false);
 
@@ -110,6 +112,7 @@ export default function PaperView() {
     }
 
   }, [timeLeft]);
+  
 
   // ---------------- ANSWERS ----------------
 
@@ -137,29 +140,18 @@ export default function PaperView() {
   const bookmarked =
     bookmarks.includes(currentKey);
 
-  function toggleBookmark() {
-
-    if (bookmarked) {
-
-      setBookmarks((b) =>
-        b.filter((x) => x !== currentKey)
-      );
-
+  const toggleBookmark = () => {
+  setBookmarks((prev) => {
+    if (prev.includes(questionKey)) {
+      return prev.filter((k) => k !== questionKey);
     }
-
-    else {
-
-      setBookmarks((b) => [
-        ...b,
-        currentKey,
-      ]);
-
-    }
-
-  }
+    return [...prev, questionKey];
+  });
+};
 
   // ---------------- PROGRESS ----------------
 
+  
   const answered =
     useMemo(() => {
 
@@ -192,6 +184,13 @@ export default function PaperView() {
 
   const progress =
     answered / totalQuestions * 100;
+
+  const answeredCount = paperState.sections.reduce(
+    (count, section) =>
+        count +
+        section.questions.filter(q => isAnswered(q)).length,
+    0
+);
 
   // ---------------- AUTO SAVE ----------------
 
@@ -408,73 +407,48 @@ return (
 
       <div className="paper-header-bar">
 
-        <div>
-
           <div className="paper-counter">
-
-            QUESTION {currentQuestion.id}
-
-            {" — "}
-
-            {currentSection.title.toUpperCase()}
-
+              QUESTION {currentQuestion.id}
+              {" — "}
+              {currentSection.title.toUpperCase()}
           </div>
 
-          <div className="progress-bar">
+          <div className="paper-progress">
 
-            <div
+              <div className="progress-bar">
+                  <div
+                      className="progress-fill"
+                      style={{
+                          width: `${progress}%`
+                      }}
+                 />
+              </div>
 
-              className="progress-fill"
-
-              style={{
-
-                width: `${progress}%`
-
-              }}
-
-            />
-
-          </div>
-
-        </div>
-
-        <div className="paper-brand">
-
-          <div className="timer">
-
-            <span
-              style={{
-                color: timeColour
-              }}
-            >
-
-              {Math.floor(timeLeft / 60)}
-
-              :
-
-              {(timeLeft % 60)
-                .toString()
-                .padStart(2, "0")}
-
+            <span className="progress-text">
+            {answeredCount}/{totalQuestions}
             </span>
 
           </div>
 
-          <div className="opri-slot">
+      <div className="paper-brand">
 
-            <img
-
-              src={logo}
-
-              alt="OPRI"
-
-            />
-
+          <div
+              className="timer"
+              style={{ color: timeColour }}
+          >
+              {Math.floor(timeLeft / 60)}:
+              {(timeLeft % 60)
+                  .toString()
+                  .padStart(2, "0")}
           </div>
 
-        </div>
+          <div className="opri-slot">
+              <img src={logo} alt="OPRI" />
+          </div>
 
       </div>
+
+    </div>
 
       {/* QUESTION */}
 
@@ -494,19 +468,16 @@ return (
             </h1>
 
             <button
-
-              className={
-                bookmarked
-                  ? "bookmark-btn active"
-                  : "bookmark-btn"
-              }
-
+              className={`bookmark-btn ${
+                bookmarks.includes(questionKey) ? "active" : ""
+              }`}
               onClick={toggleBookmark}
-
+              aria-label="Bookmark question"
             >
-
-              {bookmarked ? "★" : "☆"}
-
+              <Bookmark
+                size={18}
+                fill={bookmarks.includes(questionKey) ? "currentColor" : "none"}
+              />
             </button>
 
           </div>
