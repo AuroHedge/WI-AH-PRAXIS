@@ -20,17 +20,6 @@ body {
 }
 
 /* LAYOUT */
-.app-shell {
-  display: grid;
-  grid-template-columns: 260px 1fr;
-  height: 100vh;
-}
-
-/* MAIN */
-.app-main {
-  display: flex;
-  flex-direction: column;
-}
 
 /* TOPBAR */
 .topbar {

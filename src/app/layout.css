@@ -1,19 +1,23 @@
 .app-shell {
 
-    display:flex;
+    display: flex;
 
-    min-height:100vh;
+    min-height: 100vh;
 
-    background:var(--bg);
+    background: var(--bg);
 
 }
 
-.app-main{
+.app-main {
 
-    flex:1;
+    flex: 1;
 
-    padding:48px;
+    min-width: 0;
 
-    overflow:auto;
+    padding: 48px;
 
+    overflow: auto;
+
+    transition: all .3s ease;
+    
 }
