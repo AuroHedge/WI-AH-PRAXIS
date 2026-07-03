@@ -1,3 +1,69 @@
+import { useRef } from "react";
+
+import selectSound from "../assets/sfx/answer select.ogg";
+import questionNavSound from "../assets/sfx/switch questions.ogg";
+import bookmarkSound from "../assets/sfx/bookmark.ogg";
+import reviewSound from "../assets/sfx/review.ogg"
+import exitSound from "../assets/sfx/save.ogg"
+
+
+/*
+export default function PaperView() {
+  const clickRef = useRef<HTMLAudioElement | null>(null);
+  const nextRef = useRef<HTMLAudioElement | null>(null);
+  const bookmarkRef = useRef<HTMLAudioElement | null>(null);
+
+  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
+    const audio = ref.current;
+    if (!audio) return;
+    audio.currentTime = 0;
+    audio.play();
+  };
+
+  const setAnswer = (value: any) => {
+    playSound(clickRef);
+    setPaperState((prev) => {
+      const updated = structuredClone(prev);
+      updated.sections[sectionIndex].questions[questionIndex].userAnswer = value;
+      return updated;
+    });
+  };
+
+  function goNext() {
+    playSound(nextRef);
+    // your existing goNext logic...
+  }
+
+  const toggleBookmark = () => {
+    playSound(bookmarkRef);
+    setBookmarks((prev) => {
+      if (prev.includes(questionKey)) {
+        return prev.filter((k) => k !== questionKey);
+      }
+      return [...prev, questionKey];
+    });
+  };
+
+  return (
+    <>
+      <audio ref={clickRef} src={clickSound} preload="auto" />
+      <audio ref={nextRef} src={nextSound} preload="auto" />
+      <audio ref={bookmarkRef} src={bookmarkSound} preload="auto" />
+    </>
+  );
+}
+*/
+
+
+
+
+
+
+
+
+
+
+
 import { Bookmark } from "lucide-react";
 
 import { useEffect, useMemo, useState } from "react";
@@ -15,6 +81,24 @@ import { isAnswered } from "../lib/questionState";
 import { loadProgress, saveProgress } from "../lib/storage";
 
 export default function PaperView() {
+
+  const selectRef = useRef<HTMLAudioElement | null>(null);
+
+  const navRef = useRef<HTMLAudioElement | null>(null);
+
+  const bookmarkRef = useRef<HTMLAudioElement | null>(null);
+
+  const exitRef = useRef<HTMLAudioElement | null>(null);
+
+  const reviewRef = useRef<HTMLAudioElement | null>(null);
+
+  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
+      const audio = ref.current;
+      if (!audio) return;
+      audio.currentTime = 0;
+      audio.play();
+    };
+
   const navigate = useNavigate();
 
   const paper = municipal2024;
@@ -118,6 +202,8 @@ export default function PaperView() {
 
   const setAnswer = (value: any) => {
 
+    playSound(selectRef);
+
     setPaperState((prev) => {
 
       const updated =
@@ -138,15 +224,25 @@ export default function PaperView() {
   // ---------------- BOOKMARKS ----------------
 
   const bookmarked =
+
     bookmarks.includes(currentKey);
 
   const toggleBookmark = () => {
+
+    playSound(bookmarkRef);
+
   setBookmarks((prev) => {
+
     if (prev.includes(questionKey)) {
+
       return prev.filter((k) => k !== questionKey);
+
     }
+
     return [...prev, questionKey];
+
   });
+
 };
 
   // ---------------- PROGRESS ----------------
@@ -232,6 +328,8 @@ export default function PaperView() {
 
   function goNext() {
 
+    playSound(navRef);
+
     if (
       questionIndex <
       currentSection.questions.length - 1
@@ -262,6 +360,8 @@ export default function PaperView() {
 
   function goBack() {
 
+    playSound(navRef);
+
     if (questionIndex > 0) {
 
       setQuestionIndex((q) => q - 1);
@@ -289,6 +389,8 @@ export default function PaperView() {
 
   function saveAndExit() {
 
+    playSound(exitRef);
+
     saveProgress(
 
       paper.id,
@@ -307,8 +409,11 @@ export default function PaperView() {
 
     );
 
+    setTimeout(() => {
+
     navigate("/papers");
 
+    }, 120);
   }
 
   const timeColour =
@@ -598,6 +703,12 @@ return (
       </div>
 
     )}
+
+    <audio ref={navRef} src={questionNavSound} preload="auto" />
+    <audio ref={selectRef} src={selectSound} preload="auto" />
+    <audio ref={bookmarkRef} src={bookmarkSound} preload="auto" />
+    <audio ref={reviewRef} src={reviewSound} preload="auto" />
+    <audio ref={exitRef} src={exitSound} preload="auto" />
 
   </div>
 );}
