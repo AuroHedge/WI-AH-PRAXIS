@@ -1,3 +1,5 @@
+
+
 import { papers } from "../content";
 
 import PaperCard from "../components/PaperCard/PaperCard";
@@ -12,10 +14,10 @@ export default function Papers() {
 
         <div>
 
-          <h1>Papers</h1>
+          <h1>Задания</h1>
 
           <p>
-            Practice olympiad papers and track your progress.
+            Практикуйся на онлайн-тренажёрах и заданиях прошлых лет, отслеживай прогресс.
           </p>
 
         </div>

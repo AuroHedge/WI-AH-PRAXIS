@@ -1,0 +1,302 @@
+/* ===========================
+   NOTIFICATION STACK
+   =========================== */
+
+.notification-center {
+
+    position: fixed;
+
+    right: 28px;
+    bottom: 28px;
+
+    display: flex;
+    flex-direction: column;
+
+    align-items: flex-end;
+
+    gap: 14px;
+
+    z-index: 9999;
+
+    pointer-events: none;
+
+}
+
+
+/* ===========================
+   CARD
+   =========================== */
+
+.notification {
+
+    width: 340px;
+
+    overflow: hidden;
+
+    border-radius: 18px;
+
+    background: rgba(255,255,255,.055);
+
+    border: 1px solid rgba(255,255,255,.08);
+
+    backdrop-filter: blur(26px);
+
+    box-shadow:
+        0 12px 40px rgba(0,0,0,.28),
+        inset 0 1px 0 rgba(255,255,255,.05);
+
+    pointer-events: auto;
+
+    position: relative;
+
+}
+
+.notification.show {
+
+    animation:
+        notificationIn
+        .35s
+        cubic-bezier(.22,1,.36,1)
+        forwards;
+
+}
+
+.notification.hide {
+
+    animation:
+        notificationOut
+        .25s
+        ease
+        forwards;
+
+}
+
+/* ===========================
+   CONTENT
+   =========================== */
+
+.notification-content {
+
+    display: flex;
+
+    gap: 14px;
+
+    align-items: flex-start;
+
+    padding: 16px 18px;
+
+}
+
+
+.notification-icon {
+
+    flex-shrink: 0;
+
+    margin-top: 1px;
+
+}
+
+
+.notification-text {
+
+    flex: 1;
+
+    min-width: 0;
+
+}
+
+
+.notification-title {
+
+    font-size: 15px;
+
+    font-weight: 700;
+
+    color: white;
+
+    line-height: 1.2;
+
+}
+
+
+.notification-description {
+
+    margin-top: 5px;
+
+    color: rgba(255,255,255,.72);
+
+    font-size: 13px;
+
+    line-height: 1.45;
+
+}
+
+
+/* ===========================
+   TIMER BAR
+   =========================== */
+
+.notification-progress {
+
+    position: absolute;
+
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    height: 3px;
+
+    transform-origin: left;
+
+    animation-name: notificationTimer;
+
+    animation-timing-function: linear;
+
+    animation-fill-mode: forwards;
+
+}
+
+
+/* ===========================
+   SUCCESS
+   =========================== */
+
+.notification.success .notification-icon {
+
+    color: #4ADE80;
+
+}
+
+.notification.success .notification-progress {
+
+    background: #4ADE80;
+
+}
+
+
+/* ===========================
+   WARNING
+   =========================== */
+
+.notification.warning .notification-icon {
+
+    color: #FBBF24;
+
+}
+
+.notification.warning .notification-progress {
+
+    background: #FBBF24;
+
+}
+
+
+/* ===========================
+   DANGER
+   =========================== */
+
+.notification.danger .notification-icon {
+
+    color: #EF4444;
+
+}
+
+.notification.danger .notification-progress {
+
+    background: #EF4444;
+
+}
+
+
+/* ===========================
+   INFO
+   =========================== */
+
+.notification.info .notification-icon {
+
+    color: #6842BD;
+
+}
+
+.notification.info .notification-progress {
+
+    background: #6842BD;
+
+}
+
+
+/* ===========================
+   ANIMATIONS
+   =========================== */
+
+@keyframes notificationIn {
+
+    from {
+
+        opacity: 0;
+
+        transform:
+            translateX(80px)
+            scale(.96);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform:
+            translateX(0)
+            scale(1);
+
+    }
+
+}
+
+@keyframes notificationTimer {
+
+    from {
+
+        transform: scaleX(1);
+
+    }
+
+    to {
+
+        transform: scaleX(0);
+
+    }
+
+}
+
+@keyframes notificationOut {
+
+    from {
+
+        opacity: 1;
+
+        transform:
+            translateX(0)
+            scale(1);
+
+        max-height: 120px;
+
+        margin-top: 0;
+
+    }
+
+    to {
+
+        opacity: 0;
+
+        transform:
+            translateX(-40px)
+            scale(.96);
+
+        max-height: 0;
+
+        margin-top: -14px;
+
+    }
+
+}

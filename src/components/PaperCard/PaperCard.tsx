@@ -128,7 +128,7 @@ export default function PaperCard({ paper, userAnswers = {} }: Props) {
 
         <div className="paper-duration">
           <Clock3 size={16} />
-          {paper.duration} min
+          {paper.duration} мин
         </div>
       </div>
 
@@ -146,7 +146,7 @@ export default function PaperCard({ paper, userAnswers = {} }: Props) {
 
       <div className="paper-footer">
         <span>
-          {solvedQuestions} / {totalQuestions} solved
+          {solvedQuestions} / {totalQuestions} решено
         </span>
 
         <Link
@@ -154,7 +154,7 @@ export default function PaperCard({ paper, userAnswers = {} }: Props) {
           to={`/paper/${paper.id}`}
           className="resume-button"
         >
-          Resume
+          Продолжить
           <ArrowRight size={16} />
         </Link>
       </div>

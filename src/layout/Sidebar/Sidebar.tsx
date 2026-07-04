@@ -71,29 +71,29 @@ import logocompact from "../../assets/praxis light small site.svg"
 
 const items = [
   {
-    title: "Learning",
+    title: "Учебное",
     links: [
-      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { to: "/modules", label: "Modules", icon: Folder },
+      { to: "/dashboard", label: "Дэшборд", icon: LayoutDashboard },
+      { to: "/modules", label: "Модули", icon: Folder },
     ],
   },
   {
-    title: "Practice",
+    title: "Практика",
     links: [
-      { to: "/papers", label: "Papers", icon: FileText },
+      { to: "/papers", label: "Задания", icon: FileText },
     ],
   },
   {
-    title: "Tools",
+    title: "Инструменты",
     links: [
-      { to: "/focus", label: "Focus", icon: Timer },
-      { to: "/resources", label: "Resources", icon: BookOpen },
+      { to: "/focus", label: "Фокусировка", icon: Timer },
+      { to: "/resources", label: "Ресурсы", icon: BookOpen },
     ],
   },
   {
-    title: "Settings",
+    title: "Параметра",
     links: [
-      { to: "/settings", label: "Settings", icon: Settings },
+      { to: "/settings", label: "Настройки", icon: Settings },
     ],
   },
 ];
@@ -199,7 +199,7 @@ export default function Sidebar() {
       <div className="sidebar-bottom">
         <button className="sidebar-item logout">
           <LogOut size={18} />
-          <span>Log out</span>
+          <span>Выйти</span>
         </button>
       </div>
       <audio ref={clickRef} src={select2Sound} preload="auto" />

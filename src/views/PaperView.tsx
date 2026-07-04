@@ -172,7 +172,7 @@ export default function PaperView() {
       window.dispatchEvent(
         new CustomEvent("notify", {
           detail: {
-            title: "10 minutes remaining",
+            title: "Остаётся 10 минут. Тестирование не закроектся.",
             type: "warning",
           },
         })
@@ -185,9 +185,9 @@ export default function PaperView() {
       window.dispatchEvent(
         new CustomEvent("notify", {
           detail: {
-            title: "Time elapsed",
+            title: "Время вышло",
             description:
-              "You may continue working.",
+              "Вы можете продолжить работу.",
             type: "danger",
           },
         })
@@ -623,7 +623,7 @@ return (
 
         >
 
-          ← Back
+          ← Назад
 
         </button>
 
@@ -639,7 +639,7 @@ return (
 
           {paused
             ? "Resume"
-            : "Pause"}
+            : "Пауза"}
 
         </button>
 
@@ -651,7 +651,7 @@ return (
 
         >
 
-          Save & Exit
+          Сохранить & выйти
 
         </button>
 
@@ -668,9 +668,9 @@ return (
            questionIndex ===
             currentSection.questions.length - 1
 
-            ? "Submit"
+            ? "Закончить"
 
-            : "Next →"}
+            : "Дальше →"}
 
         </button>
 
@@ -686,13 +686,13 @@ return (
 
           <h1>
 
-            Exam Paused
+            Тестирование приостановлено.
 
           </h1>
 
           <p>
 
-            Timer stopped.
+            Таймер заморожен.
 
           </p>
 
@@ -706,7 +706,7 @@ return (
 
           >
 
-            Resume
+            Вернуться
 
           </button>
 
