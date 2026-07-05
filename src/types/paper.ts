@@ -1,19 +1,48 @@
-export interface Question {
+export type BaseQuestion = {
   id: number;
   title: string;
-  type: "mcq" | "truefalse" | "short" | "long" | "error-highlight";
+  type: "mcq" | "short" | "long" | "truefalse" | "error-highlight";
 
-  options?: string[];
+  userAnswer: any;
+};
 
-  // 👇 correct answer system
-  correctAnswer?: any;
+export type MCQQuestion = BaseQuestion & {
+  type: "mcq";
+  prompt?: string;
+  options: string[];
+  correctAnswer: number;
+};
 
-  // for highlight questions
-  correctHighlights?: number[];
+export type ShortQuestion = BaseQuestion & {
+  type: "short";
+  prompt?: string;
+  correctAnswer: string;
+};
 
-  userAnswer?: any;
-}
+export type LongQuestion = BaseQuestion & {
+  type: "long";
+  prompt?: string;
+};
 
+export type TrueFalseQuestion = BaseQuestion & {
+  type: "truefalse";
+  prompt?: string;
+  correctAnswer: boolean;
+};
+
+export type ErrorHighlightQuestion = BaseQuestion & {
+  type: "error-highlight";
+  prompt?: string;
+  correctHighlights: number[];
+};
+
+export type Question =
+  | MCQQuestion
+  | ShortQuestion
+  | LongQuestion
+  | TrueFalseQuestion
+  | ErrorHighlightQuestion;
+  
 export interface PaperSection {
   id: string;
   title: string;

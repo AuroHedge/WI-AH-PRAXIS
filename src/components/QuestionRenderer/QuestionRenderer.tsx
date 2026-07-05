@@ -8,6 +8,7 @@ import TrueFalse from "../../types/TrueFalse";
 type Props = {
   question: Question;
   setAnswer: (value: any) => void;
+  readonly?: boolean;
 };
 
 export default function QuestionRenderer({
@@ -15,25 +16,59 @@ export default function QuestionRenderer({
   setAnswer,
 }: Props) {
   switch (question.type) {
+
     case "mcq":
       return (
-        <MCQ question={question} setAnswer={setAnswer} />
+        <>
+          {question.prompt && (
+            <p className="question-prompt">
+              {question.prompt.trim()}
+            </p>
+          )}
+
+          <MCQ question={question} setAnswer={setAnswer} />
+        </>
       );
 
     case "short":
       return (
-        <ShortAnswer question={question} setAnswer={setAnswer} />
+        <>
+          {question.prompt && (
+            <p className="question-prompt">
+              {question.prompt.trim()}
+            </p>
+          )}
+
+          <ShortAnswer question={question} setAnswer={setAnswer} />
+        </>
       );
 
     case "long":
       return (
-        <LongAnswer question={question} setAnswer={setAnswer} />
+        <>
+          {question.prompt && (
+            <p className="question-prompt">
+              {question.prompt.trim()}
+            </p>
+          )}
+
+          <LongAnswer question={question} setAnswer={setAnswer} />
+        </>
       );
 
     case "truefalse":
       return (
-        <TrueFalse question={question} setAnswer={setAnswer} />
+        <>
+          {question.prompt && (
+            <p className="question-prompt">
+              {question.prompt.trim()}
+            </p>
+         )}
+
+          <TrueFalse question={question} setAnswer={setAnswer} />
+        </>
       );
+
 
     default:
       return (

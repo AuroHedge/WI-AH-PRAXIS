@@ -152,39 +152,6 @@
 
 }
 
-.progress-bar{
-
-    flex:1;
-
-    height:8px;
-
-    border-radius:999px;
-
-    overflow:hidden;
-
-    background:rgba(255,255,255,.06);
-
-}
-
-.progress-fill{
-
-    height:100%;
-
-    border-radius:999px;
-
-    background:linear-gradient(
-        90deg,
-        #C49A2B,
-        #F6D56F
-    );
-
-    transition:width .35s ease;
-
-    box-shadow:
-        0 0 20px rgba(196,154,43,.35);
-
-}
-
 .progress-text{
 
     font-family:"DM Mono";
@@ -210,15 +177,6 @@
 }
 
 /* ---------------- QUESTION CARD ---------------- */
-
-.problem-card {
-  flex: 1;
-
-  padding: 38px;
-
-  border-radius: 20px;
-}
-
 .problem-card h1 {
   margin-bottom: 18px;
 }
@@ -247,7 +205,7 @@
 .question-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
 }
 
 .question-image {
@@ -308,10 +266,14 @@
   transform: scale(1.05);
 }
 
-.question-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+.question-prompt {
+  margin-top: 0px !important;
+  padding-top: 0 !important;
+  margin-bottom: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.75);
+  white-space: pre-wrap;
 }
 
 .q-icon {
@@ -347,7 +309,7 @@
 
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 8px;
 }
 
 .question-title {
@@ -369,16 +331,10 @@
 
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
 }
 
 /* QUESTION TITLE */
-.question-title {
-  font-size: 18px;
-  font-weight: 500;
-  color: white;
-  line-height: 1.4;
-}
 
 .mcq-block {
   display: flex;
@@ -477,22 +433,6 @@
   color: white;
 }
 
-.progress-bar {
-  height: 4px;
-  width: 100%;
-  background: rgba(255,255,255,0.06);
-  border-radius: 999px;
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-
-.progress-fill {
-  height: 100%;
-  background: #C49A2B;
-  box-shadow: 0 0 10px rgba(196,154,43,0.4);
-  transition: width 0.3s ease;
-}
-
 .opri-slot {
   width: 120px;
   height: 40px;
@@ -574,18 +514,15 @@
 
 }
 
-.question-header{
+.question-header {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: space-between;
+  align-items: flex-start;
 
-    display:flex;
+  gap: 0px;
 
-    align-items:flex-start;
-
-    justify-content:space-between;
-
-    gap:24px;
-
-    margin-bottom:24px;
-
+  margin-bottom: 0px; /* THIS is the real fix */
 }
 
 .question-title{
