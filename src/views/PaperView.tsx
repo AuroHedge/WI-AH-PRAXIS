@@ -73,7 +73,7 @@ import "./PaperView.css";
 
 import logo from "../assets/opri site.svg";
 
-import municipal2024 from "../content/papers/municipal2024";
+import municipal2025 from "../content/papers/municipal2025";
 
 import QuestionRenderer from "../components/QuestionRenderer/QuestionRenderer";
 
@@ -101,7 +101,7 @@ export default function PaperView() {
 
   const navigate = useNavigate();
 
-  const paper = municipal2024;
+  const paper = municipal2025;
 
   const saved = loadProgress(paper.id);
 

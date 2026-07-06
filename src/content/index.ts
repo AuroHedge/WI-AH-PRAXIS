@@ -1,5 +1,5 @@
-import municipal2024 from "./papers/municipal2024";
+import municipal2025 from "./papers/municipal2025";
 
 export const papers = [
-    municipal2024
+    municipal2025
 ];

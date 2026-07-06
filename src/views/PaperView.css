@@ -64,7 +64,7 @@
 }
 
 .q-dot {
-  width: 28px;
+  width: 32px;
   height: 28px;
 
   display: flex;
@@ -79,6 +79,8 @@
 
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
+
+  color:#ffffffb2;
 
   transition: 0.18s ease;
 }
@@ -272,7 +274,7 @@
   margin-bottom: 14px;
   font-size: 14px;
   line-height: 1.6;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(255, 255, 255, 0.952);
   white-space: pre-wrap;
 }
 

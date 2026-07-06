@@ -5,40 +5,37 @@ const municipal2024: Paper = {
 
   title: "Муниципальный этап ВсОШ",
 
-  year: 2024,
+  year: 2025,
 
-  level: "9–11 классы",
+  level: "10-11 классы",
 
-  duration: 90,
+  duration: 180,
 
   sections: [
     {
-      id: "reading",
+      id: "listening",
 
-      title: "Reading",
+      title: "Listening (15 min)",
 
       questions: [
         {
           id: 1,
 
-          title: "Questions 1–3",
+          title: "Task 1",
 
           prompt: `
-Read the passage below and choose the best answer for each question.
+| For items 1-10 listen to a talk by Gina Purvis, a pilot, and decide whether the
+| statements (1-10) are TRUE, or FALSE according to the text you hear. You
+| will hear the text twice.
 
-(The real passage would be inserted here.)
+<audiofile>
+
+1. Gina has dreamt of being a pilot since her childhood.
           `,
 
-          type: "mcq",
+          type: "truefalse",
 
-          options: [
-            "The author's opinion is optimistic.",
-            "The author remains neutral.",
-            "The author criticises the issue.",
-            "The author never expresses an opinion.",
-          ],
-
-          correctAnswer: 2,
+          correctAnswer: false,
 
           userAnswer: null,
         },
@@ -46,18 +43,21 @@ Read the passage below and choose the best answer for each question.
         {
           id: 2,
 
-          title: "Main Idea",
+          title: "Task 1",
 
           prompt: `
-What is the main idea of the passage?
+| For items 1-10 listen to a talk by Gina Purvis, a pilot, and decide whether the
+| statements (1-10) are TRUE, or FALSE according to the text you hear. You
+| will hear the text twice.
 
-Answer using one concise sentence.
+<audiofile>
+
+2. Before becoming a pilot Gina worked as a vet for a few years.
           `,
 
-          type: "short",
+          type: "truefalse",
 
-          correctAnswer:
-            "The passage explains the importance of critical thinking.",
+          correctAnswer: false,
 
           userAnswer: null,
         },

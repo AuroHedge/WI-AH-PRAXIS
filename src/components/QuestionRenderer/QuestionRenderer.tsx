@@ -4,6 +4,7 @@ import MCQ from "../../types/MCQ";
 import ShortAnswer from "../../types/ShortAnswer";
 import LongAnswer from "../../types/LongAnswer";
 import TrueFalse from "../../types/TrueFalse";
+import NoQ from "../../types/NoQ"
 
 type Props = {
   question: Question;
@@ -66,6 +67,18 @@ export default function QuestionRenderer({
          )}
 
           <TrueFalse question={question} setAnswer={setAnswer} />
+        </>
+      );
+
+      case "none":
+      return (
+        <>
+          {question.prompt && (
+            <p className="question-prompt">
+              {question.prompt.trim()}
+            </p>
+          )}
+          <NoQ question={question} setAnswer={setAnswer} readonly={true}/>
         </>
       );
 

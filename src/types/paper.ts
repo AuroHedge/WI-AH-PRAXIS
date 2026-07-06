@@ -1,7 +1,7 @@
 export type BaseQuestion = {
   id: number;
   title: string;
-  type: "mcq" | "short" | "long" | "truefalse" | "error-highlight";
+  type: "mcq" | "short" | "long" | "truefalse" | "error-highlight" | "none";
 
   userAnswer: any;
 };
@@ -36,13 +36,19 @@ export type ErrorHighlightQuestion = BaseQuestion & {
   correctHighlights: number[];
 };
 
+export type NoQuestion = BaseQuestion & {
+  type: "none";
+  prompt?: string
+}
+
 export type Question =
   | MCQQuestion
   | ShortQuestion
   | LongQuestion
   | TrueFalseQuestion
-  | ErrorHighlightQuestion;
-  
+  | ErrorHighlightQuestion
+  | NoQuestion;
+
 export interface PaperSection {
   id: string;
   title: string;
