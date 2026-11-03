@@ -84,8 +84,15 @@ export type AuthUser = {
   username: string;
 };
 
+export type SiteStats = {
+  users: number;
+  answers: number;
+};
+
 export const api = {
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
+
+  stats: () => request<SiteStats>("/api/stats"),
 
   login: (username: string, password: string) =>
     request<{ user: AuthUser }>("/api/auth/login", {

@@ -282,6 +282,38 @@ route("POST", /^\/api\/auth\/delete$/, async (req, res) => {
   sendEmpty(res, 204);
 });
 
+/* ---- public stats ---- */
+
+/**
+ * Aggregate counters for the login screen. Deliberately boring: how many
+ * accounts exist and how many papers have been started. No usernames, no
+ * per-user data.
+ */
+route("GET", /^\/api\/stats$/, async (_req, res) => {
+  const users = db.prepare("SELECT COUNT(*) AS n FROM users").get();
+  const rows = db.prepare("SELECT data FROM progress").all();
+
+  // The saved snapshot carries per-section counters, not answers, so the sum
+  // is the number of tasks people have actually worked through.
+  let answers = 0;
+
+  for (const row of rows) {
+    try {
+      const data = JSON.parse(row.data);
+
+      if (Array.isArray(data?.sectionAnswered)) {
+        for (const count of data.sectionAnswered) {
+          if (typeof count === "number" && count > 0) answers += count;
+        }
+      }
+    } catch {
+      // Skip a corrupt row.
+    }
+  }
+
+  sendJson(res, 200, { users: Number(users?.n ?? 0), answers });
+});
+
 /* ---- progress ---- */
 
 const PAPER_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;

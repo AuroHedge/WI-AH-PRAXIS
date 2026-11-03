@@ -128,9 +128,30 @@
 }
 
 .sidebar-item.active {
+  position: relative;
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--text);
+  box-shadow: var(--glow-accent), inset 0 0 0 1px rgba(var(--accent-rgb), 0.12);
+}
+
+/* The short bar sits level with the icon rather than running the full height
+   of the row — that is what makes a selected tab read at a glance. */
+.sidebar-item.active::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  transform: translateY(-50%);
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.55);
+}
+
+.sidebar.collapsed .sidebar-item.active::before {
+  left: -4px;
 }
 
 /* BOTTOM */
@@ -163,9 +184,6 @@
   border: 1px solid var(--opri-border);
   background: var(--opri-soft);
   color: var(--opri-hover);
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 600;
 }
 
 .sidebar-user-name {

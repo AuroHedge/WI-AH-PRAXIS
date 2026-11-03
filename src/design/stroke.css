@@ -1,0 +1,40 @@
+/* ------------------------------------------------------------
+   COUNTDOWN STROKE
+
+   The element's own outline is the progress bar: a conic sweep,
+   masked down to the border ring, so the stroke drains clockwise
+   from the top instead of wrapping a separate circle.
+
+   Set `--p` (1 → full, 0 → empty) and `--stroke` on the element.
+   The element keeps its own faint border as the track.
+   ------------------------------------------------------------ */
+
+.stroke-count {
+  --p: 0;
+  --stroke: var(--opri);
+
+  position: relative;
+}
+
+.stroke-count::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(
+    var(--stroke) calc(var(--p) * 100%),
+    transparent 0
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* A paused session keeps the outline, just quieter than a running one. */
+.stroke-count.is-idle {
+  --stroke: rgba(var(--opri-rgb), 0.5);
+}

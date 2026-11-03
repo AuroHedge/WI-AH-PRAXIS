@@ -26,10 +26,49 @@
   max-width: calc(100vw - 40px);
   overflow: hidden;
   border-radius: var(--radius-m);
-  background: var(--bg-elevated);
+  background: rgba(var(--elevated-rgb), 0.8);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
   border: 1px solid var(--panel-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24), var(--shadow-soft);
   pointer-events: auto;
+}
+
+/* A whisper of light along the top edge, so the card reads as floating glass
+   rather than an opaque rectangle. */
+.notification::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: rgba(var(--fg-rgb), 0.16);
+  pointer-events: none;
+}
+
+.notification.success {
+  border-color: rgba(var(--success-rgb), 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
+    0 0 22px rgba(var(--success-rgb), 0.1);
+}
+
+.notification.warning {
+  border-color: rgba(var(--opri-rgb), 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
+    0 0 22px rgba(var(--opri-rgb), 0.12);
+}
+
+.notification.danger {
+  border-color: rgba(var(--danger-rgb), 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
+    0 0 22px rgba(var(--danger-rgb), 0.1);
+}
+
+.notification.info {
+  border-color: rgba(var(--accent-rgb), 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
+    0 0 22px rgba(var(--accent-rgb), 0.12);
 }
 
 .notification.show {

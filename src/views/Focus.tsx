@@ -83,18 +83,18 @@ export default function Focus() {
             </span>
           </div>
 
-          <div className="focus-clock-wrap">
-            <div
-              className={`focus-clock${running ? " is-running" : ""}`}
-              style={{ "--p": fraction } as CSSProperties}
-            >
-              <div className="focus-clock-inner">
-                <span className="focus-clock-time">
-                  {formatClock(remaining)}
-                </span>
-                <span className="focus-clock-label">{minutes} мин</span>
-              </div>
-            </div>
+          <div
+            className={`focus-clock stroke-count${running ? " is-running" : ""}${
+              !running && remaining > 0 && remaining !== minutes * 60
+                ? " is-idle"
+                : ""
+            }${remaining === minutes * 60 ? " is-fresh" : ""}`}
+            style={{ "--p": fraction } as CSSProperties}
+          >
+            <span className="focus-clock-time">{formatClock(remaining)}</span>
+            <span className="focus-clock-label">
+              {minutes} мин · {state}
+            </span>
           </div>
 
           <div className="focus-presets" role="group" aria-label="Длительность">

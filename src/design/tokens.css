@@ -29,6 +29,7 @@
   /* Surfaces */
   --bg: #111114;
   --bg-elevated: #17171c;
+  --elevated-rgb: 23, 23, 28;
   --panel-bg: rgba(var(--fg-rgb), 0.032);
   --panel-bg-hover: rgba(var(--fg-rgb), 0.05);
   --panel-border: rgba(var(--fg-rgb), 0.085);
@@ -59,6 +60,10 @@
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.25);
   --shadow-glow: none;
 
+  /* Brand halos. Restrained in light mode, where a blurred glow just smudges. */
+  --glow-accent: 0 0 18px rgba(var(--accent-rgb), 0.3);
+  --glow-amber: 0 0 18px rgba(var(--opri-rgb), 0.22);
+
   /* Semantic */
   --warn: var(--opri);
   --danger: #ff5959;
@@ -78,20 +83,23 @@
 
   --fg-rgb: 20, 17, 28;
 
-  --accent: #6842bd;
-  --accent-rgb: 104, 66, 189;
-  --accent-hover: #57369f;
-  --accent-soft: rgba(var(--accent-rgb), 0.1);
-  --accent-border: rgba(var(--accent-rgb), 0.3);
+  /* Light mode leans harder on both brand colours: the pale versions washed
+     out against white, so the purple gains chroma and the amber turns gold. */
+  --accent: #5b2ec2;
+  --accent-rgb: 91, 46, 194;
+  --accent-hover: #4a219f;
+  --accent-soft: rgba(var(--accent-rgb), 0.12);
+  --accent-border: rgba(var(--accent-rgb), 0.38);
 
-  --opri: #a87c18;
-  --opri-rgb: 168, 124, 24;
-  --opri-hover: #7d5b0f;
-  --opri-soft: rgba(var(--opri-rgb), 0.1);
-  --opri-border: rgba(var(--opri-rgb), 0.28);
+  --opri: #b07d0a;
+  --opri-rgb: 176, 125, 10;
+  --opri-hover: #8a6004;
+  --opri-soft: rgba(var(--opri-rgb), 0.14);
+  --opri-border: rgba(var(--opri-rgb), 0.42);
 
   --bg: #f5f4f7;
   --bg-elevated: #fff;
+  --elevated-rgb: 255, 255, 255;
   --panel-bg: #fff;
   --panel-bg-hover: #fff;
   --panel-border: rgba(var(--fg-rgb), 0.11);
@@ -105,6 +113,9 @@
   --text-muted: rgba(var(--fg-rgb), 0.55);
 
   --shadow-soft: 0 10px 30px rgba(20, 17, 28, 0.07);
+
+  --glow-accent: 0 6px 18px rgba(var(--accent-rgb), 0.14);
+  --glow-amber: 0 6px 18px rgba(var(--opri-rgb), 0.12);
 
   --danger: #c0392b;
   --danger-rgb: 192, 57, 43;

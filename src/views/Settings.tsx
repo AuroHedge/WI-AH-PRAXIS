@@ -1,11 +1,16 @@
+import { useState } from "react";
+
 import { useAuth } from "../auth/context";
 import { useTheme } from "../lib/theme";
+import { isTimerSoundOn, setTimerSound } from "../lib/timerSound";
 
 import "./Settings.css";
 
 export default function Settings() {
   const { user, logout } = useAuth();
   const { theme, setTheme } = useTheme();
+
+  const [sound, setSound] = useState(isTimerSoundOn);
 
   return (
     <div className="app-page settings-page">
@@ -42,6 +47,26 @@ export default function Settings() {
             >
               Светлая
             </button>
+          </div>
+
+          <div className="settings-row settings-row--switch">
+            <dt>Звуки таймера</dt>
+
+            <dd>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={sound}
+                className={`settings-switch${sound ? " is-on" : ""}`}
+                onClick={() => {
+                  const next = !sound;
+                  setTimerSound(next);
+                  setSound(next);
+                }}
+              >
+                <span />
+              </button>
+            </dd>
           </div>
         </section>
 

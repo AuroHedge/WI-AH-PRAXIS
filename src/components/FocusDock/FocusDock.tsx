@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Check, ListChecks, Pause, Play, Plus, X } from "lucide-react";
 
@@ -6,16 +7,12 @@ import { useFocus, formatClock, clockFraction } from "../../lib/focusStore";
 
 import "./FocusDock.css";
 
-/** Circumference of the timer ring: r = 28 in a 64 × 64 view box. */
-const RING = 2 * Math.PI * 28;
-
 /**
  * Floating dock that keeps the focus timer and checklist one click away on
  * every page except /focus itself (where the full panel is already on screen).
  *
- * The dock is a single pill: the ring holds the countdown, and the transport
- * and checklist controls sit inside the same container so the running state is
- * readable at a glance.
+ * The pill's own outline is the countdown: it drains clockwise as the session
+ * runs, so there is no separate ring competing for space inside it.
  */
 export default function FocusDock() {
   const focus = useFocus();
@@ -176,9 +173,12 @@ export default function FocusDock() {
       ) : null}
 
       <div
-        className={`focus-dock-bar${running ? " is-running" : ""}${
+        className={`focus-dock-bar stroke-count${running ? " is-running" : ""}${
           remaining === 0 ? " is-done" : ""
+        }${!running && remaining > 0 ? " is-idle" : ""}${
+          remaining === minutes * 60 ? " is-fresh" : ""
         }`}
+        style={{ "--p": fraction } as CSSProperties}
       >
         <button
           type="button"
@@ -187,17 +187,6 @@ export default function FocusDock() {
           aria-expanded={open === "timer"}
           aria-label={`Фокус-таймер, ${formatClock(remaining)}`}
         >
-          <svg className="focus-dock-ring" viewBox="0 0 64 64" aria-hidden="true">
-            <circle className="focus-dock-ring-track" cx="32" cy="32" r="28" />
-            <circle
-              className="focus-dock-ring-fill"
-              cx="32"
-              cy="32"
-              r="28"
-              style={{ strokeDasharray: `${fraction * RING} ${RING}` }}
-            />
-          </svg>
-
           <span className="focus-dock-time">{formatClock(remaining)}</span>
         </button>
 

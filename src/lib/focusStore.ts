@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import { api } from "./api";
+import { playFinish, playPause, playStart } from "./timerSound";
 
 /**
  * Focus session store.
@@ -312,6 +313,8 @@ function finish() {
   // The finished session is worth persisting.
   emit(true);
 
+  playFinish();
+
   window.dispatchEvent(
     new CustomEvent("notify", {
       detail: {
@@ -389,6 +392,7 @@ export function useFocus() {
         });
 
         ensureTicker();
+        playStart();
         return;
       }
 
@@ -398,6 +402,7 @@ export function useFocus() {
       });
 
       ensureTicker();
+      playStart();
     },
     pause() {
       if (!state.running) return;
@@ -409,6 +414,7 @@ export function useFocus() {
 
       stopTicker();
       setState({ running: false, deadline: null, remaining });
+      playPause();
     },
     reset() {
       stopTicker();

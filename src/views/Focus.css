@@ -13,52 +13,50 @@
   color: var(--opri-hover);
 }
 
-.focus-clock-wrap {
-  display: flex;
-  justify-content: center;
-  padding: 4px 0 2px;
-}
-
-/* Progress ring: a conic gradient reads `--p` so React only has to update one
-   custom property per tick. The inner disc covers the middle. */
+/* The timer block is a wide surface whose outline is the progress stroke —
+   the whole rectangle drains, so the remaining time is readable from across
+   the room without a second ring competing for attention. */
 .focus-clock {
-  --p: 0;
-
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 210px;
-  height: 210px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 50%, var(--bg-elevated) 63%, transparent 64%),
-    conic-gradient(
-      from 180deg,
-      var(--opri) calc(var(--p) * 360deg),
-      rgba(var(--fg-rgb), 0.1) 0
-    );
-}
-
-.focus-clock-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 168px;
+  padding: 26px 20px;
+  border-radius: var(--radius-l);
+  border: 1px solid var(--panel-border);
+  background: var(--sunken);
+}
+
+.focus-clock.stroke-count::after {
+  padding: 2px;
+  border-radius: inherit;
+}
+
+.focus-clock.is-running {
+  --stroke: var(--opri);
+  box-shadow: var(--glow-amber);
+}
+
+.focus-clock.is-fresh::after {
+  display: none;
 }
 
 .focus-clock-time {
   font-family: var(--font-mono);
-  font-size: 44px;
+  font-size: clamp(44px, 7vw, 62px);
   font-weight: 500;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.01em;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .focus-clock-label {
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 11.5px;
   letter-spacing: 0.04em;
   color: var(--text-muted);
 }
@@ -350,12 +348,8 @@
 
 @media (max-width: 560px) {
   .focus-clock {
-    width: 174px;
-    height: 174px;
-  }
-
-  .focus-clock-time {
-    font-size: 36px;
+    min-height: 138px;
+    padding: 20px 16px;
   }
 
   .focus-presets {

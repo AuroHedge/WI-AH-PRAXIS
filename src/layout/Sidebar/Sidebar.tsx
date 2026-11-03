@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   Settings,
   Timer,
+  UserRound,
 } from "lucide-react";
 
 import collapseSound from "../../assets/sfx/collapse.ogg";
@@ -159,7 +160,7 @@ export default function Sidebar() {
       <div className="sidebar-bottom">
         <div className="sidebar-user" title={user?.username}>
           <span className="sidebar-user-avatar" aria-hidden="true">
-            {user?.username.slice(0, 1).toUpperCase() ?? "?"}
+            <UserRound size={13} />
           </span>
 
           <span className="sidebar-user-name">{user?.username ?? "—"}</span>

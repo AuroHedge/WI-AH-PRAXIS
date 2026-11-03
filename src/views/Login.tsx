@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, User } from "lucide-react";
 
 import { useAuth } from "../auth/context";
 import { useTheme } from "../lib/theme";
-import { ApiError } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import { papers } from "../content";
 import { getCombinedStats } from "../lib/paperStats";
 
@@ -28,9 +28,31 @@ export default function Login() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [site, setSite] = useState<{ users: number; answers: number } | null>(
+    null
+  );
 
   const paper = papers[0];
   const stats = getCombinedStats(paper);
+
+  // Public counters: nice to know how many people are using the thing. A
+  // failure here is cosmetic, so it never blocks the form.
+  useEffect(() => {
+    let alive = true;
+
+    api
+      .stats()
+      .then((value) => {
+        if (alive) setSite(value);
+      })
+      .catch(() => {
+        // Leave the counters out rather than showing a broken number.
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const from =
     (location.state as { from?: string } | null)?.from ?? "/dashboard";
@@ -202,33 +224,40 @@ export default function Login() {
       </div>
 
       <aside className="login-side">
-        <p className="login-side-lead">
-          Тренажёр ВсОШ по английскому. Формат, таймер и прогресс по заданиям —
-          в одном месте.
-        </p>
+        <div className="login-side-inner">
+          <p className="login-side-lead">
+            Тренажёр ВсОШ по английскому. Формат, таймер и прогресс по заданиям —
+            в одном месте.
+          </p>
 
-        <dl className="login-stats">
-          <div className="login-stat">
-            <dt>заданий в варианте</dt>
-            <dd>{stats.total}</dd>
-          </div>
+          <dl className="login-stats">
+            <div className="login-stat">
+              <dd>{site ? site.users : "—"}</dd>
+              <dt>человек учится</dt>
+            </div>
 
-          <div className="login-stat">
-            <dt>разделов формата</dt>
-            <dd>{stats.sections.length}</dd>
-          </div>
+            <div className="login-stat">
+              <dd>{site ? site.answers : "—"}</dd>
+              <dt>заданий пройдено</dt>
+            </div>
 
-          <div className="login-stat">
-            <dt>минут в варианте</dt>
-            <dd>{paper.duration}</dd>
-          </div>
-        </dl>
+            <div className="login-stat">
+              <dd>{stats.total}</dd>
+              <dt>заданий в варианте</dt>
+            </div>
 
-        <ul className="login-side-list">
-          <li>Прогресс, закладки и позиция сохраняются за аккаунтом.</li>
-          <li>Полный вариант с таймером или отдельные разделы без него.</li>
-          <li>Фокус-таймер и чек-лист на каждой странице.</li>
-        </ul>
+            <div className="login-stat">
+              <dd>{stats.sections.length}</dd>
+              <dt>разделов формата</dt>
+            </div>
+          </dl>
+
+          <ul className="login-side-list">
+            <li>Прогресс, закладки и позиция сохраняются за аккаунтом.</li>
+            <li>Полный вариант с таймером или отдельные разделы без него.</li>
+            <li>Фокус-таймер и чек-лист на каждой странице.</li>
+          </ul>
+        </div>
       </aside>
     </div>
   );
