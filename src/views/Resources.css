@@ -1,150 +1,74 @@
 /* ------------------------------------------------------------
    RESOURCES
 
-   A curated reading list, not a manager. Nothing here is editable, so the
-   layout is a flat two-level list: group heading, then rows. Rows are one
-   link each — no card inside a card, no button beside the link.
+   A curated list. Group heading, then rows. Nothing editable, so no chips,
+   no form, no per-row description.
    ------------------------------------------------------------ */
 
 .resources-page {
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  max-width: 860px;
+  gap: 26px;
+  max-width: 780px;
 }
 
-.resources-page .app-page-head {
-  margin-bottom: 2px;
-}
-
-/* ---------- filter chips ---------- */
-
-.resources-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.resources-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-display);
-  font-size: 11.5px;
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease,
-    color 0.16s ease;
-}
-
-.resources-chip:hover {
-  background: var(--sunken);
-  color: var(--text);
-}
-
-.resources-chip span {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-muted);
-}
-
-.resources-chip.is-active {
-  border-color: var(--accent-border);
-  background: var(--accent-soft);
-  color: var(--text);
-}
-
-.resources-chip.is-active span {
-  color: var(--accent);
-}
-
-/* ---------- groups ---------- */
-
-.resources-group {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* ---------- group heading ---------- */
 
 .resources-group-head {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
   padding-bottom: 9px;
   border-bottom: 1px solid var(--panel-border);
 }
 
 .resources-group-head h2 {
-  flex: 0 0 auto;
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.resources-group-head p {
-  min-width: 0;
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
+.resources-group-head span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
 /* ---------- rows ---------- */
 
 .resources-list {
-  display: flex;
-  flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--radius-m);
   border: 1px solid var(--panel-border);
+  border-radius: var(--radius-m);
   overflow: hidden;
-  background: var(--panel-bg);
 }
 
-.resources-item {
-  border-bottom: 1px solid var(--panel-border);
+.resources-item + .resources-item {
+  border-top: 1px solid var(--panel-border);
+}
+
+.resources-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  text-decoration: none;
+  color: inherit;
   transition: background 0.16s ease;
 }
 
-.resources-item:last-child {
-  border-bottom: none;
-}
-
-.resources-item:hover {
+.resources-link:hover {
   background: var(--panel-bg-hover);
 }
 
-.resources-main {
-  display: grid;
-  grid-template-columns: 92px minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 3px 16px;
-  padding: 13px 15px;
-  text-decoration: none;
-  color: inherit;
-}
-
-.resources-kind {
-  grid-column: 1;
-  grid-row: 1;
-  font-family: var(--font-display);
-  font-size: 9.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--opri-hover);
-}
-
 .resources-title {
-  grid-column: 2;
-  grid-row: 1;
   min-width: 0;
   font-family: var(--font-display);
   font-size: 13.5px;
@@ -154,111 +78,42 @@
   overflow-wrap: break-word;
 }
 
-.resources-item:hover .resources-title {
+.resources-link:hover .resources-title {
   color: var(--accent-hover);
 }
 
-.resources-meta {
-  grid-column: 3;
-  grid-row: 1;
+.resources-host {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex: 0 0 auto;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-muted);
   white-space: nowrap;
 }
 
-.resources-item:hover .resources-meta {
+.resources-link:hover .resources-host {
   color: var(--text-secondary);
-}
-
-.resources-note {
-  grid-column: 2;
-  grid-row: 2;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-muted);
-  overflow-wrap: break-word;
-}
-
-/* Optional length/duration chip on the right of the note line. */
-.resources-tag {
-  grid-column: 3;
-  grid-row: 2;
-  justify-self: end;
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-/* ---------- footer note ---------- */
-
-.resources-foot {
-  margin: 0;
-  padding-top: 4px;
-  font-size: 11.5px;
-  line-height: 1.55;
-  color: var(--text-muted);
 }
 
 /* ---------- keyboard focus ---------- */
 
-.resources-chip:focus-visible,
-.resources-main:focus-visible {
+.resources-link:focus-visible {
   outline: 2px solid var(--accent-hover);
-  outline-offset: 2px;
-}
-
-/* The row is the link; an inset ring reads better than one bleeding into the
-   neighbouring rows of the list. */
-.resources-main:focus-visible {
   outline-offset: -2px;
-  border-radius: var(--radius-s);
 }
 
 /* ---------- narrow ---------- */
 
-@media (max-width: 700px) {
-  .resources-group-head {
+@media (max-width: 560px) {
+  .resources-link {
     flex-direction: column;
-    align-items: flex-start;
     gap: 3px;
+    padding: 11px 13px;
   }
 
-  .resources-main {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 10px;
-    padding: 12px 13px;
-  }
-
-  .resources-kind {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .resources-title {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .resources-meta {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-  }
-
-  .resources-note {
-    grid-column: 1 / -1;
-    grid-row: 3;
-  }
-
-  .resources-tag {
-    grid-column: 1 / -1;
-    grid-row: 4;
-    justify-self: start;
+  .resources-host {
+    align-self: flex-start;
   }
 }
