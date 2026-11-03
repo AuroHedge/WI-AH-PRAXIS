@@ -50,23 +50,22 @@ export default function Settings() {
           </div>
 
           <div className="settings-row settings-row--switch">
-            <dt>Звуки таймера</dt>
+            <span className="settings-row-label">Звуки таймера</span>
 
-            <dd>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={sound}
-                className={`settings-switch${sound ? " is-on" : ""}`}
-                onClick={() => {
-                  const next = !sound;
-                  setTimerSound(next);
-                  setSound(next);
-                }}
-              >
-                <span />
-              </button>
-            </dd>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={sound}
+              aria-label="Звуки таймера"
+              className={`settings-switch${sound ? " is-on" : ""}`}
+              onClick={() => {
+                const next = !sound;
+                setTimerSound(next);
+                setSound(next);
+              }}
+            >
+              <span />
+            </button>
           </div>
         </section>
 
