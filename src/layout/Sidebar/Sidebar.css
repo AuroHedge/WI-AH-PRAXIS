@@ -266,6 +266,10 @@
   padding-inline: 0;
 }
 
+.sidebar.collapsed .sidebar-user-name {
+  display: none;
+}
+
 /* ------------------------------------------------------------
    NARROW VIEWPORTS
    ------------------------------------------------------------ */
@@ -319,6 +323,15 @@
   }
 
   .sidebar .sidebar-collapse {
+    display: none;
+  }
+
+  .sidebar .sidebar-user {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .sidebar .sidebar-user-name {
     display: none;
   }
 }
