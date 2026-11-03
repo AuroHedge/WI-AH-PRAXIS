@@ -80,6 +80,8 @@ export interface NotificationData {
 
 }
 
+import { playCue } from "../../lib/uiSound";
+
 export default function Notification({
 
     title,
@@ -96,18 +98,11 @@ export default function Notification({
 
     const notificationRef = useRef<HTMLAudioElement | null>(null);
 
-      const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-        const audio = ref.current;
-        if (!audio) return;
-        audio.currentTime = 0;
-        audio.play();
-    };
-
     const [visible, setVisible] = useState(true);
 
     useEffect(() => {
 
-        playSound(notificationRef)
+        playCue(notificationRef)
 
         const timer = setTimeout(() => {
 

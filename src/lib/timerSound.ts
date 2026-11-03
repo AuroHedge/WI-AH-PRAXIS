@@ -10,32 +10,9 @@
  * that blocks autoplay must not break the timer.
  */
 
-const MUTE_KEY = "praxis-timer-sound";
+import { getPrefs } from "./prefs";
 
 let context: AudioContext | null = null;
-let muted = readMuted();
-
-function readMuted() {
-  try {
-    return localStorage.getItem(MUTE_KEY) === "off";
-  } catch {
-    return false;
-  }
-}
-
-export function isTimerSoundOn() {
-  return !muted;
-}
-
-export function setTimerSound(on: boolean) {
-  muted = !on;
-
-  try {
-    localStorage.setItem(MUTE_KEY, on ? "on" : "off");
-  } catch {
-    // Private mode: the preference lasts for this page view.
-  }
-}
 
 type Note = {
   /** Hz */
@@ -71,7 +48,7 @@ function audio(): AudioContext | null {
 }
 
 function play(notes: Note[]) {
-  if (muted) return;
+  if (!getPrefs().timerSounds) return;
 
   const ctx = audio();
   if (!ctx) return;

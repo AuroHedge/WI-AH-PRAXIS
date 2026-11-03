@@ -23,6 +23,7 @@ import logoLightCompact from "../../assets/praxis-logo-light-theme-compact.svg";
 
 import { useAuth } from "../../auth/context";
 import { useTheme } from "../../lib/theme";
+import { playCue } from "../../lib/uiSound";
 
 import "./Sidebar.css";
 
@@ -64,14 +65,6 @@ export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false);
 
   const dark = theme === "dark";
-
-  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-    const audio = ref.current;
-    if (!audio) return;
-
-    audio.currentTime = 0;
-    audio.play();
-  };
 
   async function signOut() {
     await logout();
@@ -117,7 +110,7 @@ export default function Sidebar() {
         aria-expanded={!collapsed}
         title={collapsed ? "Развернуть меню" : "Свернуть меню"}
         onClick={() => {
-          playSound(collapseRef);
+          playCue(collapseRef);
           setCollapsed((value) => !value);
         }}
       >
@@ -146,7 +139,7 @@ export default function Sidebar() {
                       checkActiveState(item.to, isActive) ? "active" : ""
                     }`
                   }
-                  onClick={() => playSound(clickRef)}
+                  onClick={() => playCue(clickRef)}
                 >
                   <Icon size={18} />
                   <span>{item.label}</span>

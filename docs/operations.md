@@ -163,7 +163,8 @@ Two bugs already came from this:
   whole type system fell back to system fonts. They are self-hosted now; see
   [design-system.md](design-system.md#self-hosted-fonts).
 - the theme bootstrap was an inline `<script>`, so it never ran and dark-mode
-  reloads flashed light. It lives in `public/theme-boot.js` now.
+  reloads flashed light. It lives in `public/theme-boot.js` now and also sets
+  the saved reading size for the same reason.
 
 When adding a script, a font, or a third-party widget, check the browser console
 against a **production build** (`npm run build && NODE_ENV=production npm start`),

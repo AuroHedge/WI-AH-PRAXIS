@@ -531,6 +531,10 @@
 
 /* ------------------------------------------------------------
    PROMPT TYPOGRAPHY
+
+   `data-reading="large"` is the "Крупный текст" preference. It scales the
+   prose only — chrome, counters and metadata keep their size so the layout
+   does not reflow into a different design.
    ------------------------------------------------------------ */
 
 .paper-view .question-prompt {
@@ -1563,6 +1567,37 @@
   position: relative;
   top: -0.05em;
   font-size: 9px;
+}
+
+/* ------------------------------------------------------------
+   LARGE READING TEXT
+   ------------------------------------------------------------ */
+
+[data-reading="large"] .paper-view .question-prompt {
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+[data-reading="large"] .paper-view .cloze-passage {
+  font-size: 16.5px;
+  line-height: 2.2;
+}
+
+[data-reading="large"] .paper-view .mcq-text {
+  font-size: 15px;
+}
+
+[data-reading="large"] .paper-view .qp-bank-item {
+  font-size: 15px;
+}
+
+[data-reading="large"] .paper-view .qp-instruction {
+  font-size: 14.5px;
+}
+
+[data-reading="large"] .paper-view .short-input,
+[data-reading="large"] .paper-view .long-input {
+  font-size: 15.5px;
 }
 
 /* At the narrowest phone widths the blank + cue chip cannot fit on one line

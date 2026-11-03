@@ -39,9 +39,10 @@ lockfile of its own.
 
 ### Page load
 
-1. `index.html` runs a tiny inline script that reads `praxis-theme` from
-   `localStorage` and sets `<html data-theme>` **before** first paint, so the
-   correct palette is applied without a flash.
+1. `index.html` runs a blocking script (`public/theme-boot.js`) that reads
+   `praxis-theme` and `praxis-reading` from `localStorage` and sets
+   `<html data-theme>` / `<html data-reading>` **before** first paint, so the
+   correct palette and text size are applied without a flash.
 2. `src/main.tsx` imports the design CSS in a fixed order (tokens → typography →
    glass → stroke → motion → globals → page), then mounts `Router`.
 3. `App.tsx` is a thin wrapper over `Layout`; `Router.tsx` owns the route table.

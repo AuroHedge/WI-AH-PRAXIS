@@ -2,6 +2,22 @@
    SETTINGS
    ------------------------------------------------------------ */
 
+.settings-page {
+  max-width: 720px;
+}
+
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-page .panel {
+  gap: 14px;
+}
+
+/* ---------- theme ---------- */
+
 .settings-theme {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -33,10 +49,61 @@
   color: var(--text);
 }
 
+/* ---------- reading size ---------- */
+
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.settings-block-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.settings-segmented {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+}
+
+.settings-segment {
+  padding: 5px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.settings-segment:hover {
+  color: var(--text);
+}
+
+.settings-segment.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* ---------- lists and rows ---------- */
+
 .settings-list {
   display: flex;
   flex-direction: column;
   margin: 0;
+}
+
+.settings-switches {
+  display: flex;
+  flex-direction: column;
 }
 
 .settings-row {
@@ -67,42 +134,34 @@
   overflow-wrap: break-word;
 }
 
-.settings-danger {
-  align-self: flex-start;
-  margin-top: auto;
-  padding: 9px 14px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--panel-border);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font-display);
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease,
-    color 0.16s ease;
-}
-
-.settings-danger:hover {
-  background: var(--sunken);
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-/* ---------- switch ---------- */
-
 .settings-row--switch {
   align-items: center;
-  padding-top: 14px;
+}
+
+.settings-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .settings-row-label {
   font-family: var(--font-display);
   font-size: 12.5px;
-  color: var(--text-secondary);
+  color: var(--text);
 }
+
+.settings-row-hint {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* ---------- switch ---------- */
 
 .settings-switch {
   position: relative;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   width: 38px;
@@ -135,6 +194,162 @@
   transform: translateX(15px);
 }
 
+/* ---------- forms ---------- */
+
+.settings-action {
+  align-self: flex-start;
+  padding: 9px 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.settings-action:hover:not(:disabled) {
+  background: var(--panel-bg-hover);
+}
+
+.settings-action:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-action--quiet {
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+.settings-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-field span {
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.settings-field input {
+  padding: 10px 12px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.settings-field input:focus {
+  border-color: var(--accent-border);
+}
+
+.settings-error {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(var(--danger-rgb), 0.3);
+  background: rgba(var(--danger-rgb), 0.08);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--danger);
+}
+
+.settings-warning {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+/* ---------- logout / delete ---------- */
+
+.settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.settings-danger {
+  padding: 9px 14px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.settings-danger:hover {
+  background: var(--sunken);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.settings-danger--solid {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.settings-danger--solid:hover {
+  background: var(--danger);
+  color: #fff;
+  opacity: 0.9;
+}
+
+.settings-danger--solid:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings-form--danger {
+  margin-top: 4px;
+  padding: 14px;
+  border-radius: var(--radius-m);
+  border: 1px solid rgba(var(--danger-rgb), 0.35);
+  background: rgba(var(--danger-rgb), 0.05);
+}
+
+/* ---------- keyboard focus ---------- */
+
+.settings-theme-option:focus-visible,
+.settings-segment:focus-visible,
+.settings-action:focus-visible,
+.settings-danger:focus-visible,
+.settings-switch:focus-visible,
+.settings-field input:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
+
+/* ---------- narrow ---------- */
+
 @media (max-width: 560px) {
   .settings-row {
     flex-direction: column;
@@ -145,5 +360,10 @@
   .settings-row dd {
     max-width: 100%;
     text-align: left;
+  }
+
+  .settings-row--switch {
+    flex-direction: row;
+    align-items: center;
   }
 }

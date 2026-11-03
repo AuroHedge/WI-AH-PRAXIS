@@ -12,6 +12,7 @@ import "./design/motion.css";
 import "./styles/globals.css";
 import "./styles/page.css";
 import "./lib/theme";
+import "./lib/prefs";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

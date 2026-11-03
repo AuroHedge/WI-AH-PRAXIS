@@ -169,12 +169,23 @@ Z-index order is fixed: page content < focus dock (300) < notifications (400).
 `src/lib/theme.ts` is the only writer of `<html data-theme>`.
 
 - The saved value lives in `localStorage["praxis-theme"]` (`"dark"` | `"light"`).
-- An inline script in `index.html` applies it before first paint, so there is no
-  flash of the wrong theme.
+- `public/theme-boot.js` applies it before first paint, so there is no flash of
+  the wrong theme. It is a file, not an inline script — the production CSP is
+  `script-src 'self'`.
 - `useTheme()` returns `{ theme, setTheme, toggle }` backed by
   `useSyncExternalStore`.
 - `apply()` also updates `<meta name="theme-color">` so mobile browser chrome
   matches.
+
+`src/lib/prefs.ts` follows the same pattern for the reading size and the sound
+toggles, and is the only writer of `<html data-reading>`.
+
+```css
+[data-reading="large"] .paper-view .question-prompt { font-size: 16px; }
+```
+
+Scaling lives in CSS, not in a React prop, so an exam prompt re-renders at the
+new size without the component knowing the preference exists.
 
 Setting `document.documentElement.dataset.theme` by hand looks like it works but
 does not re-render React — the theme-dependent logo swap will not happen. Go

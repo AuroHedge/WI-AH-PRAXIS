@@ -19,7 +19,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
 | `/resources`                        | `Resources` | curated link library, group + kind filter          |
 | `/focus`                            | `Focus`     | full-page focus timer and checklist                |
-| `/settings`                         | `Settings`  | theme, timer sound, account                        |
+| `/settings`                         | `Settings`  | appearance, reading size, sounds, password, account |
 | `*`                                 | `NotFound`  |                                                    |
 
 `/` redirects to `/dashboard`. `PaperRoute` remounts `PaperView` whenever
@@ -113,6 +113,7 @@ There is no Redux/Zustand. Two module-level stores plus context:
 | Store               | Mechanism                        | Persistence                             |
 | ------------------- | -------------------------------- | --------------------------------------- |
 | `lib/theme.ts`      | `useSyncExternalStore`           | `localStorage["praxis-theme"]`          |
+| `lib/prefs.ts`      | `useSyncExternalStore`           | `localStorage["praxis-reading"]`, `praxis-ui-sound`, `praxis-timer-sound`, `praxis-warn-10` |
 | `lib/focusStore.ts` | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
 | `lib/storage.ts`    | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
 | `auth/AuthContext`  | React context                    | server session cookie                   |
@@ -157,15 +158,35 @@ Two legacy stylesheets (`src/styles/tokens.css`, `src/styles/typography.css`,
 
 ## Sounds
 
-Two distinct systems:
+Two distinct systems, both gated by a preference in Settings:
 
-- **UI feedback** — four `.ogg` files in `src/assets/sfx/` (answer select,
-  question switch, bookmark, review, save) played through `<audio>` refs in
-  `PaperView`.
+- **UI feedback** — five `.ogg` files in `src/assets/sfx/` (answer select,
+  question switch, bookmark, review, save) played through `<audio>` refs. All
+  call sites go through `playCue()` in `src/lib/uiSound.ts`, which returns early
+  when `"Звуки интерфейса"` is off and swallows a blocked `play()`.
 - **Timer cues** — synthesised with WebAudio in `src/lib/timerSound.ts` (rising
   pair on start, falling note on pause, three-note chime on finish). No asset to
-  decode, no extra request, and the preference persists under
-  `localStorage["praxis-timer-sound"]` (`on` / `off`), toggled in Settings.
+  decode, no extra request. Gated by `"Звуки таймера"`; the flag is read from
+  `lib/prefs.ts` on every cue, so a toggle takes effect without a reload.
 
 Autoplay restrictions are swallowed: a blocked `AudioContext.resume()` must
 never break the timer.
+
+## Preferences
+
+`src/lib/prefs.ts` is the single source for interface preferences. Like the
+theme store it is a module-level `useSyncExternalStore` value mirrored to
+`localStorage`, and it writes `data-reading` onto `<html>` so CSS can react
+without JavaScript.
+
+| Key              | Type                 | Effect |
+| ---------------- | -------------------- | ------ |
+| `readingSize`    | `"normal" \| "large"` | `data-reading="large"` bumps prompt, passage and answer text in `PaperView.css` |
+| `uiSounds`       | `boolean`            | gates `playCue()` |
+| `timerSounds`    | `boolean`            | gates the WebAudio cues |
+| `warnBeforeEnd`  | `boolean`            | suppresses the "10 minutes left" toast in `PaperView` |
+
+These are **device** preferences and deliberately do not sync to the account —
+the same student may want big text on a laptop and no sounds on a shared
+machine. `public/theme-boot.js` reads `praxis-reading` alongside `praxis-theme`
+so a reload does not flash the wrong size.

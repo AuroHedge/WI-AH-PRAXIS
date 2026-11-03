@@ -57,6 +57,7 @@ import { ArrowRight, Clock3 } from "lucide-react";
 import type { Paper } from "../../types/paper";
 import { getCombinedStats } from "../../lib/paperStats";
 import { loadProgress } from "../../lib/storage";
+import { playCue } from "../../lib/uiSound";
 
 type Props = {
   paper: Paper;
@@ -66,18 +67,11 @@ export default function PaperCard({ paper }: Props) {
 
   const enterRef = useRef<HTMLAudioElement | null>(null);
 
-  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-    const audio = ref.current;
-    if (!audio) return;
-    audio.currentTime = 0;
-    audio.play();
-  };
-
   const navigate = useNavigate();
 
   const handleResumeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    playSound(enterRef);
+    playCue(enterRef);
     setTimeout(() => {
       navigate(`/paper/${paper.id}`);
     }, 120);

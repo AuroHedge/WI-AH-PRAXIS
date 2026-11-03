@@ -16,6 +16,8 @@ import QuestionRenderer from "../components/QuestionRenderer/QuestionRenderer";
 import GroupedTask from "../components/QuestionRenderer/TaskGroup";
 
 import { isAnswered } from "../lib/questionState";
+import { getPrefs } from "../lib/prefs";
+import { playCue } from "../lib/uiSound";
 import { loadProgress, saveProgress } from "../lib/storage";
 import {
   applyStepAnswer,
@@ -44,14 +46,6 @@ export default function PaperView() {
   const bookmarkRef = useRef<HTMLAudioElement | null>(null);
   const exitRef = useRef<HTMLAudioElement | null>(null);
   const reviewRef = useRef<HTMLAudioElement | null>(null);
-
-  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-    const audio = ref.current;
-    if (!audio) return;
-
-    audio.currentTime = 0;
-    audio.play();
-  };
 
   const navigate = useNavigate();
 
@@ -160,14 +154,16 @@ export default function PaperView() {
     if (timeLeft === 600 && !warningShown.current) {
       warningShown.current = true;
 
-      window.dispatchEvent(
-        new CustomEvent("notify", {
-          detail: {
-            title: "Остаётся 10 минут. Тестирование не закроется.",
-            type: "warning",
-          },
-        })
-      );
+      if (getPrefs().warnBeforeEnd) {
+        window.dispatchEvent(
+          new CustomEvent("notify", {
+            detail: {
+              title: "Остаётся 10 минут. Тестирование не закроется.",
+              type: "warning",
+            },
+          })
+        );
+      }
     }
 
     if (timeLeft === 0 && !timeUpShown.current) {
@@ -188,7 +184,7 @@ export default function PaperView() {
   // ---------------- ANSWERS ----------------
 
   const setAnswer = (value: unknown) => {
-    playSound(selectRef);
+    playCue(selectRef);
 
     setPaperState((prev) => {
       const updated = structuredClone(prev);
@@ -208,7 +204,7 @@ export default function PaperView() {
   // ---------------- BOOKMARKS ----------------
 
   const toggleBookmark = () => {
-    playSound(bookmarkRef);
+    playCue(bookmarkRef);
 
     setBookmarks((prev) => {
       if (prev.includes(questionKey)) {
@@ -325,14 +321,14 @@ export default function PaperView() {
   // ---------------- NAVIGATION ----------------
 
   function goTo(section: number, question: number) {
-    playSound(navRef);
+    playCue(navRef);
 
     setSectionIndex(section);
     setQuestionIndex(question);
   }
 
   function goNext() {
-    playSound(navRef);
+    playCue(navRef);
 
     if (stepIndex < steps.length - 1) {
       const next = steps[stepIndex + 1];
@@ -350,7 +346,7 @@ export default function PaperView() {
   }
 
   function goBack() {
-    playSound(navRef);
+    playCue(navRef);
 
     if (stepIndex > 0) {
       const previous = steps[stepIndex - 1];
@@ -370,7 +366,7 @@ export default function PaperView() {
   }
 
   function saveAndExit() {
-    playSound(exitRef);
+    playCue(exitRef);
 
     const counts = snapshotCounts();
 
