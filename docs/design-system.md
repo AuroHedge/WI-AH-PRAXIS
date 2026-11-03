@@ -92,7 +92,7 @@ blocks themselves live in `src/design/fonts.css` and the woff2 files in
 | Token          | Family         | Use                                             |
 | -------------- | -------------- | ----------------------------------------------- |
 | `--font-ui`    | Inter          | body copy, prompts, answers, form fields        |
-| `--font-display` | Space Grotesk | headings, nav, buttons, panel titles, UI chrome |
+| `--font-display` | Space Grotesk → Manrope | headings, nav, buttons, panel titles, UI chrome |
 | `--font-mono`  | DM Mono        | timers and tabular counters **only**             |
 
 The DM Mono restriction is real: it is the "instrument" face, and using it for
@@ -110,22 +110,30 @@ The woff2 files are committed under `src/assets/fonts/` and regenerated with
 - the login screen should not call a third party just to render.
 
 Only `latin`, `latin-ext` and `cyrillic` subsets ship (English content, Russian
-UI, accented names in passages). Inter and Space Grotesk are variable fonts, so
-each subset is one file with `font-weight: 400 700` rather than four copies. DM
-Mono is static and keeps 400 and 500. Total ≈ 240 KB, and browsers only fetch
-the subsets a page actually needs.
+UI, accented names in passages). Inter, Space Grotesk and Manrope are variable
+fonts, so each subset is one file with `font-weight: 400 700` rather than four
+copies. DM Mono is static and keeps 400 and 500. Browsers only fetch the subsets
+a page actually needs, so Manrope's latin file is normally never requested.
 
 ### Cyrillic display fallback
 
-Space Grotesk ships **no Cyrillic subset**, so Russian headings fall through to
-the rest of the `--font-display` stack. That fallback deliberately does **not**
-name Inter: Inter is the body face, and letting headings fall back to it erased
-the display/body contrast — a Russian `h1` looked like slightly heavier body
-copy. The stack resolves to the OS UI face instead (`system-ui` / Segoe UI on
-Windows), which keeps chrome and prose visually distinct on every platform.
+Space Grotesk ships **no Cyrillic subset at all**. `--font-display` therefore
+names **Manrope** second: a geometric sans in the same register, variable, with
+real Cyrillic coverage (~14 KB). Latin still resolves to Space Grotesk because
+its `unicode-range` claims those glyphs first, so the fallback costs nothing on
+English text.
 
-`--font-ui` still starts with Inter, because that is the intended body face, not
-a fallback.
+Two wrong answers came before this, both worth remembering:
+
+- naming **Inter** second made every Cyrillic heading render in the body face,
+  which erased the display/body contrast — a Russian `h1` just looked like
+  heavier prose;
+- falling back to **`system-ui`** made it platform-dependent (Segoe UI on
+  Windows, SF on macOS), which is not a design decision, just whatever the OS
+  happens to ship.
+
+`--font-ui` still starts with Inter: that is the intended body face, not a
+fallback.
 
 ## Surfaces
 
@@ -251,7 +259,7 @@ appears as a credit, not a brand. It has exactly three placements:
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Over the question card    | `question-watermark`  | 18% opacity (24% light), brand amber, `pointer-events: none` |
+| Over the question card    | `question-watermark`  | 17% opacity (16% light), greyscale, `pointer-events: none` |
 
 The card watermark is **sticky, not absolute**. An absolutely positioned mark is
 pinned to one spot inside the card, so on a long reading passage it leaves the
@@ -268,10 +276,12 @@ Size is driven by one variable on the card, `--mark-w: clamp(300px, 40vw,
 width was the earlier bug: it was legible on a laptop and a postage stamp on a
 wide display.
 
-It is **not greyscaled**. Flattening amber to grey put a grey mark on a grey
-card, which is why the first versions were effectively invisible even at a
-higher opacity. Keeping the brand colour at low alpha reads as a mark rather
-than a smudge.
+It is **greyscale, and brightened before it is faded**. The source artwork is
+amber, which sits at roughly mid-luminance; a plain `grayscale(1)` therefore
+produced a mid-grey that disappeared into both the dark card and the white one.
+The dark theme applies `grayscale(1) brightness(2.4)` at 17% opacity to lift the
+mark above the surface; the light theme inverts the direction with
+`grayscale(1) brightness(0.45)` at 16%, so it reads as ink rather than haze.
 
 It is decorative (`alt=""`, `aria-hidden`) and sits at `z-index: 0` under a
 `.question-card > :not(.question-watermark)` rule that lifts content back to

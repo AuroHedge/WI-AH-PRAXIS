@@ -500,18 +500,21 @@
   height: auto;
   margin-bottom: calc(-1 * (var(--mark-w) / 4.94) - 18px);
   transform: translateY(-50%);
-  /* Not greyscaled: flattening amber to grey leaves a grey mark on a grey card,
-     which is why the earlier versions were unreadable. Keeping the brand colour
-     at low alpha reads as a mark rather than as a smudge. */
-  opacity: 0.18;
+  /* Grey, and deliberately lifted before it is faded. The amber artwork sits at
+     roughly mid-luminance, so a plain `grayscale(1)` produced a mid-grey that
+     vanished into the card in both themes. Brightening first pushes the mark
+     above the surface, then the low alpha sets how quietly it sits. */
+  filter: grayscale(1) brightness(2.4);
+  opacity: 0.17;
   pointer-events: none;
   user-select: none;
   z-index: 0;
 }
 
 [data-theme="light"] .paper-view .question-watermark {
-  opacity: 0.24;
-  filter: brightness(0.72);
+  /* Inverted logic on white: darken instead, so the mark reads as ink. */
+  filter: grayscale(1) brightness(0.45);
+  opacity: 0.16;
 }
 
 .paper-view .question-card > :not(.question-watermark) {

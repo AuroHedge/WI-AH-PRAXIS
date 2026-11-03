@@ -6,19 +6,20 @@
 
    Inter      — body copy, prompts, answer text
    Space Grotesk — headings, navigation, tiles,
-                  buttons, numeric chrome
+                  buttons, numeric chrome (latin only)
+   Manrope    — the Cyrillic half of the display stack
    DM Mono    — timer and tabular counters
    --------------------------------------------- */
 
 :root {
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Space Grotesk ships no Cyrillic subset, so Russian headings fall through to
-     this stack. Inter used to sit second here, which made every Cyrillic heading
-     render in the body face and quietly erased the display/body contrast. The
-     fallback is the OS UI face instead, so Cyrillic chrome keeps a distinct
-     voice from the prose. */
-  --font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto,
-    sans-serif;
+  /* Space Grotesk ships no Cyrillic subset, so Russian headings used to land on
+     Inter — the body face — and the display/body contrast quietly disappeared.
+     Manrope is the same geometric register, has real Cyrillic, and is variable,
+     so the fallback keeps a voice of its own instead of degrading to the OS UI
+     font. Latin still resolves to Space Grotesk: its unicode-range claims those
+     glyphs, so Manrope's latin file is never even downloaded. */
+  --font-display: "Space Grotesk", "Manrope", system-ui, -apple-system, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 

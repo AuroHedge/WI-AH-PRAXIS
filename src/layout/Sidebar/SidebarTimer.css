@@ -102,6 +102,9 @@
 
 .sidebar-timer-bar span {
   display: block;
+  /* `--p` is the fraction of the session still on the clock (1 → fresh, 0 →
+     done), so the bar drains as the countdown runs. */
+  width: calc(var(--p, 1) * 100%);
   height: 100%;
   border-radius: 999px;
   background: var(--opri);

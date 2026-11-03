@@ -30,6 +30,10 @@ const UA =
 const FAMILIES = [
   { family: "Inter", weights: [400, 500, 600, 700], slug: "inter" },
   { family: "Space Grotesk", weights: [400, 500, 600, 700], slug: "space-grotesk" },
+  // Space Grotesk has no Cyrillic subset at all, so the display stack needed a
+  // real fallback rather than an OS guess. Manrope is a geometric sans in the
+  // same register, is variable, and covers cyrillic.
+  { family: "Manrope", weights: [400, 500, 600, 700], slug: "manrope" },
   { family: "DM Mono", weights: [400, 500], slug: "dm-mono" },
 ];
 
