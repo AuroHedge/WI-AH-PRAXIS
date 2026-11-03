@@ -136,9 +136,11 @@ export async function saveResources(resources: Resource[]) {
     next = next.slice(0, -1);
   }
 
-  cached = next;
-
   await api.putNote(SLOT, next);
+
+  // Only after the write lands: caching an unsaved list would make a failed
+  // add look saved until the next reload.
+  cached = next;
 
   return next;
 }
