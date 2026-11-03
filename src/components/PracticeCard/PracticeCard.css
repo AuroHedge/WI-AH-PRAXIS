@@ -1,0 +1,126 @@
+/* ------------------------------------------------------------
+   PRACTICE CARD
+   Untimed single-section tile on the Papers page.
+   ------------------------------------------------------------ */
+
+.practice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(
+      120% 90% at 100% 0%,
+      rgba(196, 154, 43, 0.1),
+      transparent 62%
+    ),
+    linear-gradient(
+      158deg,
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0.014)
+    );
+  color: inherit;
+  text-decoration: none;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.practice-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(196, 154, 43, 0.4);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.32),
+    0 0 24px rgba(196, 154, 43, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.practice-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.practice-card-index {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.practice-card-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--opri-border);
+  background: var(--opri-soft);
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--opri-hover);
+}
+
+.practice-card h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.practice-card p {
+  margin: 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.44);
+}
+
+.practice-card-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.practice-card-progress .progress-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.practice-card-progress .progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--opri), var(--opri-hover));
+}
+
+.practice-card-progress > span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.practice-card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.practice-card:hover .practice-card-go {
+  color: var(--opri-hover);
+}

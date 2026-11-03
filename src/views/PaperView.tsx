@@ -1,73 +1,12 @@
-import { useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { Bookmark, TimerOff } from "lucide-react";
 
 import selectSound from "../assets/sfx/answer select.ogg";
 import questionNavSound from "../assets/sfx/switch questions.ogg";
 import bookmarkSound from "../assets/sfx/bookmark.ogg";
-import reviewSound from "../assets/sfx/review.ogg"
-import exitSound from "../assets/sfx/save.ogg"
-
-
-/*
-export default function PaperView() {
-  const clickRef = useRef<HTMLAudioElement | null>(null);
-  const nextRef = useRef<HTMLAudioElement | null>(null);
-  const bookmarkRef = useRef<HTMLAudioElement | null>(null);
-
-  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-    const audio = ref.current;
-    if (!audio) return;
-    audio.currentTime = 0;
-    audio.play();
-  };
-
-  const setAnswer = (value: any) => {
-    playSound(clickRef);
-    setPaperState((prev) => {
-      const updated = structuredClone(prev);
-      updated.sections[sectionIndex].questions[questionIndex].userAnswer = value;
-      return updated;
-    });
-  };
-
-  function goNext() {
-    playSound(nextRef);
-    // your existing goNext logic...
-  }
-
-  const toggleBookmark = () => {
-    playSound(bookmarkRef);
-    setBookmarks((prev) => {
-      if (prev.includes(questionKey)) {
-        return prev.filter((k) => k !== questionKey);
-      }
-      return [...prev, questionKey];
-    });
-  };
-
-  return (
-    <>
-      <audio ref={clickRef} src={clickSound} preload="auto" />
-      <audio ref={nextRef} src={nextSound} preload="auto" />
-      <audio ref={bookmarkRef} src={bookmarkSound} preload="auto" />
-    </>
-  );
-}
-*/
-
-
-
-
-
-
-
-
-
-
-
-import { Bookmark } from "lucide-react";
-
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import reviewSound from "../assets/sfx/review.ogg";
+import exitSound from "../assets/sfx/save.ogg";
 
 import "./PaperView.css";
 
@@ -76,651 +15,669 @@ import logo from "../assets/opri site.svg";
 import municipal2025 from "../content/papers/municipal2025";
 
 import QuestionRenderer from "../components/QuestionRenderer/QuestionRenderer";
+import GroupedTask from "../components/QuestionRenderer/TaskGroup";
 
 import { isAnswered } from "../lib/questionState";
 import { loadProgress, saveProgress } from "../lib/storage";
+import {
+  applyStepAnswer,
+  buildSteps,
+  isGrouped,
+  stepIndexFor,
+} from "../lib/taskSteps";
+
+function formatTime(total: number) {
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+/** "Task 1 - Item 1" → "Task 1" for a grouped task page. */
+function taskTitle(step: { lead: { title: string } } | undefined) {
+  const title = step?.lead.title ?? "";
+
+  return title.replace(/\s*-\s*Item\s*\d+\s*$/i, "").trim() || title;
+}
 
 export default function PaperView() {
-
   const selectRef = useRef<HTMLAudioElement | null>(null);
-
   const navRef = useRef<HTMLAudioElement | null>(null);
-
   const bookmarkRef = useRef<HTMLAudioElement | null>(null);
-
   const exitRef = useRef<HTMLAudioElement | null>(null);
-
   const reviewRef = useRef<HTMLAudioElement | null>(null);
 
   const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-      const audio = ref.current;
-      if (!audio) return;
-      audio.currentTime = 0;
-      audio.play();
-    };
+    const audio = ref.current;
+    if (!audio) return;
+
+    audio.currentTime = 0;
+    audio.play();
+  };
 
   const navigate = useNavigate();
 
+  // `/paper/:attemptId` is the timed mock; `/practice/:paperId/:sectionId`
+  // opens one section with the timer disabled.
+  const { sectionId } = useParams();
+
+  const isPractice = Boolean(sectionId);
   const paper = municipal2025;
 
-  const saved = loadProgress(paper.id);
+  const practiceSection = isPractice
+    ? paper.sections.find((section) => section.id === sectionId)
+    : undefined;
 
-  const [paperState, setPaperState] = useState(
-    structuredClone(paper)
-  );
+  // Unknown section in the URL: fall back to the list instead of crashing on
+  // an empty section array.
+  const missingPracticeSection = isPractice && !practiceSection;
 
+  useEffect(() => {
+    if (missingPracticeSection) navigate("/papers", { replace: true });
+  }, [missingPracticeSection, navigate]);
+
+  /** Single-section slice of the paper used for practice runs. */
+  const activePaper = useMemo(() => {
+    if (!practiceSection) return paper;
+
+    return { ...paper, sections: [practiceSection] };
+  }, [paper, practiceSection]);
+
+  /** Practice runs keep their own progress slot per section. */
+  const storageId = isPractice
+    ? `practice-${paper.id}-${practiceSection?.id ?? sectionId}`
+    : paper.id;
+
+  const saved = loadProgress(storageId);
+
+  const [paperState, setPaperState] = useState(() => structuredClone(activePaper));
   const [sectionIndex, setSectionIndex] = useState(
-    saved?.sectionIndex ?? 0
+    isPractice ? 0 : saved?.sectionIndex ?? 0
   );
-
-  const [questionIndex, setQuestionIndex] = useState(
-    saved?.questionIndex ?? 0
-  );
-
+  const [questionIndex, setQuestionIndex] = useState(saved?.questionIndex ?? 0);
   const [paused, setPaused] = useState(false);
-
-  const [bookmarks, setBookmarks] = useState<string[]>([]);
-
-  const questionKey = `${sectionIndex}-${questionIndex}`;
-
-  const [warningShown, setWarningShown] = useState(false);
-
+  const [bookmarks, setBookmarks] = useState<string[]>(saved?.bookmarks ?? []);
+  const warningShown = useRef(false);
+  const timeUpShown = useRef(false);
   const [timeLeft, setTimeLeft] = useState(
-    saved?.timeLeft ?? paper.duration * 60
+    // Practice runs have no clock; keep the stored value neutral.
+    isPractice ? 0 : saved?.timeLeft ?? paper.duration * 60
   );
 
-  const currentSection =
-    paperState.sections[sectionIndex];
+  const currentSection = paperState.sections[sectionIndex];
+  const currentQuestion = currentSection.questions[questionIndex];
 
-  const currentQuestion =
-    currentSection.questions[questionIndex];
+  // One page per numbered exam task: questions sharing a `task` id collapse
+  // into a single step.
+  const steps = useMemo(() => buildSteps(currentSection), [currentSection]);
+  const stepIndex = stepIndexFor(steps, questionIndex);
+  const currentStep = steps[stepIndex] ?? steps[0];
+  const grouped = currentStep ? isGrouped(currentStep) : false;
 
-  const currentKey =
-    `${sectionIndex}-${questionIndex}`;
+  const questionKey = `${sectionIndex}-${currentStep?.key ?? questionIndex}`;
+  const stepKey = `${sectionIndex}-${currentStep?.startIndex ?? questionIndex}`;
+
+  const navScrollRef = useRef<HTMLDivElement | null>(null);
+  const activeDotRef = useRef<HTMLButtonElement | null>(null);
+
+  // Keep the current question visible in the navigator.
+  useEffect(() => {
+    const container = navScrollRef.current;
+    const dot = activeDotRef.current;
+
+    if (!container || !dot) return;
+
+    const containerBox = container.getBoundingClientRect();
+    const dotBox = dot.getBoundingClientRect();
+
+    const outsideY = dotBox.top < containerBox.top || dotBox.bottom > containerBox.bottom;
+    const outsideX = dotBox.left < containerBox.left || dotBox.right > containerBox.right;
+
+    if (outsideY) {
+      container.scrollTop +=
+        dotBox.top - containerBox.top - containerBox.height / 2 + dotBox.height / 2;
+    }
+
+    if (outsideX) {
+      container.scrollLeft +=
+        dotBox.left - containerBox.left - containerBox.width / 2 + dotBox.width / 2;
+    }
+  }, [sectionIndex, questionIndex]);
 
   // ---------------- TIMER ----------------
 
   useEffect(() => {
-
-    if (paused) return;
+    if (paused || isPractice) return;
 
     const timer = setInterval(() => {
-
-      setTimeLeft((t) => {
-
-        if (t <= 0) return 0;
-
-        return t - 1;
-
-      });
-
+      setTimeLeft((value) => (value <= 0 ? 0 : value - 1));
     }, 1000);
 
     return () => clearInterval(timer);
-
-  }, [paused]);
+  }, [paused, isPractice]);
 
   useEffect(() => {
+    if (isPractice) return;
 
-    if (
-      timeLeft === 600 &&
-      !warningShown
-    ) {
-
-      setWarningShown(true);
+    if (timeLeft === 600 && !warningShown.current) {
+      warningShown.current = true;
 
       window.dispatchEvent(
         new CustomEvent("notify", {
           detail: {
-            title: "Остаётся 10 минут. Тестирование не закроектся.",
+            title: "Остаётся 10 минут. Тестирование не закроется.",
             type: "warning",
           },
         })
       );
-
     }
 
-    if (timeLeft === 0) {
+    if (timeLeft === 0 && !timeUpShown.current) {
+      timeUpShown.current = true;
 
       window.dispatchEvent(
         new CustomEvent("notify", {
           detail: {
             title: "Время вышло",
-            description:
-              "Вы можете продолжить работу.",
+            description: "Вы можете продолжить работу.",
             type: "danger",
           },
         })
       );
-
     }
-
-  }, [timeLeft]);
-  
+  }, [timeLeft, isPractice]);
 
   // ---------------- ANSWERS ----------------
 
-  const setAnswer = (value: any) => {
-
+  const setAnswer = (value: unknown) => {
     playSound(selectRef);
 
     setPaperState((prev) => {
+      const updated = structuredClone(prev);
+      const section = updated.sections[sectionIndex];
+      const step = buildSteps(section).find((candidate) =>
+        candidate.questions.some((question) => question.id === currentQuestion.id)
+      );
 
-      const updated =
-        structuredClone(prev);
+      if (!step) return prev;
 
-      updated.sections
-        [sectionIndex]
-        .questions
-        [questionIndex]
-        .userAnswer = value;
+      applyStepAnswer(section, step, value);
 
       return updated;
-
     });
-
   };
 
   // ---------------- BOOKMARKS ----------------
 
-  const bookmarked =
-
-    bookmarks.includes(currentKey);
-
   const toggleBookmark = () => {
-
     playSound(bookmarkRef);
 
-  setBookmarks((prev) => {
+    setBookmarks((prev) => {
+      if (prev.includes(questionKey)) {
+        return prev.filter((key) => key !== questionKey);
+      }
 
-    if (prev.includes(questionKey)) {
-
-      return prev.filter((k) => k !== questionKey);
-
-    }
-
-    return [...prev, questionKey];
-
-  });
-
-};
+      return [...prev, questionKey];
+    });
+  };
 
   // ---------------- PROGRESS ----------------
 
-  
-  const answered =
-    useMemo(() => {
+  const totalQuestions = useMemo(
+    () =>
+      paperState.sections.reduce(
+        (sum, section) =>
+          sum + section.questions.filter((question) => question.type !== "none").length,
+        0
+      ),
+    [paperState.sections]
+  );
 
-      let count = 0;
+  const answeredCount = useMemo(
+    () =>
+      paperState.sections.reduce(
+        (count, section) =>
+          count + section.questions.filter((question) => isAnswered(question)).length,
+        0
+      ),
+    [paperState.sections]
+  );
 
-      paperState.sections.forEach((section) =>
+  const progress = totalQuestions === 0 ? 0 : (answeredCount / totalQuestions) * 100;
 
-        section.questions.forEach((q) => {
+  /** Per-section answered counts, saved so the dashboard survives a reload. */
+  const sectionAnsweredCounts = useMemo(
+    () =>
+      paperState.sections.map(
+        (section) =>
+          section.questions.filter((question) => isAnswered(question)).length
+      ),
+    [paperState.sections]
+  );
 
-          if (isAnswered(q))
-            count++;
+  // Header bar shows progress inside the current section only.
+  const sectionTotal = useMemo(
+    () =>
+      currentSection.questions.filter((question) => question.type !== "none").length,
+    [currentSection]
+  );
 
-        })
+  const sectionAnswered = useMemo(
+    () =>
+      currentSection.questions.filter((question) => isAnswered(question)).length,
+    [currentSection]
+  );
 
-      );
-
-      return count;
-
-    }, [paperState]);
-
-  const totalQuestions =
-    paperState.sections.reduce(
-
-      (acc, s) =>
-        acc + s.questions.length,
-
-      0
-
-    );
-
-  const progress =
-    answered / totalQuestions * 100;
-
-  const answeredCount = paperState.sections.reduce(
-    (count, section) =>
-        count +
-        section.questions.filter(q => isAnswered(q)).length,
-    0
-);
+  const sectionProgress =
+    sectionTotal === 0 ? 0 : (sectionAnswered / sectionTotal) * 100;
 
   // ---------------- AUTO SAVE ----------------
 
-  useEffect(() => {
+  /**
+   * Answers live only in memory, so opening a paper again legitimately starts
+   * empty. Keeping the high-water mark means that does not wipe the dashboard
+   * back to zero — the snapshot tracks the furthest the user has reached.
+   */
+  function snapshotCounts() {
+    const previous = loadProgress(storageId);
 
-    saveProgress(
-
-      paper.id,
-
-      {
-
-        sectionIndex,
-
-        questionIndex,
-
-        timeLeft,
-
-        bookmarks,
-
-      }
-
+    const perSection = sectionAnsweredCounts.map((count, index) =>
+      Math.max(count, previous?.sectionAnswered?.[index] ?? 0)
     );
 
+    return {
+      answered: Math.max(
+        answeredCount,
+        previous?.answered ?? 0,
+        perSection.reduce((sum, count) => sum + count, 0)
+      ),
+      sectionAnswered: perSection,
+    };
+  }
+
+  useEffect(() => {
+    // An unknown section redirects away; do not create a junk progress row for
+    // the id that was in the bad URL.
+    if (missingPracticeSection) return;
+
+    const counts = snapshotCounts();
+
+    saveProgress(storageId, {
+      sectionIndex,
+      questionIndex,
+      timeLeft,
+      bookmarks,
+      answered: counts.answered,
+      total: totalQuestions,
+      sectionAnswered: counts.sectionAnswered,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-
     sectionIndex,
-
     questionIndex,
-
     bookmarks,
-
     timeLeft,
-
-    paper.id,
-
+    storageId,
+    answeredCount,
+    totalQuestions,
+    sectionAnsweredCounts,
+    missingPracticeSection,
   ]);
 
   // ---------------- NAVIGATION ----------------
 
-  function goNext() {
-
+  function goTo(section: number, question: number) {
     playSound(navRef);
 
-    if (
-      questionIndex <
-      currentSection.questions.length - 1
-    ) {
+    setSectionIndex(section);
+    setQuestionIndex(question);
+  }
 
-      setQuestionIndex((q) => q + 1);
+  function goNext() {
+    playSound(navRef);
 
+    if (stepIndex < steps.length - 1) {
+      const next = steps[stepIndex + 1];
+      setQuestionIndex(next.startIndex);
       return;
-
     }
 
-    if (
-      sectionIndex <
-      paperState.sections.length - 1
-    ) {
-
-      setSectionIndex((s) => s + 1);
-
+    if (sectionIndex < paperState.sections.length - 1) {
+      setSectionIndex((value) => value + 1);
       setQuestionIndex(0);
-
       return;
-
     }
 
-    navigate("/review");
-
+    navigate("/papers");
   }
 
   function goBack() {
-
     playSound(navRef);
 
-    if (questionIndex > 0) {
-
-      setQuestionIndex((q) => q - 1);
-
+    if (stepIndex > 0) {
+      const previous = steps[stepIndex - 1];
+      setQuestionIndex(previous.startIndex);
       return;
-
     }
 
     if (sectionIndex > 0) {
+      const previous = paperState.sections[sectionIndex - 1];
+      const previousSteps = buildSteps(previous);
 
-      const previous =
-        paperState.sections[
-          sectionIndex - 1
-        ];
-
-      setSectionIndex((s) => s - 1);
-
+      setSectionIndex((value) => value - 1);
       setQuestionIndex(
-        previous.questions.length - 1
+        previousSteps[previousSteps.length - 1]?.startIndex ?? 0
       );
-
     }
-
   }
 
   function saveAndExit() {
-
     playSound(exitRef);
 
-    saveProgress(
+    const counts = snapshotCounts();
 
-      paper.id,
+    saveProgress(storageId, {
+      sectionIndex,
+      questionIndex,
+      timeLeft,
+      bookmarks,
+      answered: counts.answered,
+      total: totalQuestions,
+      sectionAnswered: counts.sectionAnswered,
+    });
 
-      {
-
-        sectionIndex,
-
-        questionIndex,
-
-        timeLeft,
-
-        bookmarks,
-
-      }
-
-    );
-
-    setTimeout(() => {
-
-    navigate("/papers");
-
-    }, 120);
+    setTimeout(() => navigate("/papers"), 120);
   }
 
+  const isLastQuestion =
+    sectionIndex === paperState.sections.length - 1 &&
+    stepIndex === steps.length - 1;
+
   const timeColour =
-    timeLeft === 0
-      ? "#ff5959"
-      : "white";
-return (
-  <div className="paper-view">
+    timeLeft === 0 ? "var(--danger)" : timeLeft <= 600 ? "var(--warn)" : "#fff";
 
-    {/* SIDEBAR */}
+  return (
+    <div className="paper-view">
+      {/* SIDEBAR */}
 
-    <aside className="question-sidebar glass">
+      <aside className="question-sidebar glass">
+        <div className="q-nav-head">
+          <h2 className="paper-title">{paperState.title}</h2>
 
-      <h2 className="paper-title">
-        {paperState.title}
-      </h2>
-
-      {paperState.sections.map((section, sIdx) => (
-
-        <div
-          key={section.id}
-          className="section-block"
-        >
-
-          <div className="section-label">
-            {section.title}
+          <div className="q-nav-meta">
+            <span className="q-nav-meta-label">
+              {isPractice ? "раздел" : "весь тест"}
+            </span>
+            <span>
+              {answeredCount} / {totalQuestions}
+            </span>
+            <span>{Math.round(progress)}%</span>
           </div>
 
-          <div className="question-timeline">
-
-            {section.questions.map((q, qIdx) => {
-
-              const active =
-                sIdx === sectionIndex &&
-                qIdx === questionIndex;
-
-              const done =
-                isAnswered(q);
-
-              const bookmarked =
-                bookmarks.includes(
-                  `${sIdx}-${qIdx}`
-                );
-
-              return (
-
-                <button
-
-                  key={q.id}
-
-                  className={
-                    `q-dot ${
-                      active
-                        ? "active"
-                        : done
-                        ? "done"
-                        : ""
-                    } ${
-                      bookmarked
-                        ? "bookmarked"
-                        : ""
-                    }`
-                  }
-
-                  onClick={() => {
-
-                    playSound(navRef)
-
-                    setSectionIndex(sIdx);
-
-                    setQuestionIndex(qIdx);
-
-                  }}
-
-                >
-
-                  {q.id}
-
-                </button>
-
-              );
-
-            })}
-
+          <div
+            className="q-nav-bar"
+            role="progressbar"
+            aria-label="Прогресс по всему тесту"
+            aria-valuemin={0}
+            aria-valuemax={totalQuestions}
+            aria-valuenow={answeredCount}
+          >
+            <div
+              className="q-nav-bar-fill"
+              style={{ width: `${progress}%` }}
+            />
           </div>
-
         </div>
 
-      ))}
+        <div className="q-nav-scroll" ref={navScrollRef}>
+          {paperState.sections.map((section, sectionIdx) => {
+            const sectionQuestions = section.questions.filter(
+              (question) => question.type !== "none"
+            );
 
-    </aside>
+            const sectionDone = sectionQuestions.filter((question) =>
+              isAnswered(question)
+            ).length;
 
-    {/* MAIN */}
+            const sectionSteps = buildSteps(section);
 
-    <main className="paper-content">
+            return (
+              <div
+                key={section.id}
+                className={`section-block${
+                  sectionIdx === sectionIndex ? " is-current" : ""
+                }`}
+              >
+                <div className="section-head">
+                  <span className="section-label">{section.title}</span>
+                  <span className="section-count">
+                    {sectionDone}/{sectionQuestions.length}
+                  </span>
+                </div>
 
-      {/* HEADER */}
+                <div className="question-grid">
+                  {sectionSteps.map((step) => {
+                    const active =
+                      sectionIdx === sectionIndex && step.key === currentStep.key;
 
-      <div className="paper-header-bar">
+                    const answeredInStep = step.questions.filter((question) =>
+                      isAnswered(question)
+                    ).length;
 
+                    const done =
+                      step.lead.type !== "none" && answeredInStep > 0;
+
+                    // Only a whole task page reads as "finished unit" in amber;
+                    // single answered questions keep the purple done state.
+                    const complete =
+                      step.questions.length > 1 &&
+                      answeredInStep === step.questions.length;
+
+                    const bookmarked = bookmarks.includes(
+                      `${sectionIdx}-${step.key}`
+                    );
+
+                    const label = step.rangeLabel;
+
+                    return (
+                      <button
+                        key={step.key}
+                        type="button"
+                        ref={active ? activeDotRef : undefined}
+                        className={[
+                          "q-dot",
+                          step.questions.length > 1 ? "is-group" : "",
+                          active ? "is-active" : "",
+                          done ? "is-done" : "",
+                          complete ? "is-complete" : "",
+                          bookmarked ? "is-bookmarked" : "",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                        title={`${section.title} — ${label}`}
+                        aria-label={`${section.title}, задание ${label}`}
+                        aria-current={active ? "step" : undefined}
+                        onClick={() => goTo(sectionIdx, step.startIndex)}
+                      >
+                        <span className="q-dot-label">{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="q-nav-legend">
+          <span>
+            <i className="legend-dot legend-dot--done" /> отвечено
+          </span>
+          <span>
+            <i className="legend-dot legend-dot--active" /> текущий
+          </span>
+          <span>
+            <i className="legend-dot legend-dot--complete" /> задание
+          </span>
+          <span>
+            <i className="legend-dot legend-dot--bookmark" /> закладка
+          </span>
+        </div>
+      </aside>
+
+      {/* MAIN */}
+
+      <main className="paper-content">
+        {/* HEADER */}
+
+        <div className="paper-header-bar">
           <div className="paper-counter">
-              QUESTION {currentQuestion.id}
-              {" — "}
-              {currentSection.title.toUpperCase()}
+            <span className="paper-counter-section">
+              {currentSection.title}
+            </span>
+            <span className="paper-counter-id">
+              Задание {currentStep?.rangeLabel ?? currentQuestion.id}
+            </span>
           </div>
 
           <div className="paper-progress">
-
-              <div className="progress-bar">
-                  <div
-                      className="progress-fill"
-                      style={{
-                          width: `${progress}%`
-                      }}
-                 />
-              </div>
+            <div
+              className="progress-bar"
+              role="progressbar"
+              aria-label="Прогресс по разделу"
+              aria-valuemin={0}
+              aria-valuemax={sectionTotal}
+              aria-valuenow={sectionAnswered}
+            >
+              <div
+                className="progress-fill"
+                style={{ width: `${sectionProgress}%` }}
+              />
+            </div>
 
             <span className="progress-text">
-            {answeredCount}/{totalQuestions}
+              {sectionAnswered}/{sectionTotal}
             </span>
-
           </div>
 
-      <div className="paper-brand">
+          <div className="paper-brand">
+            {isPractice ? (
+              <div className="timer timer--off" title="Таймер отключён">
+                <TimerOff size={14} aria-hidden="true" />
+                без таймера
+              </div>
+            ) : (
+              <div className="timer" style={{ color: timeColour }}>
+                {formatTime(timeLeft)}
+              </div>
+            )}
 
-          <div
-              className="timer"
-              style={{ color: timeColour }}
-          >
-              {Math.floor(timeLeft / 60)}:
-              {(timeLeft % 60)
-                  .toString()
-                  .padStart(2, "0")}
-          </div>
-
-          <div className="opri-slot">
+            <div className="opri-slot">
               <img src={logo} alt="OPRI" />
+            </div>
           </div>
-
-      </div>
-
-    </div>
-
-      {/* QUESTION */}
-
-      <div
-        key={currentKey}
-        className="question-fade"
-      >
-
-        <div className="glass problem-card question-card">
-
-          <div className="question-header">
-
-            <h1 className="question-title">
-
-              {currentQuestion.title}
-
-            </h1>
-
-            <button
-              className={`bookmark-btn ${
-
-                bookmarks.includes(questionKey) ? "active" : ""
-
-              }`}
-
-              onClick={toggleBookmark}
-
-              aria-label="Bookmark question"
-
-            >
-
-              <Bookmark
-
-                size={18}
-
-                fill={bookmarks.includes(questionKey) ? "currentColor" : "none"}
-              
-              />
-            
-            </button>
-
-          </div>
-
-          <QuestionRenderer
-
-            question={currentQuestion}
-
-            setAnswer={setAnswer}
-
-          />
-
         </div>
 
-      </div>
+        {/* QUESTION */}
 
-      {/* CONTROLS */}
+        <div key={stepKey} className="question-fade">
+          <div className="glass question-card">
+            <div className="question-header">
+              <div className="question-heading">
+                <span className="question-eyebrow">{currentSection.title}</span>
+                <h1 className="question-title">
+                  {grouped ? taskTitle(currentStep) : currentQuestion.title}
+                </h1>
+              </div>
 
-      <div className="paper-controls">
+              <button
+                type="button"
+                className={`bookmark-btn ${
+                  bookmarks.includes(questionKey) ? "is-active" : ""
+                }`}
+                onClick={toggleBookmark}
+                aria-label="Добавить задание в закладки"
+                aria-pressed={bookmarks.includes(questionKey)}
+                hidden={currentQuestion.type === "none"}
+              >
+                <Bookmark
+                  size={18}
+                  fill={bookmarks.includes(questionKey) ? "currentColor" : "none"}
+                />
+              </button>
+            </div>
 
-        <button
+            {grouped ? (
+              <GroupedTask
+                questions={currentStep.questions}
+                setAnswer={setAnswer}
+              />
+            ) : (
+              <QuestionRenderer
+                question={currentQuestion}
+                setAnswer={setAnswer}
+              />
+            )}
+          </div>
+        </div>
 
-          className="control-btn"
+        {/* CONTROLS */}
 
-          onClick={goBack}
-
-        >
-
-          ← Назад
-
-        </button>
-
-        <button
-
-          className="control-btn secondary"
-
-          onClick={() =>
-            setPaused(!paused)
-          }
-
-        >
-
-          {paused
-            ? "Resume"
-            : "Пауза"}
-
-        </button>
-
-        <button
-
-          className="control-btn secondary"
-
-          onClick={saveAndExit}
-
-        >
-
-          Сохранить & выйти
-
-        </button>
-
-        <button
-
-          className="control-btn primary"
-
-          onClick={goNext}
-
-        >
-
-          {sectionIndex ===
-            paperState.sections.length - 1 &&
-           questionIndex ===
-            currentSection.questions.length - 1
-
-            ? "Закончить"
-
-            : "Дальше →"}
-
-        </button>
-
-      </div>
-
-    </main>
-
-    {paused && (
-
-      <div className="pause-overlay">
-
-        <div className="pause-card glass">
-
-          <h1>
-
-            Тестирование приостановлено.
-
-          </h1>
-
-          <p>
-
-            Таймер заморожен.
-
-          </p>
-
-          <button
-
-            className="control-btn primary"
-
-            onClick={() =>
-              setPaused(false)
-            }
-
-          >
-
-            Вернуться
-
+        <div className="paper-controls">
+          <button type="button" className="control-btn" onClick={goBack}>
+            ← Назад
           </button>
 
+          {!isPractice && (
+            <button
+              type="button"
+              className="control-btn secondary"
+              onClick={() => setPaused((value) => !value)}
+            >
+              {paused ? "Продолжить" : "Пауза"}
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="control-btn secondary"
+            onClick={saveAndExit}
+          >
+            {isPractice ? "К списку" : "Сохранить и выйти"}
+          </button>
+
+          <button type="button" className="control-btn primary" onClick={goNext}>
+            {isLastQuestion
+              ? isPractice
+                ? "Закончить раздел"
+                : "Закончить"
+              : "Дальше →"}
+          </button>
         </div>
+      </main>
 
-      </div>
+      {paused && !isPractice && (
+        <div className="pause-overlay">
+          <div className="pause-card glass">
+            <h1>Тестирование приостановлено.</h1>
+            <p>Таймер заморожен.</p>
 
-    )}
+            <button
+              type="button"
+              className="control-btn primary"
+              onClick={() => setPaused(false)}
+            >
+              Вернуться
+            </button>
+          </div>
+        </div>
+      )}
 
-    <audio ref={navRef} src={questionNavSound} preload="auto" />
-    <audio ref={selectRef} src={selectSound} preload="auto" />
-    <audio ref={bookmarkRef} src={bookmarkSound} preload="auto" />
-    <audio ref={reviewRef} src={reviewSound} preload="auto" />
-    <audio ref={exitRef} src={exitSound} preload="auto" />
-
-  </div>
-);}
+      <audio ref={navRef} src={questionNavSound} preload="auto" />
+      <audio ref={selectRef} src={selectSound} preload="auto" />
+      <audio ref={bookmarkRef} src={bookmarkSound} preload="auto" />
+      <audio ref={reviewRef} src={reviewSound} preload="auto" />
+      <audio ref={exitRef} src={exitSound} preload="auto" />
+    </div>
+  );
+}

@@ -1,7 +1,14 @@
 export type BaseQuestion = {
-  id: number;
+  id: string;
   title: string;
   type: "mcq" | "short" | "long" | "truefalse" | "error-highlight" | "none";
+
+  /**
+   * Groups consecutive questions that belong to the same numbered exam task.
+   * Questions sharing a `task` id are rendered as one page with a single list
+   * of inputs (e.g. all ten TRUE/FALSE statements of Listening Task 1).
+   */
+  task?: string;
 
   userAnswer: any;
 };
@@ -17,6 +24,11 @@ export type ShortQuestion = BaseQuestion & {
   type: "short";
   prompt?: string;
   correctAnswer: string;
+  /**
+   * Render as a grid of letter widgets instead of a text field — used by
+   * tasks that say "enter the capital letter of the sentence you chose".
+   */
+  format?: "letters";
 };
 
 export type LongQuestion = BaseQuestion & {
@@ -34,6 +46,7 @@ export type ErrorHighlightQuestion = BaseQuestion & {
   type: "error-highlight";
   prompt?: string;
   correctHighlights: number[];
+  userHighlights?: number[];
 };
 
 export type NoQuestion = BaseQuestion & {

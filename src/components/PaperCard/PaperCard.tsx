@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 
 import enterSound from "../../assets/sfx/jump in.ogg";
 
-
 /*
 export default function PaperView() {
   const clickRef = useRef<HTMLAudioElement | null>(null);
@@ -55,15 +54,15 @@ export default function PaperView() {
 import "./PaperCard.css";
 import { Link } from "react-router-dom"; 
 import { ArrowRight, Clock3 } from "lucide-react";
-import type { Paper, Question } from "../../types/paper"; // Imported Question type if needed
+import type { Paper } from "../../types/paper";
+import { getCombinedStats } from "../../lib/paperStats";
+import { loadProgress } from "../../lib/storage";
 
 type Props = {
   paper: Paper;
-  // 1. Add userAnswers to props to derive completion status
-  userAnswers?: Record<string, any>; 
 };
 
-export default function PaperCard({ paper, userAnswers = {} }: Props) {
+export default function PaperCard({ paper }: Props) {
 
   const enterRef = useRef<HTMLAudioElement | null>(null);
 
@@ -80,40 +79,20 @@ export default function PaperCard({ paper, userAnswers = {} }: Props) {
     e.preventDefault();
     playSound(enterRef);
     setTimeout(() => {
-      navigate('/paper/${paper.id}');
+      navigate(`/paper/${paper.id}`);
     }, 120);
   };
   
-  // 2. Helper function to check if a question is answered
-  const isAnswered = (question: Question) => {
+  // Answers are not persisted, so the card reads the counters written on the
+  // last save; once the paper is open the live state takes over.
+  const saved = loadProgress(paper.id);
+  const stats = getCombinedStats(paper);
 
-    const answer = userAnswers[question.id];
-
-    // Returns true if an answer exists and isn't empty/null
-    return answer !== undefined && answer !== null && answer !== "";
-
-  };
-
-  const totalQuestions = paper.sections.reduce(
-
-    (sum, section) => sum + section.questions.length,
-    0
-  );
-
-  // 3. Derived calculation based on the new architecture rule
-  const solvedQuestions = paper.sections.reduce(
-
-    (sum, section) =>
-
-      sum + section.questions.filter((q) => isAnswered(q)).length,
-    0
-  );
-
-  const progress =
-
-    totalQuestions === 0
-      ? 0
-      : Math.round((solvedQuestions / totalQuestions) * 100);
+  const {
+    total: totalQuestions,
+    answered: solvedQuestions,
+    progress,
+  } = stats;
 
   return (
     <div className="paper-card glass">
@@ -154,7 +133,7 @@ export default function PaperCard({ paper, userAnswers = {} }: Props) {
           to={`/paper/${paper.id}`}
           className="resume-button"
         >
-          Продолжить
+          {saved ? "Продолжить" : "Начать"}
           <ArrowRight size={16} />
         </Link>
       </div>

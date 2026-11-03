@@ -20,7 +20,7 @@ const municipal2025: Paper = {
       questions: [
 
         {
-          id: 0,
+          id: "0",
 
           title: "Listening (15 min)",
 
@@ -39,7 +39,9 @@ You may earn up to 15 points in this segment.
 
 
         {
-          id: 1.1,
+          id: "1.1",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 1",
 
@@ -61,7 +63,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.2,
+          id: "1.2",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 2",
 
@@ -83,7 +87,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.3,
+          id: "1.3",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 3",
 
@@ -105,7 +111,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.4,
+          id: "1.4",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 4",
 
@@ -127,7 +135,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.5,
+          id: "1.5",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 5",
 
@@ -149,7 +159,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.6,
+          id: "1.6",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 6",
 
@@ -171,7 +183,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.7,
+          id: "1.7",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 7",
 
@@ -193,7 +207,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.8,
+          id: "1.8",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 8",
 
@@ -215,7 +231,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.9,
+          id: "1.9",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 9",
 
@@ -237,7 +255,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 1.10,
+          id: "1.10",
+
+          task: "listening-1",
 
           title: "Task 1 - Item 10",
 
@@ -259,8 +279,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 2.2,
+          id: "2.2",
 
+          task: "listening-2",
           title: "Task 2 - Item 2",
 
           prompt: `
@@ -291,8 +312,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 2.3,
+          id: "2.3",
 
+          task: "listening-2",
           title: "Task 2 - Item 3",
 
           prompt: `
@@ -323,8 +345,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 2.4,
+          id: "2.4",
 
+          task: "listening-2",
           title: "Task 2 - Item 4",
 
           prompt: `
@@ -355,8 +378,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 2.5,
+          id: "2.5",
 
+          task: "listening-2",
           title: "Task 2 - Item 5",
 
           prompt: `
@@ -387,8 +411,9 @@ You may earn up to 15 points in this segment.
         },
 
         {
-          id: 2.6,
+          id: "2.6",
 
+          task: "listening-2",
           title: "Task 2 - Item 6",
 
           prompt: `
@@ -428,7 +453,7 @@ You may earn up to 15 points in this segment.
       questions: [
 
         {
-          id: 0,
+          id: "0",
 
           title: "Reading (45 min)",
 
@@ -446,7 +471,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.1,
+          id: "1.1",
 
           title: "Task 1 - Item 1",
 
@@ -491,7 +516,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.2,
+          id: "1.2",
 
           title: "Task 1 - Item 2",
 
@@ -536,7 +561,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.3,
+          id: "1.3",
 
           title: "Task 1 - Item 3",
 
@@ -581,7 +606,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.4,
+          id: "1.4",
 
           title: "Task 1 - Item 4",
 
@@ -626,7 +651,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.5,
+          id: "1.5",
 
           title: "Task 1 - Item 5",
 
@@ -671,7 +696,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.6,
+          id: "1.6",
 
           title: "Task 1 - Item 6",
 
@@ -716,7 +741,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.7,
+          id: "1.7",
 
           title: "Task 1 - Item 7",
 
@@ -761,7 +786,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.8,
+          id: "1.8",
 
           title: "Task 1 - Item 8",
 
@@ -806,7 +831,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.9,
+          id: "1.9",
 
           title: "Task 1 - Item 9",
 
@@ -851,7 +876,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 1.10,
+          id: "1.10",
 
           title: "Task 1 - Item 10",
 
@@ -896,7 +921,7 @@ You may earn up to 20 points in this segment.
         },
 
         {
-          id: 2.0,
+          id: "2.0",
 
           title: "Task 2 - Item 0",
 
@@ -953,7 +978,7 @@ Items 1-10 can be found on the next pages.
         },
 
         {
-          id: 2.1,
+          id: "2.1",
 
           title: "Task 2 - Item 1",
 
@@ -1001,7 +1026,7 @@ Enter the capital letter of the sentence you chose for item 1 (e.g. "C").
         },
 
         {
-          id: 2.2,
+          id: "2.2",
 
           title: "Task 2 - Item 2",
 
@@ -1049,7 +1074,7 @@ Enter the capital letter of the sentence you chose for item 2 (e.g. "C").
         },
 
         {
-          id: 2.3,
+          id: "2.3",
 
           title: "Task 2 - Item 3",
 
@@ -1097,7 +1122,7 @@ Enter the capital letter of the sentence you chose for item 3 (e.g. "C").
         },
 
         {
-          id: 2.4,
+          id: "2.4",
 
           title: "Task 2 - Item 4",
 
@@ -1145,7 +1170,7 @@ Enter the capital letter of the sentence you chose for item 4 (e.g. "C").
         },
 
         {
-          id: 2.5,
+          id: "2.5",
 
           title: "Task 2 - Item 5",
 
@@ -1193,7 +1218,7 @@ Enter the capital letter of the sentence you chose for item 5 (e.g. "C").
         },
 
         {
-          id: 2.6,
+          id: "2.6",
 
           title: "Task 2 - Item 6",
 
@@ -1241,7 +1266,7 @@ Enter the capital letter of the sentence you chose for item 6 (e.g. "C").
         },
 
         {
-          id: 2.7,
+          id: "2.7",
 
           title: "Task 2 - Item 7",
 
@@ -1289,7 +1314,7 @@ Enter the capital letter of the sentence you chose for item 7 (e.g. "C").
         },
 
         {
-          id: 2.8,
+          id: "2.8",
 
           title: "Task 2 - Item 8",
 
@@ -1337,7 +1362,7 @@ Enter the capital letter of the sentence you chose for item 8 (e.g. "C").
         },
 
         {
-          id: 2.9,
+          id: "2.9",
 
           title: "Task 2 - Item 9",
 
@@ -1385,7 +1410,7 @@ Enter the capital letter of the sentence you chose for item 9 (e.g. "C").
         },
 
         {
-          id: 2.10,
+          id: "2.10",
 
           title: "Task 2 - Item 10",
 
@@ -1443,7 +1468,7 @@ Enter the capital letter of the sentence you chose for item 10 (e.g. "C").
       questions: [
 
         {
-          id: 0,
+          id: "0",
 
           title: "Use of English (60 min)",
 
@@ -1461,7 +1486,9 @@ You may earn up to 40 points in this segment.
         },
 
         {
-          id: 1.1,
+          id: "1.1",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 1",
 
@@ -1491,7 +1518,9 @@ Answer: "a"
         },
 
         {
-          id: 1.2,
+          id: "1.2",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 2",
 
@@ -1522,7 +1551,9 @@ Answer: "a"
         },
 
         {
-          id: 1.3,
+          id: "1.3",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 3",
 
@@ -1554,7 +1585,9 @@ Answer: "a"
         },
 
         {
-          id: 1.4,
+          id: "1.4",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 4",
 
@@ -1587,7 +1620,9 @@ Answer: "a"
         },
 
         {
-          id: 1.5,
+          id: "1.5",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 5",
 
@@ -1621,7 +1656,9 @@ Answer: "a"
         },
 
         {
-          id: 1.6,
+          id: "1.6",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 6",
 
@@ -1656,7 +1693,9 @@ Answer: "a"
         },
 
         {
-          id: 1.7,
+          id: "1.7",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 7",
 
@@ -1692,7 +1731,9 @@ Answer: "a"
         },
 
         {
-          id: 1.8,
+          id: "1.8",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 8",
 
@@ -1729,7 +1770,9 @@ Answer: "a"
         },
 
         {
-          id: 1.9,
+          id: "1.9",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 9",
 
@@ -1767,7 +1810,9 @@ Answer: "a"
         },
 
         {
-          id: 1.10,
+          id: "1.10",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 10",
 
@@ -1806,7 +1851,9 @@ Answer: "a"
         },
 
         {
-          id: 1.11,
+          id: "1.11",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 11",
 
@@ -1846,7 +1893,9 @@ Answer: "a"
         },
 
         {
-          id: 1.12,
+          id: "1.12",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 12",
 
@@ -1887,7 +1936,9 @@ Answer: "a"
         },
 
         {
-          id: 1.13,
+          id: "1.13",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 13",
 
@@ -1929,7 +1980,9 @@ Answer: "a"
         },
 
         {
-          id: 1.14,
+          id: "1.14",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 14",
 
@@ -1972,7 +2025,9 @@ Answer: "a"
         },
 
         {
-          id: 1.15,
+          id: "1.15",
+
+          task: "uoe-1",
 
           title: "Task 1 - Item 15",
 
@@ -2016,7 +2071,9 @@ Answer: "a"
         },
 
         {
-          id: 2.1,
+          id: "2.1",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 1",
 
@@ -2043,7 +2100,9 @@ The fire ___ ___ ___ ___ ___ quickly but for a strong wind. (5 words)
         },
 
         {
-          id: 2.2,
+          id: "2.2",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 2",
 
@@ -2072,7 +2131,9 @@ Comment: the last word is not "be", however it is correct.
         },
 
         {
-          id: 2.3,
+          id: "2.3",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 3",
 
@@ -2099,7 +2160,9 @@ I ___ ___ ___ this dress; it does not look nice on me. (3 words)
         },
 
         {
-          id: 2.4,
+          id: "2.4",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 4",
 
@@ -2126,7 +2189,9 @@ The company ___ ___ ___ ___ ___ plenty of problems last year. (5 words)
         },
 
         {
-          id: 2.5,
+          id: "2.5",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 5",
 
@@ -2155,7 +2220,9 @@ Comment: the first word is not "that", however it is correct.
         },
 
         {
-          id: 2.6,
+          id: "2.6",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 6",
 
@@ -2182,7 +2249,9 @@ I ___ ___ ___ ___ snowing. (4 words)
         },
 
         {
-          id: 2.7,
+          id: "2.7",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 7",
 
@@ -2209,7 +2278,9 @@ He ___ ___ ___ ___ off in the war. (4 words)
         },
 
         {
-          id: 2.8,
+          id: "2.8",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 8",
 
@@ -2236,7 +2307,9 @@ Don't worry, the pain ___ ___ ___ after a while. (3 words)
         },
 
         {
-          id: 2.9,
+          id: "2.9",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 9",
 
@@ -2265,7 +2338,9 @@ Comment: the second word is not "become", however it is correct.
         },
 
         {
-          id: 2.10,
+          id: "2.10",
+
+          task: "uoe-2",
 
           title: "Task 2 - Item 10",
 
@@ -2294,7 +2369,9 @@ Comment: the fourth word is not "let", however it is correct.
         },
 
         {
-          id: 3.1,
+          id: "3.1",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 1",
 
@@ -2318,7 +2395,9 @@ One day, the story goes, Albert Einstein was playing string quartets with his fr
         },
 
         {
-          id: 3.2,
+          id: "3.2",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 2",
 
@@ -2342,7 +2421,9 @@ One day, the story goes, Albert Einstein was playing string quartets with his fr
         },
 
         {
-          id: 3.3,
+          id: "3.3",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 3",
 
@@ -2368,7 +2449,9 @@ Comment: the intended word doesn't begin with "u", however it is also correct.
         },
 
         {
-          id: 3.4,
+          id: "3.4",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 4",
 
@@ -2392,7 +2475,9 @@ One day, the story goes, Albert Einstein was playing string quartets with his fr
         },
 
         {
-          id: 3.5,
+          id: "3.5",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 5",
 
@@ -2416,7 +2501,9 @@ One day, the story goes, Albert Einstein was playing string quartets with his fr
         },
 
         {
-          id: 3.6,
+          id: "3.6",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 6",
 
@@ -2442,7 +2529,9 @@ Comment: use British spelling (s > z)
         },
 
         {
-          id: 3.7,
+          id: "3.7",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 7",
 
@@ -2468,7 +2557,9 @@ Comment: the word doesn't have 8 letters and it doesn't end in a "c", however th
         },
 
         {
-          id: 3.8,
+          id: "3.8",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 8",
 
@@ -2492,7 +2583,9 @@ One day, the story goes, Albert Einstein was playing string quartets with his fr
         },
 
         {
-          id: 3.9,
+          id: "3.9",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 9",
 
@@ -2516,7 +2609,9 @@ One day, the story goes, Albert Einstein was playing string quartets with his fr
         },
 
         {
-          id: 3.10,
+          id: "3.10",
+
+          task: "uoe-3",
 
           title: "Task 3 - Item 10",
 
@@ -2541,7 +2636,7 @@ One day, the story goes, Albert Einstein was playing string quartets with his fr
 
 
         {
-          id: 2.43,
+          id: "2.43",
 
           title: "Vocabulary",
 
@@ -2564,7 +2659,7 @@ Choose the most appropriate word to complete the sentence.
         },
 
         {
-          id: 5,
+          id: "5",
 
           title: "Gap Fill",
 
@@ -2580,7 +2675,7 @@ Complete the sentence with ONE suitable word.
         },
 
         {
-          id: 6,
+          id: "6",
 
           title: "Find the Error",
 
@@ -2608,7 +2703,7 @@ He go to school yesterday.
 
       questions: [
         {
-          id: 7,
+          id: "7",
 
           title: "Essay",
 

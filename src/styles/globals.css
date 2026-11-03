@@ -11,12 +11,23 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-ui);
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
+  min-height: 100vh;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(104, 66, 189, 0.45);
+  color: #fff;
 }
 
 /* LAYOUT */

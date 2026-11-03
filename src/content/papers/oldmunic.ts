@@ -19,7 +19,7 @@ const municipal2024: Paper = {
 
       questions: [
         {
-          id: 1,
+          id: "1",
 
           title: "Task 1",
 
@@ -41,7 +41,7 @@ const municipal2024: Paper = {
         },
 
         {
-          id: 2,
+          id: "2",
 
           title: "Task 1",
 
@@ -63,7 +63,7 @@ const municipal2024: Paper = {
         },
 
         {
-          id: 3,
+          id: "3",
 
           title: "Statement Evaluation",
 
@@ -89,7 +89,7 @@ The author agrees with the statement.
 
       questions: [
         {
-          id: 4,
+          id: "4",
 
           title: "Vocabulary",
 
@@ -112,7 +112,7 @@ Choose the most appropriate word to complete the sentence.
         },
 
         {
-          id: 5,
+          id: "5",
 
           title: "Gap Fill",
 
@@ -128,7 +128,7 @@ Complete the sentence with ONE suitable word.
         },
 
         {
-          id: 6,
+          id: "6",
 
           title: "Find the Error",
 
@@ -156,7 +156,7 @@ He go to school yesterday.
 
       questions: [
         {
-          id: 7,
+          id: "7",
 
           title: "Essay",
 

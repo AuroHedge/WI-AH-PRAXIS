@@ -1,0 +1,62 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+/* ---------------------------------------------
+   FONT TOKENS
+
+   Inter      — body copy, prompts, answer text
+   Space Grotesk — headings, navigation, tiles,
+                  buttons, numeric chrome
+   DM Mono    — timer and tabular counters
+   --------------------------------------------- */
+
+:root {
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* Chrome that should read as UI, not as prose */
+.brand,
+.nav-label,
+.sidebar-item,
+.sidebar-heading,
+.btn,
+.control-btn,
+.page-header h1,
+.paper-header h2,
+.nf-btn,
+.notification-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.005em;
+}
+
+/* Numbers, codes and exam metadata align in columns */
+.mono,
+.timer,
+.progress-text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

@@ -45,4 +45,17 @@
 --shadow-glow:
 0 0 40px rgba(104,66,189,.22);
 
+/* OPRI / collaboration amber — taken from the OPRI mark itself */
+
+--opri:#C49A2B;
+--opri-hover:#D9AE43;
+--opri-soft:rgba(196,154,43,.14);
+--opri-border:rgba(196,154,43,.45);
+
+/* Semantic */
+
+--warn:var(--opri);
+--danger:#ff5959;
+--success:#4ADE80;
+
 }

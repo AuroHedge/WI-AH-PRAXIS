@@ -16,9 +16,6 @@ export function isAnswered(q: Question) {
     case "long":
       return typeof a === "string" && a.trim().length > 5;
 
-    case "table":
-      return a && Object.keys(a).length > 0;
-
     case "error-highlight":
       return Array.isArray(a?.highlights) && a.highlights.length > 0;
 

@@ -4,89 +4,88 @@ import MCQ from "../../types/MCQ";
 import ShortAnswer from "../../types/ShortAnswer";
 import LongAnswer from "../../types/LongAnswer";
 import TrueFalse from "../../types/TrueFalse";
-import NoQ from "../../types/NoQ"
+import ErrorHighlight from "../../types/ErrorHighlight";
+import LetterChoice from "../../types/LetterChoice";
+import { isLetterChoice } from "../../lib/letterChoice";
+
+import { extractSentence } from "../../lib/questionPrompt";
+
+import QuestionPrompt from "./QuestionPrompt";
 
 type Props = {
   question: Question;
-  setAnswer: (value: any) => void;
-  readonly?: boolean;
+  setAnswer: (value: unknown) => void;
 };
 
-export default function QuestionRenderer({
-  question,
-  setAnswer,
-}: Props) {
+export default function QuestionRenderer({ question, setAnswer }: Props) {
   switch (question.type) {
-
     case "mcq":
       return (
-        <>
-          {question.prompt && (
-            <p className="question-prompt">
-              {question.prompt.trim()}
-            </p>
-          )}
-
+        <div className="question-body">
+          <QuestionPrompt text={question.prompt} stripOptions />
           <MCQ question={question} setAnswer={setAnswer} />
-        </>
+        </div>
       );
 
     case "short":
       return (
-        <>
-          {question.prompt && (
-            <p className="question-prompt">
-              {question.prompt.trim()}
-            </p>
+        <div className="question-body">
+          <QuestionPrompt
+            text={question.prompt}
+            stripBank={isLetterChoice(question)}
+            stripLetterPrompt={isLetterChoice(question)}
+          />
+          {isLetterChoice(question) ? (
+            <LetterChoice question={question} setAnswer={setAnswer} />
+          ) : (
+            <ShortAnswer question={question} setAnswer={setAnswer} />
           )}
-
-          <ShortAnswer question={question} setAnswer={setAnswer} />
-        </>
+        </div>
       );
 
     case "long":
       return (
-        <>
-          {question.prompt && (
-            <p className="question-prompt">
-              {question.prompt.trim()}
-            </p>
-          )}
-
+        <div className="question-body">
+          <QuestionPrompt text={question.prompt} />
           <LongAnswer question={question} setAnswer={setAnswer} />
-        </>
+        </div>
       );
 
     case "truefalse":
       return (
-        <>
-          {question.prompt && (
-            <p className="question-prompt">
-              {question.prompt.trim()}
-            </p>
-         )}
-
+        <div className="question-body">
+          <QuestionPrompt text={question.prompt} />
           <TrueFalse question={question} setAnswer={setAnswer} />
-        </>
+        </div>
       );
 
-      case "none":
+    case "error-highlight":
       return (
-        <>
-          {question.prompt && (
-            <p className="question-prompt">
-              {question.prompt.trim()}
-            </p>
-          )}
-          <NoQ question={question} setAnswer={setAnswer} readonly={true}/>
-        </>
+        <div className="question-body">
+          <QuestionPrompt
+            text={question.prompt}
+            omitText={extractSentence(question.prompt)}
+          />
+          <ErrorHighlight question={question} setAnswer={setAnswer} />
+        </div>
       );
 
+    case "none":
+      return (
+        <div className="question-body">
+          <QuestionPrompt
+            text={question.prompt}
+            className="question-prompt--intro"
+          />
+        </div>
+      );
 
     default:
+      // Every type is handled above; this keeps runtime-safe if content
+      // ever introduces a new one.
       return (
-        <div style={{ color: "white" }}>
-          Unsupported question type: {question.type}
+        <div className="question-unsupported">
+          Unsupported question type: {(question as { type?: string }).type}
         </div>
       );
   }

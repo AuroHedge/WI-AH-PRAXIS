@@ -1,0 +1,70 @@
+/* ------------------------------------------------------------
+   SETTINGS
+   ------------------------------------------------------------ */
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.settings-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.settings-row:last-child {
+  border-bottom: none;
+}
+
+.settings-row dt {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.settings-row dd {
+  margin: 0;
+  max-width: 60%;
+  font-size: 13px;
+  text-align: right;
+  color: rgba(255, 255, 255, 0.85);
+  overflow-wrap: break-word;
+}
+
+.settings-danger {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 9px 15px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 89, 89, 0.3);
+  background: rgba(255, 89, 89, 0.1);
+  color: #ffb4b4;
+  font-family: var(--font-display);
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.16s ease;
+}
+
+.settings-danger:hover {
+  background: rgba(255, 89, 89, 0.18);
+  border-color: rgba(255, 89, 89, 0.5);
+}
+
+@media (max-width: 560px) {
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .settings-row dd {
+    max-width: 100%;
+    text-align: left;
+  }
+}

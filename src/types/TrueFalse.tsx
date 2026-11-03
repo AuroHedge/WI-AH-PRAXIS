@@ -1,32 +1,39 @@
-import type { Question } from "../types/paper.ts";
+import { Check, X } from "lucide-react";
+
+import type { TrueFalseQuestion } from "../types/paper.ts";
 
 type Props = {
-  question: Question;
+  question: TrueFalseQuestion;
   setAnswer: (value: boolean) => void;
 };
 
-export default function TrueFalse({
-  question,
-  setAnswer,
-}: Props) {
+export default function TrueFalse({ question, setAnswer }: Props) {
   return (
-    <div className="tf-block">
+    <div className="tf-block" role="radiogroup" aria-label="True or false">
       <button
-        className={`tf-btn ${
-          question.userAnswer === true ? "active" : ""
+        type="button"
+        role="radio"
+        aria-checked={question.userAnswer === true}
+        className={`tf-btn tf-btn--true${
+          question.userAnswer === true ? " is-selected" : ""
         }`}
         onClick={() => setAnswer(true)}
       >
-        True
+        <Check size={16} aria-hidden="true" />
+        TRUE
       </button>
 
       <button
-        className={`tf-btn ${
-          question.userAnswer === false ? "active" : ""
+        type="button"
+        role="radio"
+        aria-checked={question.userAnswer === false}
+        className={`tf-btn tf-btn--false${
+          question.userAnswer === false ? " is-selected" : ""
         }`}
         onClick={() => setAnswer(false)}
       >
-        False
+        <X size={16} aria-hidden="true" />
+        FALSE
       </button>
     </div>
   );

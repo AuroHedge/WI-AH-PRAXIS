@@ -82,8 +82,6 @@ export interface NotificationData {
 
 export default function Notification({
 
-    id,
-
     title,
 
     description,

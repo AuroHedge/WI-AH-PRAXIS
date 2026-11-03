@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node --env-file-if-exists=.env server/index.js",
+    "dev:all": "node scripts/dev.mjs",
     "build": "tsc -b && vite build",
+    "start": "node --env-file-if-exists=.env server/index.js",
     "lint": "eslint .",
     "preview": "vite preview"
   },

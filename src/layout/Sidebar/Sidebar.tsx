@@ -53,8 +53,10 @@ export default function PaperView() {
 
 
 import { useState } from "react"; 
-import { useLocation, NavLink } from "react-router-dom"; 
+import { useLocation, NavLink, useNavigate } from "react-router-dom"; 
 import "./Sidebar.css";
+
+import { useAuth } from "../../auth/context";
 
 import {
   LayoutDashboard,
@@ -104,6 +106,15 @@ export default function Sidebar() {
 
   const collapseRef = useRef<HTMLAudioElement | null>(null);
 
+  const { user, logout } = useAuth();
+
+  const navigate = useNavigate();
+
+  async function signOut() {
+    await logout();
+    navigate("/login", { replace: true });
+  }
+
   const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
     const audio = ref.current;
     if (!audio) return;
@@ -124,7 +135,11 @@ export default function Sidebar() {
 
     }
 
-    if (path === "/papers" && location.pathname.startsWith("/paper")) {
+    if (
+      path === "/papers" &&
+      (location.pathname.startsWith("/paper") ||
+        location.pathname.startsWith("/practice"))
+    ) {
 
       return true;
 
@@ -142,13 +157,15 @@ export default function Sidebar() {
       <div className="sidebar-logo logo-wrap">
 
         <img 
-
-          src={collapsed ? logocompact : logofull}
-
-          className="logo-img" 
-
+          src={logofull}
+          className="logo-img logo-img--full" 
           alt="Praxis" 
+        />
 
+        <img 
+          src={logocompact}
+          className="logo-img logo-img--compact" 
+          alt="Praxis" 
         />
 
       </div>
@@ -197,7 +214,19 @@ export default function Sidebar() {
       </nav>
 
       <div className="sidebar-bottom">
-        <button className="sidebar-item logout">
+        <div className="sidebar-user" title={user?.username}>
+          <span className="sidebar-user-avatar" aria-hidden="true">
+            {user?.username.slice(0, 1).toUpperCase() ?? "?"}
+          </span>
+
+          <span className="sidebar-user-name">{user?.username ?? "—"}</span>
+        </div>
+
+        <button
+          className="sidebar-item logout"
+          onClick={() => void signOut()}
+          aria-label="Выйти из аккаунта"
+        >
           <LogOut size={18} />
           <span>Выйти</span>
         </button>

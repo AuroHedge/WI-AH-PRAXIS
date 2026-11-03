@@ -15,6 +15,8 @@ export default function createAttempt(
 
     duration: paper.duration * 60,
 
+    remainingTime: paper.duration * 60,
+
     paused: false,
 
     currentSection: 0,
@@ -23,7 +25,7 @@ export default function createAttempt(
 
     answers: {},
 
-    bookmarks: [],
+    bookmarked: [],
 
     submitted: false
 

@@ -1,16 +1,22 @@
 .sidebar {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex-shrink: 0;
   width: 260px;
   height: 100vh;
+  height: 100dvh;
+  z-index: 30;
   display: flex;
   flex-direction: column;
   padding: 16px;
   background: rgba(255, 255, 255, 0.03);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(24px);
-  
+
   /* Precision cubic alignment morph */
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
-  overflow-x: hidden;
+  overflow: hidden;
 }
 
 /* LOGO FIXES */
@@ -29,13 +35,41 @@
   transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), height 0.3s ease;
 }
 
+/* The compact mark replaces the wordmark whenever the rail is narrow. */
+.logo-img--compact {
+  display: none;
+  height: 45px;
+}
+
+.sidebar.collapsed .logo-img--full {
+  display: none;
+}
+
+.sidebar.collapsed .logo-img--compact {
+  display: block;
+  transform: scale(0.9);
+}
+
 /* NAV CONTEXT */
 .sidebar-nav {
   display: flex;
   flex-direction: column;
   gap: 28px;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 2px;
   transition: gap 0.3s ease;
+  scrollbar-width: thin;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* BASE LIST ITEM */
@@ -105,6 +139,53 @@
   margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px 8px 8px;
+  min-width: 0;
+}
+
+.sidebar-user-avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid var(--opri-border);
+  background: var(--opri-soft);
+  color: var(--opri-hover);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sidebar-user-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.sidebar.collapsed .sidebar-user {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.sidebar.collapsed .sidebar-user-name {
+  display: none;
 }
 
 .logout {
@@ -153,7 +234,6 @@
 
 .sidebar.collapsed .logo-img {
   height: 45px;
-  transform: scale(0.9);
 }
 
 /* Re-centered icon alignments with zero layout bounce */
@@ -213,3 +293,60 @@
   border-color: #6842bd;
   box-shadow: 0 0 15px rgba(104, 66, 189, 0.2);
 }
+
+/* ----------------------------------------------------
+   NARROW VIEWPORTS — keep the rail compact so the
+   workspace never gets squeezed off screen.
+   ---------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 76px;
+    padding: 16px 10px;
+  }
+
+  .sidebar .logo-img--full {
+    display: none;
+  }
+
+  .sidebar .logo-img--compact {
+    display: block;
+    height: 45px;
+    transform: scale(0.9);
+  }
+
+  .sidebar .sidebar-item {
+    justify-content: center;
+    padding: 10px 0;
+    gap: 0;
+  }
+
+  .sidebar .sidebar-item span {
+    opacity: 0;
+    max-width: 0;
+    transform: translateX(-6px);
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .sidebar .sidebar-heading {
+    max-height: 0;
+    opacity: 0;
+    margin: 0;
+    pointer-events: none;
+  }
+
+  .sidebar-nav {
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .sidebar-group {
+    gap: 4px;
+  }
+
+  .sidebar .sidebar-collapse {
+    display: none;
+  }
+}
+
