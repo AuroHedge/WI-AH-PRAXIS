@@ -11,6 +11,7 @@
  */
 
 import { getPrefs } from "./prefs";
+import { isQuiet } from "./quiet";
 
 let context: AudioContext | null = null;
 
@@ -49,6 +50,9 @@ function audio(): AudioContext | null {
 
 function play(notes: Note[]) {
   if (!getPrefs().timerSounds) return;
+
+  // Silent while a timed paper is open — a finish cue over an exam is noise.
+  if (isQuiet()) return;
 
   const ctx = audio();
   if (!ctx) return;

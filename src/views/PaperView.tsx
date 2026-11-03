@@ -24,6 +24,7 @@ import { playCue } from "../lib/uiSound";
 import { TIMER_NOTIFICATIONS } from "../content/notifications";
 import { loadProgress, saveProgress } from "../lib/storage";
 import { useCopyGuard } from "../lib/useCopyGuard";
+import { setQuiet } from "../lib/quiet";
 import {
   applyStepAnswer,
   buildSteps,
@@ -143,6 +144,18 @@ export default function PaperView() {
 
   useCopyGuard();
 
+  // A timed paper outranks every background cue: no Pomodoro toast, no finish
+  // chime while the student is mid-mock. The flag is cleared on unmount, so
+  // leaving the paper restores normal behaviour.
+  useEffect(() => {
+    if (isPractice) return;
+
+    const previous = setQuiet(true);
+    return () => {
+      setQuiet(previous);
+    };
+  }, [isPractice]);
+
   // ---------------- TIMER ----------------
 
   useEffect(() => {
@@ -162,14 +175,14 @@ export default function PaperView() {
       warningShown.current = true;
 
       if (getPrefs().warnBeforeEnd) {
-        notify(TIMER_NOTIFICATIONS.tenMinutesLeft);
+        notify({ ...TIMER_NOTIFICATIONS.tenMinutesLeft, force: true });
       }
     }
 
     if (timeLeft === 0 && !timeUpShown.current) {
       timeUpShown.current = true;
 
-      notify(TIMER_NOTIFICATIONS.timeUp);
+      notify({ ...TIMER_NOTIFICATIONS.timeUp, force: true });
     }
   }, [timeLeft, isPractice]);
 
@@ -178,24 +191,33 @@ export default function PaperView() {
   /**
    * Answer controls are noisy if every keystroke clicks, so the cue fires on
    * the act of activating a control — entering a field, picking an option —
-   * and never on typing inside one. Focus and click both report, hence the
-   * short dedupe window.
+   * and never on typing inside one.
+   *
+   * One physical click on a field reports three times (pointerdown, focus,
+   * click), so the cue is deduped **per element**, not by a time window. A time
+   * window alone was the bug behind the double cue: a slow pointer or a touch
+   * tap spreads the three events far enough apart to slip past it. Keying on
+   * the element means the follow-ups are always swallowed, while clicking a
+   * different option right afterwards still clicks.
    */
   const lastCueAt = useRef(0);
+  const lastCueEl = useRef<Element | null>(null);
 
   const activateAnswer = (event: SyntheticEvent) => {
     const target = event.target as HTMLElement | null;
 
-    if (
-      !target?.closest(
-        "input, textarea, button, [role='radio'], [role='checkbox']"
-      )
-    ) {
-      return;
-    }
+    const control = target?.closest(
+      "input, textarea, button, [role='radio'], [role='checkbox']"
+    );
+
+    if (!control) return;
 
     const now = performance.now();
-    if (now - lastCueAt.current < 150) return;
+
+    // Same control, still settling: pointerdown → focus → click.
+    if (control === lastCueEl.current && now - lastCueAt.current < 1200) return;
+
+    lastCueEl.current = control;
     lastCueAt.current = now;
 
     playCue(selectRef);

@@ -12,7 +12,13 @@
 
 :root {
   --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
+  /* Space Grotesk ships no Cyrillic subset, so Russian headings fall through to
+     this stack. Inter used to sit second here, which made every Cyrillic heading
+     render in the body face and quietly erased the display/body contrast. The
+     fallback is the OS UI face instead, so Cyrillic chrome keeps a distinct
+     voice from the prose. */
+  --font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
   --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 }
 

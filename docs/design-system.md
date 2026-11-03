@@ -115,6 +115,18 @@ each subset is one file with `font-weight: 400 700` rather than four copies. DM
 Mono is static and keeps 400 and 500. Total ≈ 240 KB, and browsers only fetch
 the subsets a page actually needs.
 
+### Cyrillic display fallback
+
+Space Grotesk ships **no Cyrillic subset**, so Russian headings fall through to
+the rest of the `--font-display` stack. That fallback deliberately does **not**
+name Inter: Inter is the body face, and letting headings fall back to it erased
+the display/body contrast — a Russian `h1` looked like slightly heavier body
+copy. The stack resolves to the OS UI face instead (`system-ui` / Segoe UI on
+Windows), which keeps chrome and prose visually distinct on every platform.
+
+`--font-ui` still starts with Inter, because that is the intended body face, not
+a fallback.
+
 ## Surfaces
 
 The interface is flat on purpose. Rectangular modules — panels, cards, rows —
@@ -239,15 +251,27 @@ appears as a credit, not a brand. It has exactly three placements:
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Over the question card    | `question-watermark`  | 5% opacity (7% light), greyscaled, `pointer-events: none` |
+| Over the question card    | `question-watermark`  | 18% opacity (24% light), brand amber, `pointer-events: none` |
 
 The card watermark is **sticky, not absolute**. An absolutely positioned mark is
 pinned to one spot inside the card, so on a long reading passage it leaves the
 viewport the moment you scroll and appears in none of the later screenshots —
-which defeats the point. `position: sticky; top: 55vh` parks it near the middle
-of the screen for as long as any part of the card is visible. Its `margin-bottom`
-is negative by exactly its own rendered height (`width / 4.94`, the artwork's
-aspect ratio) plus the card's 18px flex gap, so it occupies no layout space.
+which defeats the point. `position: sticky; top: 50vh` plus
+`transform: translateY(-50%)` parks its centre in the middle of the viewport for
+as long as any part of the card is visible; `align-self: center` does the same
+horizontally. Its `margin-bottom` is negative by exactly its own rendered height
+(`width / 4.94`, the artwork's aspect ratio) plus the card's 18px flex gap, so
+it occupies no layout space.
+
+Size is driven by one variable on the card, `--mark-w: clamp(300px, 40vw,
+620px)`, because the mark and the negative margin must agree. A fixed pixel
+width was the earlier bug: it was legible on a laptop and a postage stamp on a
+wide display.
+
+It is **not greyscaled**. Flattening amber to grey put a grey mark on a grey
+card, which is why the first versions were effectively invisible even at a
+higher opacity. Keeping the brand colour at low alpha reads as a mark rather
+than a smudge.
 
 It is decorative (`alt=""`, `aria-hidden`) and sits at `z-index: 0` under a
 `.question-card > :not(.question-watermark)` rule that lifts content back to

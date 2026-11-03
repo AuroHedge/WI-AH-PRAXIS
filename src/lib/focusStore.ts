@@ -160,6 +160,9 @@ let state: FocusSnapshot = load();
 const listeners = new Set<() => void>();
 let ticker: ReturnType<typeof setInterval> | null = null;
 
+/** Re-entrancy guard for `finish()`; see the comment there. */
+let finishing = false;
+
 function persist(sync: boolean) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...state, savedAt: Date.now() }));
@@ -342,8 +345,24 @@ function stopTicker() {
 function finish() {
   stopTicker();
 
+  // Guard against a double finish. A backgrounded tab is throttled, so its
+  // ticker can wake up after the deadline has already been handled (a
+  // `visibilitychange` re-tick does the same), and run this a second time.
+  // Without the flag that produced two toasts and two finish cues for one
+  // session.
+  if (finishing) return;
+  finishing = true;
+
   const finishedMinutes = state.minutes;
 
+  try {
+    finishNow(finishedMinutes);
+  } finally {
+    finishing = false;
+  }
+}
+
+function finishNow(finishedMinutes: number) {
   // Pomodoro: a work round hands over to a break and vice versa; the cycle
   // counter only advances on completed work.
   if (state.mode === "pomodoro") {

@@ -478,35 +478,40 @@
   background: var(--bg-elevated);
   border: 1px solid rgba(var(--fg-rgb), 0.075);
   box-shadow: none;
+  /* Single source of truth for the watermark's size: the mark and the negative
+     margin that cancels its box are both derived from this. */
+  --mark-w: clamp(300px, 40vw, 620px);
 }
 
-/* OPRI watermark over the task body — a large, centred ghost that stays put
-   while the question scrolls. `sticky` is what makes it a real watermark: an
-   absolutely positioned mark is pinned to one spot inside the card, so it
-   leaves the viewport as soon as you scroll past it; this one parks near the
-   middle of the screen for as long as any part of the card is visible.
+/* OPRI watermark: centred on the viewport and parked there while the question
+   scrolls underneath. `sticky` is what makes it behave as a watermark — an
+   absolutely positioned mark scrolls out of the frame with the text, so later
+   screenshots would carry none. `top: 50vh` plus a -50% transform centres it
+   vertically; `align-self: center` does the same horizontally.
 
-   The negative bottom margin cancels the box the image would otherwise occupy
-   in the card's flex column, so spacing around it is unchanged. */
+   The negative bottom margin removes the box the image would otherwise occupy
+   (its own height — the artwork is 1196×242 — plus the card's 18px gap), so it
+   takes no layout space and the spacing around it is unchanged. */
 .paper-view .question-watermark {
   position: sticky;
-  top: 55vh;
+  top: 50vh;
   align-self: center;
-  width: clamp(230px, 38%, 340px);
+  width: var(--mark-w);
   height: auto;
-  /* Cancel the box the mark occupies in the flex column: its own height (the
-     OPRI artwork is 1196×242, so ÷4.94) plus the 18px column gap. */
-  margin-bottom: calc(-1 * (clamp(230px, 38%, 340px) / 4.94) - 18px);
-  opacity: 0.05;
-  filter: grayscale(1);
+  margin-bottom: calc(-1 * (var(--mark-w) / 4.94) - 18px);
+  transform: translateY(-50%);
+  /* Not greyscaled: flattening amber to grey leaves a grey mark on a grey card,
+     which is why the earlier versions were unreadable. Keeping the brand colour
+     at low alpha reads as a mark rather than as a smudge. */
+  opacity: 0.18;
   pointer-events: none;
   user-select: none;
   z-index: 0;
 }
 
 [data-theme="light"] .paper-view .question-watermark {
-  opacity: 0.07;
-  filter: grayscale(1) brightness(0.35);
+  opacity: 0.24;
+  filter: brightness(0.72);
 }
 
 .paper-view .question-card > :not(.question-watermark) {

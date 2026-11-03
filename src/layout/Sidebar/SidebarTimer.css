@@ -1,0 +1,212 @@
+/* ------------------------------------------------------------
+   SIDEBAR TIMER
+
+   The focus countdown lives in the rail. It is a block, not a
+   floating widget: same width as the nav items, same hover
+   language, no shadow, no z-index.
+   ------------------------------------------------------------ */
+
+.sidebar-timer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 8px;
+  margin-bottom: 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 11px;
+  background: var(--sunken);
+}
+
+.sidebar-timer-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sidebar-timer-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sidebar-timer-total {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.sidebar-timer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sidebar-timer-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 6px;
+  transition: color var(--fast) ease;
+}
+
+.sidebar-timer-time:hover {
+  color: var(--accent-hover);
+}
+
+.sidebar-timer-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--fast) ease, color var(--fast) ease,
+    border-color var(--fast) ease;
+}
+
+.sidebar-timer-btn:hover {
+  background: var(--panel-bg-hover);
+  color: var(--text);
+  border-color: rgba(var(--opri-rgb), 0.45);
+}
+
+.sidebar-timer-bar {
+  height: 2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--fg-rgb), 0.08);
+}
+
+.sidebar-timer-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--opri);
+  transition: width 0.4s linear;
+}
+
+/* Running is the only state that earns an accent: a paused or finished timer
+   should not look like something is happening. */
+.sidebar-timer.is-running {
+  border-color: var(--opri-border);
+}
+
+.sidebar-timer.is-running .sidebar-timer-label {
+  color: var(--opri);
+}
+
+.sidebar-timer.is-running .sidebar-timer-time {
+  color: var(--opri);
+}
+
+/* A paused session shows where it stopped, dimmed. */
+.sidebar-timer.is-paused .sidebar-timer-time,
+.sidebar-timer.is-done .sidebar-timer-time {
+  color: var(--text-secondary);
+}
+
+.sidebar-timer.is-done .sidebar-timer-bar span {
+  background: var(--text-muted);
+}
+
+/* Last minute reddens the digits, and the final 30 seconds pulse — the same
+   two thresholds as the /focus clock, so the two never disagree. */
+.sidebar-timer.is-low .sidebar-timer-time {
+  color: var(--danger);
+}
+
+.sidebar-timer.is-critical .sidebar-timer-time {
+  animation: sidebarTimerPulse 1s ease-in-out infinite;
+}
+
+@keyframes sidebarTimerPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-timer.is-critical .sidebar-timer-time {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------
+   COLLAPSED RAIL (72px)
+
+   No room for a label row or a horizontal bar, so the digits
+   and the transport button stack.
+   ------------------------------------------------------------ */
+
+.sidebar.collapsed .sidebar-timer {
+  align-items: center;
+  padding: 8px 4px;
+  gap: 8px;
+}
+
+.sidebar.collapsed .sidebar-timer-head {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-timer-row {
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+
+.sidebar.collapsed .sidebar-timer-time {
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+
+.sidebar.collapsed .sidebar-timer-bar {
+  width: 100%;
+}
+
+/* The auto-collapsed rail on narrow viewports behaves the same way. */
+@media (max-width: 1100px) {
+  .sidebar .sidebar-timer {
+    align-items: center;
+    padding: 8px 4px;
+    gap: 8px;
+  }
+
+  .sidebar .sidebar-timer-head {
+    display: none;
+  }
+
+  .sidebar .sidebar-timer-row {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .sidebar .sidebar-timer-time {
+    font-size: 13px;
+  }
+}

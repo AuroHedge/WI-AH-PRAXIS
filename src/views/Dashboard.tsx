@@ -135,7 +135,11 @@ export default function Dashboard() {
             </Link>
           </div>
 
-          <span className="dash-focus-time">
+          <span
+            className={`dash-focus-time${
+              focus.remaining > 0 && focus.remaining <= 60 ? " is-low" : ""
+            }${focus.remaining > 0 && focus.remaining <= 30 ? " is-critical" : ""}`}
+          >
             {formatClock(focus.remaining === 0 ? focus.minutes * 60 : focus.remaining)}
           </span>
 

@@ -25,6 +25,8 @@ import { useAuth } from "../../auth/context";
 import { useTheme } from "../../lib/theme";
 import { playCue } from "../../lib/uiSound";
 
+import SidebarTimer from "./SidebarTimer";
+
 import "./Sidebar.css";
 
 const items = [
@@ -151,6 +153,8 @@ export default function Sidebar() {
       </nav>
 
       <div className="sidebar-bottom">
+        <SidebarTimer />
+
         <div className="sidebar-user" title={user?.username}>
           <span className="sidebar-user-avatar" aria-hidden="true">
             <UserRound size={13} />

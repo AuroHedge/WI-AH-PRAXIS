@@ -99,6 +99,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The dashboard card and the sidebar rail show the same countdown, so they must
+   agree on the last-minute warning. Two clocks in two colours on one screen
+   read as two different timers. */
+.dash-focus-time.is-low {
+  color: var(--danger);
+}
+
+.dash-focus-time.is-critical {
+  animation: dashFocusPulse 1s ease-in-out infinite;
+}
+
+@keyframes dashFocusPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-focus-time.is-critical {
+    animation: none;
+  }
+}
+
 .dash-focus-actions {
   display: flex;
   align-items: center;

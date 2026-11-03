@@ -37,15 +37,17 @@ the **paper id** (`/paper/municipal-2024`). In `PaperView` the presence of
 ```
 .app-shell
   <Sidebar />                 fixed navigation rail, collapsible
+    <SidebarTimer />          the focus countdown, bottom of the rail
   <main class="app-main">     <Outlet />
   <NotificationCenter />      toasts, bottom-right, z-index 400
 ```
 
-`Layout` also calls `useFocusTitle()`, which writes the running focus countdown
-into `document.title`. There is **no floating dock**: the timer surfaces in the
-browser tab (and therefore the OS taskbar) and nowhere in the page, so the
-bottom-right corner belongs to the toast stack alone. The full focus panel is a
-sidebar link.
+The focus countdown lives in the **sidebar rail**, not in a floating dock and
+not in the browser tab. It is the only place the timer surfaces outside
+`/focus`, so there is one timer in one predictable place; the bottom-right
+corner belongs to the toast stack alone. The clock itself links to `/focus`,
+and its transport button starts and pauses without leaving the page. Collapsed,
+the rail stacks the digits above the button and drops the label and bar.
 
 `App.tsx` is a one-line wrapper around `Layout` and is kept only so the entry
 point has a conventional name.
@@ -117,20 +119,28 @@ The countdown is a module-level store (`lib/focusStore.ts`) driven by a
 wall-clock deadline, so it keeps running while the user navigates away from
 `/focus`.
 
-`useFocusTitle()` in `src/lib/useFocusTitle.ts` is the only place it surfaces
-outside `/focus`. It writes into `document.title`:
+`SidebarTimer` (`src/layout/Sidebar/SidebarTimer.tsx`) is the only place it
+surfaces outside `/focus`. It sits at the bottom of the navigation rail, above
+the account row:
 
-| State                    | Title                  |
-| ------------------------ | ---------------------- |
-| running                  | `24:31 · фокус`        |
-| paused part-way          | `24:31 · фокус (пауза)`|
-| untouched or finished    | the base app title     |
+| State                    | Rail shows                          |
+| ------------------------ | ----------------------------------- |
+| running                  | amber digits, phase label, play head |
+| paused part-way          | dimmed digits, play button          |
+| untouched or finished    | neutral digits, play button         |
 
-The base title is captured **once at module import**, before any timer code can
-overwrite it — reading it back later would capture an already-prefixed value and
-the prefix would stack up. The browser tab title is also what the OS taskbar
-shows, which is why the floating dock was removed: it kept a duplicate clock on
-screen and collided with the toast stack.
+The digits link to `/focus`; the transport button starts and pauses in place.
+Collapsed (72 px, or ≤1100 px), the rail hides the label and total, stacks the
+digits under the button and keeps the progress bar.
+
+The clock was previously mirrored into `document.title`. That was removed: a
+tab title is a poor timer — it is invisible while the app is focused, it
+duplicates the clock, and it collides with the browser's own tab affordances.
+One timer, one place. There is still **no floating dock**, so the bottom-right
+corner belongs to the toast stack alone.
+
+Last-minute states match the `/focus` clock: `.is-low` (≤60 s) turns the
+digits red, `.is-critical` (≤30 s) pulses them, with a reduced-motion fallback.
 
 ## Stores
 
@@ -146,7 +156,7 @@ There is no Redux/Zustand. Two module-level stores plus context:
 | `auth/AuthContext`  | React context                    | server session cookie                   |
 
 The stores live outside React deliberately: the focus timer must keep running
-while the user navigates away from `/focus`, and `useFocusTitle` reads the same
+while the user navigates away from `/focus`, and `SidebarTimer` reads the same
 snapshot.
 
 ## Notifications
@@ -180,6 +190,19 @@ plain objects so the whole catalogue reads at a glance.
 Toasts sit in the **bottom-right** and stack upward (`flex-direction: column`,
 so the newest lands closest to the corner). Nothing else occupies that corner —
 see [Focus timer](#focus-timer).
+
+### Quiet mode
+
+`src/lib/quiet.ts` is a runtime flag, not a preference. `PaperView` sets it for
+the lifetime of a **timed** paper (`isPractice` exempt), and both `notify()` and
+the timer cues (`lib/timerSound.ts`) drop everything while it is on. A Pomodoro
+left running in another tab must not announce a break over a mock. The paper's
+own messages — the 10-minute warning and time-up — pass `force: true` to opt
+back in.
+
+`finish()` in `focusStore` also carries a re-entrancy guard: a backgrounded
+ticker can wake after the deadline was already handled, and without the flag the
+same session produced two toasts and two finish cues.
 
 ## Copy protection
 
@@ -224,12 +247,17 @@ Two distinct systems, both gated by a preference in Settings:
   when `"Звуки интерфейса"` is off and swallows a blocked `play()`.
   Answer controls are the one nuanced case: the cue fires when a field or option
   is *activated* (pointer down / focus / click) via the `.answer-surface`
-  capture handler in `PaperView`, never on every keystroke. Focus and pointer
-  both report, so the handler dedupes within 150 ms.
+  capture handler in `PaperView`, never on every keystroke. One physical click
+  reports three times, so the handler dedupes **per control element**, not by a
+  time window: a slow tap or a touch pointer can spread pointerdown → focus →
+  click far enough apart to slip past a 150 ms window, which is what produced a
+  double cue. Keying on the element swallows the follow-ups while clicking a
+  different option immediately after still clicks.
 - **Timer cues** — synthesised with WebAudio in `src/lib/timerSound.ts` (rising
   pair on start, falling note on pause, three-note chime on finish). No asset to
   decode, no extra request. Gated by `"Звуки таймера"`; the flag is read from
-  `lib/prefs.ts` on every cue, so a toggle takes effect without a reload.
+  `lib/prefs.ts` on every cue, so a toggle takes effect without a reload, and
+  silenced entirely by quiet mode (see [Quiet mode](#quiet-mode)).
 
 Autoplay restrictions are swallowed: a blocked `AudioContext.resume()` must
 never break the timer.

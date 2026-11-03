@@ -1,0 +1,85 @@
+import type { CSSProperties } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { Pause, Play } from "lucide-react";
+
+import { clockFraction, formatClock, useFocus } from "../../lib/focusStore";
+
+import "./SidebarTimer.css";
+
+/**
+ * The focus countdown, docked in the sidebar.
+ *
+ * This is the only place the timer surfaces outside `/focus`: it is always in
+ * the same place, always the same size, and never floats over the page. The
+ * clock doubles as the link to the full panel, so there is no separate "open"
+ * affordance competing for space.
+ *
+ * Collapsed, the rail is 72px wide, so the label and the bar give way and only
+ * the digits and the transport button remain stacked.
+ */
+export default function SidebarTimer() {
+  const focus = useFocus();
+  const { pathname } = useLocation();
+
+  // `/focus` already shows a full-size clock; a second one in the rail would be
+  // the same number twice on one screen.
+  if (pathname.startsWith("/focus")) return null;
+
+  const { running, remaining, minutes, mode, phase, start, pause } = focus;
+
+  const untouched = remaining === minutes * 60;
+  const done = remaining === 0;
+  const fraction = clockFraction(focus);
+
+  const phaseLabel =
+    mode === "pomodoro" ? (phase === "work" ? "работа" : "перерыв") : "фокус";
+
+  return (
+    <div
+      className={[
+        "sidebar-timer",
+        running ? "is-running" : "",
+        done ? "is-done" : "",
+        !running && !untouched && !done ? "is-paused" : "",
+        remaining > 0 && remaining <= 60 ? "is-low" : "",
+        remaining > 0 && remaining <= 30 ? "is-critical" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <div className="sidebar-timer-head">
+        <span className="sidebar-timer-label">
+          {done ? "готово" : phaseLabel}
+        </span>
+
+        <span className="sidebar-timer-total">{minutes} мин</span>
+      </div>
+
+      <div className="sidebar-timer-row">
+        <Link
+          to="/focus"
+          className="sidebar-timer-time"
+          title="Открыть фокусировку"
+        >
+          {formatClock(remaining)}
+        </Link>
+
+        <button
+          type="button"
+          className="sidebar-timer-btn"
+          onClick={running ? pause : start}
+          aria-label={
+            running ? "Пауза" : done ? "Начать заново" : "Продолжить"
+          }
+          title={running ? "Пауза" : done ? "Начать заново" : "Продолжить"}
+        >
+          {running ? <Pause size={13} /> : <Play size={13} />}
+        </button>
+      </div>
+
+      <div className="sidebar-timer-bar" aria-hidden="true">
+        <span style={{ "--p": fraction } as CSSProperties} />
+      </div>
+    </div>
+  );
+}
