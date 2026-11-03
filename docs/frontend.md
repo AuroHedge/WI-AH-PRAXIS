@@ -144,20 +144,69 @@ digits red, `.is-critical` (≤30 s) pulses them, with a reduced-motion fallback
 
 ## Stores
 
-There is no Redux/Zustand. Two module-level stores plus context:
+There is no Redux/Zustand. Three module-level stores plus context:
 
 | Store               | Mechanism                        | Persistence                             |
 | ------------------- | -------------------------------- | --------------------------------------- |
 | `lib/theme.ts`      | `useSyncExternalStore`           | `localStorage["praxis-theme"]`          |
 | `lib/prefs.ts`      | `useSyncExternalStore`           | `localStorage["praxis-reading"]`, `praxis-ui-sound`, `praxis-timer-sound`, `praxis-warn-10` |
 | `lib/focusStore.ts` | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
-| `lib/levels.ts`     | pure functions, no state         | none — derived from progress + focus counters       |
+| `lib/levelStore.ts` | `useSyncExternalStore`           | `localStorage["praxis-level-v1"]` + `notes/level` |
+| `lib/levels.ts`     | pure functions, no state         | none — XP maths and the ladder only      |
 | `lib/storage.ts`    | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
 | `auth/AuthContext`  | React context                    | server session cookie                   |
 
 The stores live outside React deliberately: the focus timer must keep running
 while the user navigates away from `/focus`, and `SidebarTimer` reads the same
 snapshot.
+
+## Levels
+
+The ladder is lifetime and unbounded: `xpForLevel(n)` is a formula, not a table,
+so there is always a next rung. Titles come from `titleFor()` — eight named
+tiers, then the top tier is numbered («Наставник II», «Наставник III» …).
+
+XP is a **mixed coefficient** (`XP_WEIGHTS` in `lib/levels.ts`), not a click
+counter:
+
+| Source             | XP each | Why |
+| ------------------ | ------- | --- |
+| Correct answer     | 30      | Accuracy is the point of the trainer |
+| Answer (any)       | 6       | Practice that goes wrong still counts |
+| Focus minute       | 1       | A trickle; five hours at the timer must not outrank one run through the paper |
+
+Calibration against the 74 tasks that exist today: a flawless run lands at
+level 6 «Эксперт», a realistic run at level 5, answering everything wrong at
+level 2.
+
+Awards happen through `lib/levelStore.ts` only:
+
+- `awardAnswers(graded)` — committed answers. Deduped **per run** via an
+  in-memory set, so toggling one option back and forth earns once. A reload is
+  a new run, so re-practising legitimately counts again.
+- `awardFocusMinutes(minutes)` — completed **work** sessions only. Pomodoro
+  breaks are not study time.
+
+Correctness is checked by `lib/grading.ts` against the key that already ships in
+the content (`correctAnswer` / `correctHighlights`); the 74-task paper has 73
+keys, the Writing task has none and is effort-only. **Nothing is shown back to
+the student** — a level that rose visibly on a correct click would be an answer
+key. Text answers are graded on blur rather than per keystroke, otherwise typing
+`something` would pass through `so` and mark a `so` key solved. Letter-choice
+tasks are `short` questions drawn as radios, so `isTextEntry()` routes them back
+to the click path — a radio never blurs.
+
+Counters are three numbers plus a key list: `answered`, `solved`, `focusMinutes`.
+Answers themselves stay in memory. `solved` is a set of mastered task keys, so
+the accuracy bonus is lifetime-once per task; `answered` is unbounded, which is
+what makes the ladder a lifetime one. The note payload is capped at 1000 solved
+keys (~25 KB, against the server's 32 KB slot) — far above today's content.
+
+The level surfaces in two places and nowhere else: `LevelBadge` in the dashboard
+header, and a name effect on the sidebar account row. `levelTier()` maps a level
+to one of five bands; the username shifts colour and gains a halo at the top
+band, and the rung is a small mono chip. The `data-theme` override keeps the
+light-mode halo tight rather than smudged, matching the token rationale.
 
 ## Notifications
 

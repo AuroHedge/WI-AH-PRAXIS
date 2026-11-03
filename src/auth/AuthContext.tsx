@@ -5,6 +5,7 @@ import { ApiError, api } from "../lib/api";
 import type { AuthUser } from "../lib/api";
 import { hydrateProgress, resetProgressCache } from "../lib/storage";
 import { hydrateFocus, resetFocusCache } from "../lib/focusStore";
+import { hydrateLevels, resetLevelCache } from "../lib/levelStore";
 import { AuthContext } from "./context";
 import type { AuthStatus } from "./context";
 
@@ -14,7 +15,7 @@ import type { AuthStatus } from "./context";
  * real one while the download is still in flight.
  */
 async function hydrateAccount(account: AuthUser) {
-  await Promise.allSettled([hydrateProgress(), hydrateFocus()]);
+  await Promise.allSettled([hydrateProgress(), hydrateFocus(), hydrateLevels()]);
 
   return account;
 }
@@ -90,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       resetProgressCache();
       resetFocusCache();
+      resetLevelCache();
       setUser(null);
       setStatus("anonymous");
     }

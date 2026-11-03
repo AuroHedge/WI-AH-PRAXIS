@@ -25,6 +25,9 @@ import { TIMER_NOTIFICATIONS } from "../content/notifications";
 import { loadProgress, saveProgress } from "../lib/storage";
 import { useCopyGuard } from "../lib/useCopyGuard";
 import { setQuiet } from "../lib/quiet";
+import { gradeSection, gradeStep, isTextEntry } from "../lib/grading";
+import type { GradedAnswer } from "../lib/grading";
+import { awardAnswers, pauseLevelDisplay, resetRunCounters, resumeLevelDisplay } from "../lib/levelStore";
 import {
   applyStepAnswer,
   buildSteps,
@@ -144,15 +147,33 @@ export default function PaperView() {
 
   useCopyGuard();
 
+  /**
+   * Latest verdict for each text field whose edits have not been settled yet.
+   * Declared up here because the run-reset effect below clears it.
+   */
+  const pendingText = useRef<GradedAnswer[]>([]);
+
+  // A paper open is a new run: answers were never persisted, so re-answering
+  // this time is genuinely new work. Without this, a second practice run in the
+  // same tab would earn nothing.
+  useEffect(() => {
+    resetRunCounters();
+    pendingText.current = [];
+  }, [storageId]);
+
   // A timed paper outranks every background cue: no Pomodoro toast, no finish
   // chime while the student is mid-mock. The flag is cleared on unmount, so
-  // leaving the paper restores normal behaviour.
+  // leaving the paper restores normal behaviour. The level badge is frozen on
+  // the same lifecycle, because a bar that moves on a right answer is a key.
   useEffect(() => {
     if (isPractice) return;
 
     const previous = setQuiet(true);
+    pauseLevelDisplay();
+
     return () => {
       setQuiet(previous);
+      resumeLevelDisplay();
     };
   }, [isPractice]);
 
@@ -223,7 +244,29 @@ export default function PaperView() {
     playCue(selectRef);
   };
 
+  /**
+   * Answers arrive one keystroke at a time for text fields, so grading on every
+   * change would be a disaster: typing "something" passes through "so" and
+   * would mark a `so` key solved. Text-entry answers are graded on blur
+   * instead; anything committed by a click is already settled.
+   *
+   * The graded result is stashed at input time rather than re-read from state
+   * on blur: a blur can land in the same tick as the last keystroke, before
+   * React has committed the new answer, and re-reading state would then grade
+   * the previous value.
+   */
+  const settleTextAnswers = () => {
+    if (pendingText.current.length === 0) return;
+
+    const graded = pendingText.current;
+    pendingText.current = [];
+
+    awardAnswers(graded);
+  };
+
   const setAnswer = (value: unknown) => {
+    const currentStepForAnswer = currentStep;
+
     setPaperState((prev) => {
       const updated = structuredClone(prev);
       const section = updated.sections[sectionIndex];
@@ -237,6 +280,24 @@ export default function PaperView() {
 
       return updated;
     });
+
+    // Grading happens here, not inside the updater: React may run an updater
+    // twice, and awarding XP twice would drift the ladder.
+    if (!currentStepForAnswer) return;
+
+    const graded = gradeStep(paper.id, currentStepForAnswer, value);
+    const textEntry = currentStepForAnswer.questions.every(isTextEntry);
+
+    if (textEntry) {
+      // Keep only the latest verdict per question; see the note above.
+      const latest = new Map(pendingText.current.map((a) => [a.key, a]));
+      graded.forEach((answer) => latest.set(answer.key, answer));
+
+      pendingText.current = Array.from(latest.values());
+      return;
+    }
+
+    awardAnswers(graded);
   };
 
   // ---------------- BOOKMARKS ----------------
@@ -254,6 +315,31 @@ export default function PaperView() {
   };
 
   // ---------------- PROGRESS ----------------
+
+  /** Live copy of the paper, so the unmount award sees the final answers. */
+  const latestPaper = useRef(paperState);
+
+  useEffect(() => {
+    latestPaper.current = paperState;
+  }, [paperState]);
+
+  /**
+   * Credit whatever is on the page when the run ends.
+   *
+   * Answers committed before this point already paid as they were made; this
+   * catches anything left unsettled (a text field edited and then abandoned by
+   * closing the tab) and any step restored from a saved position.
+   * `awardAnswers` dedupes, so nothing is credited twice.
+   */
+  useEffect(() => {
+    return () => {
+      awardAnswers(
+        latestPaper.current.sections.flatMap((section) =>
+          gradeSection(paper.id, section)
+        )
+      );
+    };
+  }, [paper.id]);
 
   const totalQuestions = useMemo(
     () =>
@@ -361,12 +447,16 @@ export default function PaperView() {
   function goTo(section: number, question: number) {
     playCue(navRef);
 
+    settleTextAnswers();
+
     setSectionIndex(section);
     setQuestionIndex(question);
   }
 
   function goNext() {
     playCue(navRef);
+
+    settleTextAnswers();
 
     if (stepIndex < steps.length - 1) {
       const next = steps[stepIndex + 1];
@@ -385,6 +475,8 @@ export default function PaperView() {
 
   function goBack() {
     playCue(navRef);
+
+    settleTextAnswers();
 
     if (stepIndex > 0) {
       const previous = steps[stepIndex - 1];
@@ -405,6 +497,8 @@ export default function PaperView() {
 
   function saveAndExit() {
     playCue(exitRef);
+
+    settleTextAnswers();
 
     const counts = snapshotCounts();
 
@@ -659,6 +753,7 @@ export default function PaperView() {
               onFocusCapture={activateAnswer}
               onClickCapture={activateAnswer}
               onPointerDownCapture={activateAnswer}
+              onBlurCapture={settleTextAnswers}
             >
               {grouped ? (
                 <GroupedTask

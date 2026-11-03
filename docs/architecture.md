@@ -96,17 +96,23 @@ Nothing important lives in a React component's local state alone.
   `mode: "plain" | "pomodoro"` decides what a finished session does: plain stops
   at zero, Pomodoro hands over to a short break (or a long one every fourth
   work round) and re-arms the clock itself.
-- **`levels.ts`** — level-system *architecture*, not yet surfaced. It defines
-  `LevelActivity` (answered tasks, focus minutes), `xpFrom()` and a fixed
-  `LEVELS` ladder, and resolves XP to `{ level, title, xpToNext, progress }`.
-  Nothing awards XP at runtime; when a badge is wanted, the dashboard only has
-  to pass the counters it already has to `levelFrom()`.
+- **`levelStore.ts`** — lifetime level counters, backed by
+  `GET/PUT /api/notes/level` with a `localStorage["praxis-level-v1"]` mirror, the
+  same pair the focus timer uses. Three counters: `answered` (unbounded),
+  `solved` (mastered task keys, lifetime-once), `focusMinutes`. Merges take the
+  max per counter, because counters only ever go up.
+- **`levels.ts`** — pure maths, no state: `xpFrom()` applies the mixed
+  coefficient and `levelProgress()` resolves XP to `{ level, title, xpToNext,
+  progress }`. The ladder is a formula (`xpForLevel`) rather than a table, so it
+  is unbounded; titles are eight named tiers and then numbered. `grading.ts`
+  checks answers against the key already in the content — silently, since
+  showing correctness mid-paper would leak the key.
 - **`theme.ts`** — module-level store read through `useSyncExternalStore`, so
   any component can read the theme without prop drilling.
 
-Both stores re-hydrate on login and are cleared on logout
-(`resetProgressCache`, `resetFocusCache`), because the local mirror belongs to
-the account that was signed in.
+All three account stores re-hydrate on login and are cleared on logout
+(`resetProgressCache`, `resetFocusCache`, `resetLevelCache`), because the local
+mirror belongs to the account that was signed in.
 
 ## Answers are not persisted
 

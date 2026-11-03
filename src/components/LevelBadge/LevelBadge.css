@@ -1,0 +1,80 @@
+/* ------------------------------------------------------------
+   LEVEL BADGE
+   One line in the dashboard header: title, rung, thin bar.
+   ------------------------------------------------------------ */
+
+.level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 13px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.level-badge-title {
+  font-weight: 500;
+}
+
+/* The rung, not the title, is the thing that keeps changing — so it carries
+   the mono face the rest of the interface reserves for numbers. */
+.level-badge-rung {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.level-badge-bar {
+  display: block;
+  width: 46px;
+  height: 3px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--fg-rgb), 0.1);
+}
+
+.level-badge-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+/* Past the named tiers the badge picks up the amber accent, matching the
+   sidebar name. Same five bands in both places. */
+.level-badge.tier-4 .level-badge-bar > span,
+.level-badge.tier-5 .level-badge-bar > span {
+  background: var(--opri);
+}
+
+.level-badge.tier-4 .level-badge-title {
+  color: var(--text);
+}
+
+.level-badge.tier-5 {
+  border-color: var(--opri-border);
+  background: var(--opri-soft);
+}
+
+.level-badge.tier-5 .level-badge-title {
+  color: var(--opri-hover);
+}
+
+/* Narrow screens wrap the header tail onto its own line; the badge and the
+   date pill stay side by side there, so no reordering is needed. */
+@media (max-width: 560px) {
+  .level-badge {
+    font-size: 11px;
+  }
+
+  .level-badge-bar {
+    width: 34px;
+  }
+}

@@ -197,6 +197,84 @@
   color: var(--text-secondary);
 }
 
+/* ------------------------------------------------------------
+   NAME EFFECTS
+
+   The username itself carries the rank: a colour shift, then a
+   halo at the top bands. No extra chrome, no second badge line.
+   ------------------------------------------------------------ */
+
+.sidebar-user.tier-2 .sidebar-user-name {
+  color: var(--text);
+}
+
+.sidebar-user.tier-2 .sidebar-user-avatar {
+  color: var(--accent-hover);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.sidebar-user.tier-3 .sidebar-user-name {
+  color: var(--accent-hover);
+}
+
+.sidebar-user.tier-3 .sidebar-user-avatar {
+  color: var(--accent-hover);
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
+.sidebar-user.tier-4 .sidebar-user-name {
+  color: var(--opri-hover);
+}
+
+.sidebar-user.tier-4 .sidebar-user-avatar {
+  color: var(--opri-hover);
+  border-color: var(--opri-border);
+}
+
+.sidebar-user.tier-5 .sidebar-user-name {
+  color: var(--opri-hover);
+  text-shadow: 0 0 14px rgba(var(--opri-rgb), 0.45);
+}
+
+.sidebar-user.tier-5 .sidebar-user-avatar {
+  color: var(--opri-hover);
+  border-color: var(--opri-border);
+  box-shadow: var(--glow-amber);
+}
+
+/* On white a blurred halo just smudges, so light mode keeps it tight and
+   relies on the colour shift instead. Same reasoning as the token glows. */
+[data-theme="light"] .sidebar-user.tier-5 .sidebar-user-name {
+  text-shadow: 0 0 0.6px rgba(var(--opri-rgb), 0.5);
+}
+
+/* Rung number. Small and mono, so the rank reads as a fact rather than an
+   achievement animation. */
+.sidebar-user-level {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--panel-border);
+  color: var(--text-muted);
+}
+
+.sidebar-user.tier-2 .sidebar-user-level,
+.sidebar-user.tier-3 .sidebar-user-level {
+  color: var(--accent-hover);
+  border-color: var(--accent-border);
+}
+
+.sidebar-user.tier-4 .sidebar-user-level,
+.sidebar-user.tier-5 .sidebar-user-level {
+  color: var(--opri-hover);
+  border-color: var(--opri-border);
+}
+
 .logout {
   opacity: 0.8;
 }
@@ -288,6 +366,10 @@
   display: none;
 }
 
+.sidebar.collapsed .sidebar-user-level {
+  display: none;
+}
+
 /* ------------------------------------------------------------
    NARROW VIEWPORTS
    ------------------------------------------------------------ */
@@ -350,6 +432,11 @@
   }
 
   .sidebar .sidebar-user-name {
+    display: none;
+  }
+
+  /* The narrow rail has no room for the rung next to the avatar. */
+  .sidebar .sidebar-user-level {
     display: none;
   }
 }

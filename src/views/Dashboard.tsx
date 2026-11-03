@@ -7,6 +7,8 @@ import { getCombinedStats } from "../lib/paperStats";
 import { loadProgress } from "../lib/storage";
 import { formatClock, useFocus } from "../lib/focusStore";
 
+import LevelBadge from "../components/LevelBadge/LevelBadge";
+
 import "./Dashboard.css";
 
 function greeting() {
@@ -66,7 +68,11 @@ export default function Dashboard() {
     <div className="app-page dashboard-page">
       <header className="app-page-head">
         <h1>{greeting()}</h1>
-        <div className="app-page-meta">{today}</div>
+
+        <div className="app-page-head-side">
+          <LevelBadge />
+          <div className="app-page-meta">{today}</div>
+        </div>
       </header>
 
       <div className="panel-grid">

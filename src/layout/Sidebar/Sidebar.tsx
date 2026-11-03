@@ -22,6 +22,8 @@ import logoLight from "../../assets/praxis-logo-light-theme.svg";
 import logoLightCompact from "../../assets/praxis-logo-light-theme-compact.svg";
 
 import { useAuth } from "../../auth/context";
+import { levelTier } from "../../lib/levels";
+import { useLevels } from "../../lib/levelStore";
 import { useTheme } from "../../lib/theme";
 import { playCue } from "../../lib/uiSound";
 
@@ -60,6 +62,7 @@ export default function Sidebar() {
 
   const { user, logout } = useAuth();
   const { theme } = useTheme();
+  const { progress } = useLevels();
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -155,12 +158,23 @@ export default function Sidebar() {
       <div className="sidebar-bottom">
         <SidebarTimer />
 
-        <div className="sidebar-user" title={user?.username}>
+        <div
+          className={`sidebar-user tier-${levelTier(progress.level)}`}
+          title={
+            user
+              ? `${user.username} · ${progress.title} · ${progress.xp} XP`
+              : undefined
+          }
+        >
           <span className="sidebar-user-avatar" aria-hidden="true">
             <UserRound size={13} />
           </span>
 
           <span className="sidebar-user-name">{user?.username ?? "—"}</span>
+
+          <span className="sidebar-user-level" title={progress.title}>
+            {progress.level}
+          </span>
         </div>
 
         <button
