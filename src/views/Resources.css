@@ -340,6 +340,25 @@
   color: var(--accent-hover);
 }
 
+/* ---------- keyboard focus ---------- */
+
+.resources-add:focus-visible,
+.resources-submit:focus-visible,
+.resources-chip:focus-visible,
+.resources-remove:focus-visible,
+.resources-linklike:focus-visible,
+.resources-main:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
+
+/* The row is a link; an inset ring reads better than one bleeding into the
+   neighbouring rows of the list. */
+.resources-main:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-s);
+}
+
 /* ---------- narrow ---------- */
 
 @media (max-width: 700px) {
