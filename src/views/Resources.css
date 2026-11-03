@@ -1,168 +1,23 @@
 /* ------------------------------------------------------------
    RESOURCES
-   A flat, scannable link library. No cards inside cards.
+
+   A curated reading list, not a manager. Nothing here is editable, so the
+   layout is a flat two-level list: group heading, then rows. Rows are one
+   link each — no card inside a card, no button beside the link.
    ------------------------------------------------------------ */
 
 .resources-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
+  max-width: 860px;
 }
 
 .resources-page .app-page-head {
-  margin-bottom: 0;
+  margin-bottom: 2px;
 }
 
-/* ---------- add / primary action ---------- */
-
-.resources-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 14px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-display);
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
-}
-
-.resources-add:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-
-.resources-blank .resources-add {
-  margin-top: 4px;
-}
-
-/* ---------- form ---------- */
-
-.resources-form {
-  gap: 14px;
-}
-
-.resources-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.resources-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.resources-field--wide {
-  grid-column: span 2;
-}
-
-.resources-field > span {
-  font-family: var(--font-display);
-  font-size: 11px;
-  color: var(--text-muted);
-}
-
-.resources-field input,
-.resources-field select {
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--panel-border);
-  background: var(--sunken);
-  color: var(--text);
-  font-size: 13.5px;
-  outline: none;
-  transition: border-color 0.16s ease;
-}
-
-.resources-field input::placeholder {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.resources-field input:focus,
-.resources-field select:focus {
-  border-color: var(--accent-border);
-}
-
-.resources-field select {
-  appearance: none;
-  cursor: pointer;
-}
-
-.resources-submit {
-  align-self: flex-start;
-  padding: 10px 16px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-family: var(--font-display);
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease;
-}
-
-.resources-submit:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-
-.resources-submit:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-.resources-error {
-  margin: 0;
-  padding: 9px 12px;
-  border-radius: var(--radius-s);
-  border: 1px solid rgba(var(--danger-rgb), 0.3);
-  background: rgba(var(--danger-rgb), 0.08);
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: var(--danger);
-}
-
-/* ---------- empty ---------- */
-
-.resources-blank {
-  align-items: flex-start;
-}
-
-.resources-blank h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.resources-blank p {
-  margin: 0;
-  max-width: 52ch;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-muted);
-}
-
-.resources-empty {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-/* ---------- filters ---------- */
+/* ---------- filter chips ---------- */
 
 .resources-filters {
   display: flex;
@@ -208,7 +63,39 @@
   color: var(--accent);
 }
 
-/* ---------- list ---------- */
+/* ---------- groups ---------- */
+
+.resources-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.resources-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.resources-group-head h2 {
+  flex: 0 0 auto;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.resources-group-head p {
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ---------- rows ---------- */
 
 .resources-list {
   display: flex;
@@ -216,17 +103,14 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--radius-l);
+  border-radius: var(--radius-m);
   border: 1px solid var(--panel-border);
   overflow: hidden;
+  background: var(--panel-bg);
 }
 
 .resources-item {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
   border-bottom: 1px solid var(--panel-border);
-  background: var(--panel-bg);
   transition: background 0.16s ease;
 }
 
@@ -239,13 +123,11 @@
 }
 
 .resources-main {
-  flex: 1;
-  min-width: 0;
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) auto;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 4px 14px;
-  padding: 15px 16px;
+  gap: 3px 16px;
+  padding: 13px 15px;
   text-decoration: none;
   color: inherit;
 }
@@ -254,8 +136,8 @@
   grid-column: 1;
   grid-row: 1;
   font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: 0.05em;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--opri-hover);
 }
@@ -270,6 +152,10 @@
   line-height: 1.4;
   color: var(--text);
   overflow-wrap: break-word;
+}
+
+.resources-item:hover .resources-title {
+  color: var(--accent-hover);
 }
 
 .resources-meta {
@@ -289,7 +175,7 @@
 }
 
 .resources-note {
-  grid-column: 2 / -1;
+  grid-column: 2;
   grid-row: 2;
   min-width: 0;
   font-size: 12px;
@@ -298,61 +184,36 @@
   overflow-wrap: break-word;
 }
 
-.resources-remove {
-  flex: 0 0 auto;
-  width: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-left: 1px solid transparent;
-  background: transparent;
+/* Optional length/duration chip on the right of the note line. */
+.resources-tag {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+  font-family: var(--font-mono);
+  font-size: 10px;
   color: var(--text-muted);
-  cursor: pointer;
-  transition: color 0.16s ease, background 0.16s ease,
-    border-color 0.16s ease;
+  white-space: nowrap;
 }
 
-.resources-remove:hover:not(:disabled) {
-  color: var(--danger);
-  background: rgba(var(--danger-rgb), 0.07);
-  border-left-color: rgba(var(--danger-rgb), 0.2);
-}
+/* ---------- footer note ---------- */
 
-.resources-remove:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* Inline text button that still reads as a link. */
-.resources-linklike {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--accent);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.resources-linklike:hover {
-  color: var(--accent-hover);
+.resources-foot {
+  margin: 0;
+  padding-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
 }
 
 /* ---------- keyboard focus ---------- */
 
-.resources-add:focus-visible,
-.resources-submit:focus-visible,
 .resources-chip:focus-visible,
-.resources-remove:focus-visible,
-.resources-linklike:focus-visible,
 .resources-main:focus-visible {
   outline: 2px solid var(--accent-hover);
   outline-offset: 2px;
 }
 
-/* The row is a link; an inset ring reads better than one bleeding into the
+/* The row is the link; an inset ring reads better than one bleeding into the
    neighbouring rows of the list. */
 .resources-main:focus-visible {
   outline-offset: -2px;
@@ -362,18 +223,16 @@
 /* ---------- narrow ---------- */
 
 @media (max-width: 700px) {
-  .resources-form-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .resources-field--wide {
-    grid-column: span 1;
+  .resources-group-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
   }
 
   .resources-main {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 3px 10px;
-    padding: 13px 14px;
+    gap: 2px 10px;
+    padding: 12px 13px;
   }
 
   .resources-kind {
@@ -397,7 +256,9 @@
     grid-row: 3;
   }
 
-  .resources-remove {
-    width: 42px;
+  .resources-tag {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    justify-self: start;
   }
 }

@@ -102,6 +102,9 @@ These are real and documented so nobody rediscovers them as bugs:
 
 - **Content:** add a paper following [content.md](content.md). This needs no
   backend or design work and immediately exercises the whole rendering pipeline.
+- **Resources:** the library is a plain array in `src/content/resources.ts` —
+  no editor, no storage. Add or remove links there; see
+  [content.md](content.md#adding-a-resource).
 - **Audio:** replace `<audiofile>` with a real block in `questionPrompt.ts` and
   `QuestionPrompt.tsx`, then add the files. Mind the CSP (`media-src 'self'`).
 - **Fonts:** regenerate with `npm run fonts` after changing families or weights.

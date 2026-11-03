@@ -17,7 +17,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/papers`                           | `Papers`    | full variant + section practice grid               |
 | `/paper/:attemptId`                 | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
-| `/resources`                        | `Resources` | personal link library, kind filter, add/remove     |
+| `/resources`                        | `Resources` | curated link library, group + kind filter          |
 | `/focus`                            | `Focus`     | full-page focus timer and checklist                |
 | `/settings`                         | `Settings`  | theme, timer sound, account                        |
 | `*`                                 | `NotFound`  |                                                    |

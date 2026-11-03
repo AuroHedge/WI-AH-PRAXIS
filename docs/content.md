@@ -12,6 +12,13 @@ export const papers = [municipal2025];
 Order matters only for display: `papers[0]` is what the dashboard shows as
 "the current variant".
 
+The resource library is content too, and follows the same rule: it is edited in
+`src/content/resources.ts` and ships with the build, so there is nothing to
+migrate per account. Every link lives in a `ResourceGroup`; the page renders the
+groups in array order, so put the most important one first. `note` should say
+what you get from the link rather than repeat its title. See
+[Adding a resource](#adding-a-resource) below.
+
 ## Data model
 
 `src/types/paper.ts`:
@@ -133,6 +140,42 @@ would orphan existing progress rows; it was left alone deliberately.
 
 `src/content/papers/oldmunic.ts` is an older, unreferenced variant. It is not in
 the registry, so it is not bundled into any page — Vite still typechecks it.
+
+## Adding a resource
+
+The `/resources` page has no editor on purpose: students read it, the course
+author edits it. To change the library, edit `src/content/resources.ts`.
+
+```ts
+{
+  id: "listening",                       // stable, used as a React key
+  title: "Аудирование",
+  description: "Одна строка: что объединяет ссылки в группе.",
+  items: [
+    {
+      title: "BBC Learning English — 6 Minute English",
+      url: "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english",
+      kind: "listening",                 // must be one of RESOURCE_KINDS
+      note: "Что вы получите от ссылки, а не как сайт называется.",
+      tag: "≈6 мин",                     // optional, right-aligned chip
+    },
+  ],
+}
+```
+
+Rules:
+
+1. **`url` must be absolute and public** — `https://…`, not `/relative`.
+   The page opens it in a new tab and shows the bare domain.
+2. **`kind` must exist in `RESOURCE_KINDS`** (`src/types/resource.ts`). It drives
+   the filter chips; an unknown value would render as "Другое". Adding a new kind
+   means adding it to that array — a kind with zero items is hidden automatically.
+3. **`note` is the value of the link**, not a restatement of the title. If you
+   cannot say why it is worth opening, drop the link.
+4. **Group order is page order.** Official sources first, then the four exam
+   sections, then general language work, then tools.
+5. **No dead links.** Spot-check the list before shipping a release; a 404 in a
+   curated library is worse than a shorter one.
 
 ## Audio
 

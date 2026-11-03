@@ -60,7 +60,7 @@ npm run dev              # Vite on localhost:5173
 
 Working: authentication, timed mocks, untimed section practice, server-side
 progress sync (position, clock, bookmarks, answered counters), focus timer with
-checklist, personal resource library, notifications, themes, timer sound cues.
+checklist, curated resource library, notifications, themes, timer sound cues.
 
 Not finished: listening audio (placeholder `<audiofile>` markers in content),
 `/modules` is a stub page, and there is no end-of-paper review screen — answers
