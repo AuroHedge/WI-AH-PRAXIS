@@ -10,8 +10,6 @@ import exitSound from "../assets/sfx/save.ogg";
 
 import "./PaperView.css";
 
-import logo from "../assets/opri site.svg";
-
 import municipal2025 from "../content/papers/municipal2025";
 
 import QuestionRenderer from "../components/QuestionRenderer/QuestionRenderer";
@@ -565,10 +563,6 @@ export default function PaperView() {
                 {formatTime(timeLeft)}
               </div>
             )}
-
-            <div className="opri-slot">
-              <img src={logo} alt="OPRI" />
-            </div>
           </div>
         </div>
 
@@ -603,12 +597,9 @@ export default function PaperView() {
                 hidden={currentQuestion.type === "none"}
               >
                 <Bookmark
-                  size={15}
+                  size={18}
                   fill={bookmarks.includes(questionKey) ? "currentColor" : "none"}
                 />
-                <span className="bookmark-btn-label">
-                  {bookmarks.includes(questionKey) ? "В закладках" : "В закладки"}
-                </span>
               </button>
             </div>
 

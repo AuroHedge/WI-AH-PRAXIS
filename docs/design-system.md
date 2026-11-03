@@ -184,7 +184,8 @@ The exports carry a lot of empty canvas. Full logos are trimmed with
 dot of the "i" in praxis disappears — that exact regression happened once.
 
 The OPRI partner mark (`src/assets/opri site.svg`, amber, works on both themes)
-appears in the paper header and on the login screen. Its canvas was trimmed to
+appears on the login screen only — Praxis is an OPRI project, and the mark is a
+credit, not a watermark on the paper header. Its canvas was trimmed to
 `viewBox="44 238 1196 242"` so it fills its box.
 
 ## Motion

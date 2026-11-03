@@ -88,7 +88,7 @@ These are real and documented so nobody rediscovers them as bugs:
 | Gap | Detail |
 | --- | --- |
 | Listening audio | Content uses `<audiofile>` markers; the renderer shows a placeholder card. No audio files ship. |
-| `/modules`, `/resources` | Stub pages. The routes and sidebar entries exist, the content does not. |
+| `/modules` | Stub page. The route and sidebar entry exist, the content does not. |
 | No review/results screen | Answers are never persisted, so there is nothing to score after the fact. `PaperResults.tsx` / `PaperReview.tsx` exist but are not routed. |
 | `src/exam/` | Six empty files (`bookmarks.ts`, `ExamContext.tsx`, `marking.ts`, `progress.ts`, `timer.ts`, `useExam.ts`) left over from an abandoned attempt layer. Safe to delete once nothing imports them — currently nothing does. |
 | Duplicate stylesheets | `src/styles/tokens.css`, `typography.css`, `utilities.css`, `animations.css` are superseded by `src/design/` and not imported by `main.tsx`. |

@@ -269,7 +269,7 @@ export default function Login() {
           </ul>
 
           <div className="login-partner">
-            <span className="login-partner-label">при поддержке</span>
+            <span className="login-partner-label">проект</span>
             <img src={opriLogo} alt="OPRI" />
           </div>
         </div>

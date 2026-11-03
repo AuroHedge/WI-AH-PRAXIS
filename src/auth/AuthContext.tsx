@@ -5,6 +5,7 @@ import { ApiError, api } from "../lib/api";
 import type { AuthUser } from "../lib/api";
 import { hydrateProgress, resetProgressCache } from "../lib/storage";
 import { hydrateFocus, resetFocusCache } from "../lib/focusStore";
+import { resetResourceCache } from "../lib/resources";
 import { AuthContext } from "./context";
 import type { AuthStatus } from "./context";
 
@@ -66,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { user: account } = await api.login(username, password);
 
     resetProgressCache();
+    resetResourceCache();
     await hydrateAccount(account);
 
     setUser(account);
@@ -78,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { user: account } = await api.register(username, password);
 
     resetProgressCache();
+    resetResourceCache();
     await hydrateAccount(account);
 
     setUser(account);
@@ -90,6 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       resetProgressCache();
       resetFocusCache();
+      resetResourceCache();
       setUser(null);
       setStatus("anonymous");
     }

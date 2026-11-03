@@ -125,8 +125,8 @@ serialisation (`413` above that).
 
 ### Notes (authenticated)
 
-A tiny key/value slot used by the focus store. Same shape as progress, higher
-ceiling.
+A tiny key/value slot used by the focus store and the resource library. Same
+shape as progress, higher ceiling.
 
 #### `GET /api/notes/:slot`
 
@@ -142,8 +142,9 @@ Missing slot → `{ "data": null, "updatedAt": 0 }` with `200`.
 { "data": { … } }
 ```
 
-`204`. Slot must match the id pattern above. Ceiling: **32 KiB**. The only slot
-in use is `focus`.
+`204`. Slot must match the id pattern above. Ceiling: **32 KiB**. Slots in use:
+`focus` (timer state + checklist) and `resources` (the link library as an array
+of `{ id, title, url, kind, note?, addedAt }`).
 
 ### Errors
 

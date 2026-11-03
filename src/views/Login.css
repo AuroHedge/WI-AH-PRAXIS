@@ -281,7 +281,7 @@
   background: var(--opri);
 }
 
-/* Partner mark: the course is run with OPRI, so say so once, quietly. */
+/* Partner mark: Praxis is an OPRI project, so the mark sits with the brand. */
 .login-partner {
   display: flex;
   align-items: center;
