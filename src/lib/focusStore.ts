@@ -9,8 +9,7 @@ import { playFinish, playPause, playStart } from "./timerSound";
  * Focus session store.
  *
  * Lives outside React on purpose: the timer has to keep running while the user
- * navigates away from /focus, and the floating dock on every other page reads
- * the same state. Persisted to localStorage so a reload does not lose the
+ * navigates away from /focus, and the tab-title hook reads the same state. Persisted to localStorage so a reload does not lose the
  * session, and driven by a wall-clock deadline so a backgrounded tab does not
  * drift.
  */
@@ -22,7 +21,7 @@ export const FOCUS_PRESETS = [15, 25, 45, 50] as const;
 /**
  * Pomodoro rhythm. Only the shape lives here — the store keeps `minutes` as
  * the length of whatever phase is currently on the clock, so the rest of the
- * UI (dock, dashboard, history) needs no knowledge of the cycle.
+ * UI (dashboard, history) needs no knowledge of the cycle.
  */
 export const POMODORO = {
   work: 25,

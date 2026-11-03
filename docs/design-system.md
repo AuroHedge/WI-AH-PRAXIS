@@ -126,9 +126,25 @@ Two documented exceptions, where translucency earns its keep:
 1. **Sticky paper header** (`.paper-view .paper-header-bar`) — floats over long
    scrolling passages, so it uses `rgba(var(--elevated-rgb), …)` +
    `backdrop-filter: blur() saturate()` and a soft glow.
-2. **Notifications** (`.notification`) — stack over arbitrary page content and
-   over the focus dock, so they use the same recipe plus a per-variant tinted
-   border and halo.
+2. **Notifications** (`.notification`) — stack over arbitrary page content, so
+   they use the same recipe plus a per-variant tinted border and halo.
+
+### Glows
+
+There are exactly two glow tokens, and they are tokens rather than literal
+`box-shadow`s so light mode can restate them:
+
+| Token            | Dark                                   | Light |
+| ---------------- | -------------------------------------- | ----- |
+| `--glow-accent`  | `0 0 18px` accent @ 30%                | hairline ring + `0 0 20px` accent @ 24% |
+| `--glow-amber`   | `0 0 18px` amber @ 22%                 | hairline ring + `0 0 20px` amber @ 26% |
+| `--shadow-float` | `0 12px 32px` black @ 28%              | `0 6px 20px` ink @ 12% |
+
+Light mode originally reused the dark glow with a downward offset and half the
+alpha. Nothing about that reads as light on a white page — it looks like a
+smudge — which is why the light values were re-tuned to a zero-offset halo plus
+a 1px tinted ring. **Any new glow must be added to both theme blocks**; a
+literal `box-shadow` with a dark-theme alpha will be invisible in light mode.
 
 `.glass` exists as a utility but is only applied where translucency is intended.
 Do not reach for it as a general card style.
@@ -152,7 +168,7 @@ pseudo-element and masked down to the border ring with
 - `.is-critical` — last 30 seconds: adds a slow red pulse on the block, disabled
   again under `prefers-reduced-motion`.
 
-It is used by the focus dock pill and the focus page timer block. The older
+It is used by the focus page timer block. The older
 circular SVG ring and conic circle were removed in favour of this utility, so the
 shape of the container *is* the progress bar.
 
@@ -165,7 +181,9 @@ shape of the container *is* the progress bar.
   offsets.
 - `src/layout/Sidebar/Sidebar.css` — the rail, collapsed mode, active pill.
 
-Z-index order is fixed: page content < focus dock (300) < notifications (400).
+Z-index order is fixed: page content < notifications (400). No floating widget
+lives above the page any more — the focus countdown moved into the browser tab
+title, see [frontend.md](frontend.md#focus-timer).
 
 ## Theme switching
 
@@ -215,19 +233,25 @@ The exports carry a lot of empty canvas. Full logos are trimmed with
 dot of the "i" in praxis disappears — that exact regression happened once.
 
 The OPRI partner mark (`src/assets/opri site.svg`, amber, works on both themes)
-appears as a credit, not a brand. It has exactly two placements:
+appears as a credit, not a brand. It has exactly three placements:
 
 | Where                     | Class                 | Treatment |
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Behind the question card  | `question-watermark`  | 5% opacity, greyscaled, `pointer-events: none` |
+| Over the question card    | `question-watermark`  | 7% opacity (9% light), greyscaled, `pointer-events: none` |
 
-The card watermark is anchored to the **top** of the question card, not the
-bottom: a long reading passage would push a bottom-anchored mark out of any
-screenshot. It is decorative (`alt=""`, `aria-hidden`) and sits at `z-index: 0`
-under a `.question-card > :not(.question-watermark)` rule that lifts content
-back to `z-index: 1`.
+The card watermark is **sticky, not absolute**. An absolutely positioned mark is
+pinned to one spot inside the card, so on a long reading passage it leaves the
+viewport the moment you scroll and appears in none of the later screenshots —
+which defeats the point. `position: sticky; top: 55vh` parks it near the middle
+of the screen for as long as any part of the card is visible. Its `margin-bottom`
+is negative by exactly its own rendered height (`width / 4.94`, the artwork's
+aspect ratio) plus the card's 18px flex gap, so it occupies no layout space.
+
+It is decorative (`alt=""`, `aria-hidden`) and sits at `z-index: 0` under a
+`.question-card > :not(.question-watermark)` rule that lifts content back to
+`z-index: 1`.
 
 The mark's canvas was trimmed to `viewBox="44 238 1196 242"` so it fills its
 box.

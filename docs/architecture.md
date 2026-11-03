@@ -148,8 +148,8 @@ scripts/dev.mjs         run Vite + API together
 src/
   app/                  Router, Layout, layout.css
   auth/                 AuthProvider, AuthContext, RequireAuth
-  components/           FocusDock, Notifications, QuestionRenderer, cards
-  content/              papers and the registry
+  components/           Notifications, QuestionRenderer, task renderers, cards
+  content/              papers, resources and the notification catalogue
   design/               tokens, typography, glass, stroke, motion
   exam/                 empty placeholder files (see contributing.md)
   layout/Sidebar/       navigation rail

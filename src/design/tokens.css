@@ -58,6 +58,8 @@
 
   /* Shadows */
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.25);
+  /* Lifted surfaces that sit above the page (toasts, popovers). */
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.28);
   --shadow-glow: none;
 
   /* Brand halos. Restrained in light mode, where a blurred glow just smudges. */
@@ -116,9 +118,17 @@
   --text-muted: rgba(var(--fg-rgb), 0.55);
 
   --shadow-soft: 0 10px 30px rgba(20, 17, 28, 0.07);
+  /* Light mode has no dark backdrop to lift against, so the float shadow is
+     softer and wider rather than deeper. */
+  --shadow-float: 0 14px 34px rgba(20, 17, 28, 0.12);
 
-  --glow-accent: 0 6px 18px rgba(var(--accent-rgb), 0.14);
-  --glow-amber: 0 6px 18px rgba(var(--opri-rgb), 0.12);
+  /* Glows read as light, not shadow, so in light mode they keep a zero offset
+     and a tight spread instead of the old downward shadow — a shifted,
+     low-alpha blur just looked like a smudge on white. */
+  --glow-accent: 0 0 0 1px rgba(var(--accent-rgb), 0.14),
+    0 0 20px rgba(var(--accent-rgb), 0.24);
+  --glow-amber: 0 0 0 1px rgba(var(--opri-rgb), 0.18),
+    0 0 20px rgba(var(--opri-rgb), 0.26);
 
   --danger: #c0392b;
   --danger-rgb: 192, 57, 43;

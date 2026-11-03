@@ -480,16 +480,23 @@
   box-shadow: none;
 }
 
-/* OPRI mark behind the question header: present enough to identify the source
-   of a screenshot, faint enough never to compete with the task. Anchored to the
-   top of the card so it is in frame on every task, not at the end of a long
-   passage. */
+/* OPRI watermark over the task body — a large, centred ghost that stays put
+   while the question scrolls. `sticky` is what makes it a real watermark: an
+   absolutely positioned mark is pinned to one spot inside the card, so it
+   leaves the viewport as soon as you scroll past it; this one parks near the
+   middle of the screen for as long as any part of the card is visible.
+
+   The negative bottom margin cancels the box the image would otherwise occupy
+   in the card's flex column, so spacing around it is unchanged. */
 .paper-view .question-watermark {
-  position: absolute;
-  top: 14px;
-  right: 84px;
-  width: clamp(140px, 21vw, 210px);
+  position: sticky;
+  top: 55vh;
+  align-self: center;
+  width: clamp(230px, 38%, 340px);
   height: auto;
+  /* Cancel the box the mark occupies in the flex column: its own height (the
+     OPRI artwork is 1196×242, so ÷4.94) plus the 18px column gap. */
+  margin-bottom: calc(-1 * (clamp(230px, 38%, 340px) / 4.94) - 18px);
   opacity: 0.05;
   filter: grayscale(1);
   pointer-events: none;
@@ -498,7 +505,7 @@
 }
 
 [data-theme="light"] .paper-view .question-watermark {
-  opacity: 0.075;
+  opacity: 0.09;
   filter: grayscale(1) brightness(0.35);
 }
 
@@ -1125,8 +1132,8 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 4px;
-  /* Keep the last row clear of the floating focus dock. */
-  padding-bottom: 56px;
+  /* Room to scroll the last controls clear of the viewport edge. */
+  padding-bottom: 40px;
 }
 
 .paper-view .control-btn {

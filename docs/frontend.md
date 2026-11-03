@@ -38,9 +38,14 @@ the **paper id** (`/paper/municipal-2024`). In `PaperView` the presence of
 .app-shell
   <Sidebar />                 fixed navigation rail, collapsible
   <main class="app-main">     <Outlet />
-  <FocusDock />               floating timer, z-index 300
-  <NotificationCenter />      toasts, z-index 400
+  <NotificationCenter />      toasts, bottom-right, z-index 400
 ```
+
+`Layout` also calls `useFocusTitle()`, which writes the running focus countdown
+into `document.title`. There is **no floating dock**: the timer surfaces in the
+browser tab (and therefore the OS taskbar) and nowhere in the page, so the
+bottom-right corner belongs to the toast stack alone. The full focus panel is a
+sidebar link.
 
 `App.tsx` is a one-line wrapper around `Layout` and is kept only so the entry
 point has a conventional name.
@@ -102,9 +107,30 @@ state; in the question header it is a labelled chip ("В закладки" / "В
 закладках") that turns solid amber when set.
 
 **Clock.** `PaperView` keeps `timeLeft` in seconds and saves it with the
-progress row. A five-minute warning and a time-up notification fire once each
+progress row. A ten-minute warning and a time-up notification fire once each
 (`warningShown`, `timeUpShown` refs). Practice runs have no clock at all
 (`timer--off` chip).
+
+## Focus timer
+
+The countdown is a module-level store (`lib/focusStore.ts`) driven by a
+wall-clock deadline, so it keeps running while the user navigates away from
+`/focus`.
+
+`useFocusTitle()` in `src/lib/useFocusTitle.ts` is the only place it surfaces
+outside `/focus`. It writes into `document.title`:
+
+| State                    | Title                  |
+| ------------------------ | ---------------------- |
+| running                  | `24:31 · фокус`        |
+| paused part-way          | `24:31 · фокус (пауза)`|
+| untouched or finished    | the base app title     |
+
+The base title is captured **once at module import**, before any timer code can
+overwrite it — reading it back later would capture an already-prefixed value and
+the prefix would stack up. The browser tab title is also what the OS taskbar
+shows, which is why the floating dock was removed: it kept a duplicate clock on
+screen and collided with the toast stack.
 
 ## Stores
 
@@ -120,8 +146,8 @@ There is no Redux/Zustand. Two module-level stores plus context:
 | `auth/AuthContext`  | React context                    | server session cookie                   |
 
 The stores live outside React deliberately: the focus timer must keep running
-while the user navigates away from `/focus`, and the dock plus the full page read
-the same snapshot.
+while the user navigates away from `/focus`, and `useFocusTitle` reads the same
+snapshot.
 
 ## Notifications
 
@@ -151,7 +177,9 @@ triangle), `danger` (red cross), `info` (neutral). Omit `duration` for the 5 s
 default. Entries that interpolate runtime values are functions; the rest are
 plain objects so the whole catalogue reads at a glance.
 
-Toasts stack above the focus dock (400 vs 300) so they never collide.
+Toasts sit in the **bottom-right** and stack upward (`flex-direction: column`,
+so the newest lands closest to the corner). Nothing else occupies that corner —
+see [Focus timer](#focus-timer).
 
 ## Copy protection
 

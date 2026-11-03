@@ -50,19 +50,21 @@ export const FOCUS_NOTIFICATIONS = {
     type: "success",
   }),
 
-  /** Pomodoro: a work round ran out and a break is starting. */
+  /** Pomodoro: a work round ran out and a break is starting. The description
+   *  leads with how long the break lasts, so the reader knows the deal before
+   *  the instruction. */
   workFinished: (minutes: number, longBreak: boolean): NotificationCopy => ({
     title: `Работа на ${minutes} минут закрыта`,
     description: longBreak
-      ? "Длинный перерыв. Можно выдохнуть."
-      : "Короткий перерыв. Встаньте и разомнитесь.",
+      ? "15 мин до следующего · Встаньте и разомнитесь."
+      : "5 мин до следующего · Встаньте и разомнитесь.",
     type: "success",
   }),
 
   /** Pomodoro: a break ran out; the work clock is waiting to be started. */
   breakFinished: {
     title: "Перерыв закончился",
-    description: "Возвращаемся к работе.",
+    description: "Возвращаемся к работе. Можно продолжать.",
     type: "info",
   },
 } as const;

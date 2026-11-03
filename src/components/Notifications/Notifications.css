@@ -1,13 +1,14 @@
 /* ===========================
    NOTIFICATION STACK
-   Top-right, so it never collides with the focus dock that
-   lives in the bottom-right corner.
+   Bottom-right. The focus timer no longer floats in the page (its countdown
+   lives in the tab title), so the toast stack owns this corner outright and
+   can grow upward without colliding with anything.
    =========================== */
 
 .notification-center {
   position: fixed;
-  top: 20px;
   right: 20px;
+  bottom: 20px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -30,7 +31,7 @@
   -webkit-backdrop-filter: blur(16px) saturate(1.6);
   backdrop-filter: blur(16px) saturate(1.6);
   border: 1px solid var(--panel-border);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24), var(--shadow-soft);
+  box-shadow: var(--shadow-float);
   pointer-events: auto;
 }
 
@@ -47,28 +48,27 @@
   pointer-events: none;
 }
 
+/* Per-variant tint. The glow is wider and stronger than the dark-theme version
+   it replaces: on a white page a 22px halo at 10% is invisible, so the light
+   theme would show no accent at all. */
 .notification.success {
   border-color: rgba(var(--success-rgb), 0.35);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
-    0 0 22px rgba(var(--success-rgb), 0.1);
+  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--success-rgb), 0.18);
 }
 
 .notification.warning {
   border-color: rgba(var(--opri-rgb), 0.4);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
-    0 0 22px rgba(var(--opri-rgb), 0.12);
+  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--opri-rgb), 0.22);
 }
 
 .notification.danger {
   border-color: rgba(var(--danger-rgb), 0.35);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
-    0 0 22px rgba(var(--danger-rgb), 0.1);
+  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--danger-rgb), 0.18);
 }
 
 .notification.info {
   border-color: rgba(var(--accent-rgb), 0.4);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24),
-    0 0 22px rgba(var(--accent-rgb), 0.12);
+  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--accent-rgb), 0.2);
 }
 
 .notification.show {
@@ -203,7 +203,7 @@
 
 @media (max-width: 640px) {
   .notification-center {
-    top: 12px;
+    bottom: 12px;
     right: 12px;
     left: 12px;
     align-items: stretch;
