@@ -428,7 +428,11 @@ function serveStatic(req, res, pathname) {
   const safe = path.normalize(pathname).replace(/^(\.\.[/\\])+/, "");
   let filePath = path.join(config.staticDir, safe);
 
-  if (!filePath.startsWith(config.staticDir)) {
+  // `startsWith` alone would also accept a sibling like `dist-backup`, so
+  // compare the resolved relative path instead.
+  const relative = path.relative(config.staticDir, filePath);
+
+  if (relative.startsWith("..") || path.isAbsolute(relative)) {
     sendJson(res, 400, { error: "Bad path" });
     return;
   }
@@ -494,8 +498,31 @@ function serveStatic(req, res, pathname) {
 /* ---------------------------------------------------------------- server */
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
-  const pathname = decodeURIComponent(url.pathname);
+  let url;
+
+  try {
+    url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
+  } catch {
+    // A hostile Host header or request target must not crash the process.
+    sendJson(res, 400, { error: "Некорректный адрес" });
+    return;
+  }
+
+  let pathname;
+
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    // Malformed escapes must not throw outside the router, or one bad request
+    // would take the whole process down.
+    sendJson(res, 400, { error: "Некорректный адрес" });
+    return;
+  }
+
+  if (pathname.includes("\0")) {
+    sendJson(res, 400, { error: "Некорректный адрес" });
+    return;
+  }
 
   if (req.method === "GET" && pathname === "/healthz") {
     sendJson(res, 200, { ok: true });
