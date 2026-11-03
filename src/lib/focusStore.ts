@@ -17,6 +17,22 @@ const KEY = "praxis-focus-v2";
 
 export const FOCUS_PRESETS = [15, 25, 45, 50] as const;
 
+/**
+ * Pomodoro rhythm. Only the shape lives here — the store keeps `minutes` as
+ * the length of whatever phase is currently on the clock, so the rest of the
+ * UI (dock, dashboard, history) needs no knowledge of the cycle.
+ */
+export const POMODORO = {
+  work: 25,
+  shortBreak: 5,
+  longBreak: 15,
+  /** Work rounds before a long break. */
+  cycle: 4,
+} as const;
+
+export type FocusMode = "plain" | "pomodoro";
+export type FocusPhase = "work" | "break";
+
 export type FocusTask = {
   id: string;
   text: string;
@@ -38,6 +54,12 @@ export type FocusSnapshot = {
   deadline: number | null;
   tasks: FocusTask[];
   sessions: FocusSession[];
+  /** "plain" is a single timer; "pomodoro" alternates work and breaks. */
+  mode: FocusMode;
+  /** Which half of the Pomodoro cycle is on the clock. */
+  phase: FocusPhase;
+  /** Completed work rounds in the current cycle (0…cycle-1). */
+  round: number;
 };
 
 export type FocusStore = FocusSnapshot & {
@@ -46,6 +68,8 @@ export type FocusStore = FocusSnapshot & {
   reset: () => void;
   /** Switch preset. Stops any run in progress. */
   setMinutes: (minutes: number) => void;
+  /** Switch between a single timer and the Pomodoro cycle. */
+  setMode: (mode: FocusMode) => void;
   addTask: (text: string) => void;
   toggleTask: (id: string) => void;
   removeTask: (id: string) => void;
@@ -59,6 +83,9 @@ function freshState(): FocusSnapshot {
     deadline: null,
     tasks: [],
     sessions: [],
+    mode: "plain",
+    phase: "work",
+    round: 0,
   };
 }
 
@@ -119,6 +146,12 @@ function load(): FocusSnapshot {
           )
           .slice(0, 60)
       : [],
+    mode: saved.mode === "pomodoro" ? "pomodoro" : "plain",
+    phase: saved.phase === "break" ? "break" : "work",
+    round:
+      typeof saved.round === "number" && saved.round >= 0
+        ? saved.round % POMODORO.cycle
+        : 0,
   };
 }
 
@@ -169,6 +202,9 @@ function payload(snapshot: FocusSnapshot) {
     deadline: snapshot.deadline,
     tasks: snapshot.tasks,
     sessions: snapshot.sessions,
+    mode: snapshot.mode,
+    phase: snapshot.phase,
+    round: snapshot.round,
   };
 }
 
@@ -248,6 +284,12 @@ export async function hydrateFocus() {
       deadline: remaining > 0 ? deadline : null,
       tasks: Array.isArray(saved.tasks) ? saved.tasks : [],
       sessions: Array.isArray(saved.sessions) ? saved.sessions.slice(0, 60) : [],
+      mode: saved.mode === "pomodoro" ? "pomodoro" : "plain",
+      phase: saved.phase === "break" ? "break" : "work",
+      round:
+        typeof saved.round === "number" && saved.round >= 0
+          ? saved.round % POMODORO.cycle
+          : 0,
     };
 
     if (state.running) ensureTicker();
@@ -299,12 +341,74 @@ function stopTicker() {
 function finish() {
   stopTicker();
 
+  const finishedMinutes = state.minutes;
+
+  // Pomodoro: a work round hands over to a break and vice versa; the cycle
+  // counter only advances on completed work.
+  if (state.mode === "pomodoro") {
+    const wasWork = state.phase === "work";
+    const round = wasWork
+      ? (state.round + 1) % POMODORO.cycle
+      : state.round;
+    const nextPhase: FocusPhase = wasWork ? "break" : "work";
+    const nextMinutes =
+      nextPhase === "break"
+        ? round === 0
+          ? POMODORO.longBreak
+          : POMODORO.shortBreak
+        : POMODORO.work;
+
+    // The break starts on its own — that is the point of a cycle. Going back
+    // to work is a deliberate click, so an away-from-desk user does not burn
+    // a work round.
+    const autoStart = nextPhase === "break";
+
+    state = {
+      ...state,
+      minutes: nextMinutes,
+      remaining: nextMinutes * 60,
+      running: autoStart,
+      deadline: autoStart ? Date.now() + nextMinutes * 60 * 1000 : null,
+      phase: nextPhase,
+      round,
+      sessions: wasWork
+        ? [{ minutes: finishedMinutes, at: Date.now() }, ...state.sessions].slice(
+            0,
+            60
+          )
+        : state.sessions,
+    };
+
+    if (autoStart) ensureTicker();
+
+    emit(true);
+    playFinish();
+
+    window.dispatchEvent(
+      new CustomEvent("notify", {
+        detail: {
+          title: wasWork
+            ? `Работа на ${finishedMinutes} минут закрыта`
+            : "Перерыв закончился",
+          description: wasWork
+            ? nextPhase === "break" && round === 0
+              ? "Длинный перерыв. Можно выдохнуть."
+              : "Короткий перерыв. Встаньте и разомнитесь."
+            : "Возвращаемся к работе.",
+          type: "success",
+        },
+      })
+    );
+
+    return;
+  }
+
   state = {
     ...state,
     remaining: 0,
     running: false,
     deadline: null,
-    sessions: [{ minutes: state.minutes, at: Date.now() }, ...state.sessions].slice(
+    sessions: [{ minutes: finishedMinutes, at: Date.now() }, ...state.sessions].slice(
       0,
       60
     ),
@@ -318,7 +422,7 @@ function finish() {
   window.dispatchEvent(
     new CustomEvent("notify", {
       detail: {
-        title: `Сессия на ${state.minutes} минут закрыта`,
+        title: `Сессия на ${finishedMinutes} минут закрыта`,
         description: "Можно сделать короткий перерыв.",
         type: "success",
       },
@@ -418,6 +522,18 @@ export function useFocus() {
     },
     reset() {
       stopTicker();
+
+      if (state.mode === "pomodoro") {
+        setState({
+          running: false,
+          deadline: null,
+          phase: "work",
+          minutes: POMODORO.work,
+          remaining: POMODORO.work * 60,
+        });
+        return;
+      }
+
       setState({
         running: false,
         deadline: null,
@@ -428,9 +544,26 @@ export function useFocus() {
       const safe = Math.max(1, Math.min(240, Math.round(minutes)));
 
       stopTicker();
+      // A hand-picked duration means the plain timer, not the Pomodoro cycle.
       setState({
         minutes: safe,
         remaining: safe * 60,
+        running: false,
+        deadline: null,
+        mode: "plain",
+      });
+    },
+    setMode(mode: FocusMode) {
+      const minutes =
+        mode === "pomodoro" ? POMODORO.work : 25;
+
+      stopTicker();
+      setState({
+        mode,
+        phase: "work",
+        round: 0,
+        minutes,
+        remaining: minutes * 60,
         running: false,
         deadline: null,
       });

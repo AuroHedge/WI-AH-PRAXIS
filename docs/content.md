@@ -86,7 +86,7 @@ Prompts are parsed by `src/lib/questionPrompt.ts` and rendered by
 | `1. …`               | a numbered item line                                |
 | `-> …`               | item line with the arrow removed                    |
 | `• …`                | bulleted list                                       |
-| `Example: …` / `Comment: …` | a muted note                                 |
+| `Example: …` / `Comment: …` | a muted inline note (no box or rule)        |
 | `___` / `---`        | horizontal rule                                     |
 | `<audiofile>`        | the audio placeholder card                          |
 | `*word*`             | italic emphasis — do not use Markdown `**`          |

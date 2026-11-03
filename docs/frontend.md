@@ -115,6 +115,7 @@ There is no Redux/Zustand. Two module-level stores plus context:
 | `lib/theme.ts`      | `useSyncExternalStore`           | `localStorage["praxis-theme"]`          |
 | `lib/prefs.ts`      | `useSyncExternalStore`           | `localStorage["praxis-reading"]`, `praxis-ui-sound`, `praxis-timer-sound`, `praxis-warn-10` |
 | `lib/focusStore.ts` | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
+| `lib/levels.ts`     | pure functions, no state         | none — derived from progress + focus counters       |
 | `lib/storage.ts`    | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
 | `auth/AuthContext`  | React context                    | server session cookie                   |
 
@@ -164,6 +165,10 @@ Two distinct systems, both gated by a preference in Settings:
   question switch, bookmark, review, save) played through `<audio>` refs. All
   call sites go through `playCue()` in `src/lib/uiSound.ts`, which returns early
   when `"Звуки интерфейса"` is off and swallows a blocked `play()`.
+  Answer controls are the one nuanced case: the cue fires when a field or option
+  is *activated* (pointer down / focus / click) via the `.answer-surface`
+  capture handler in `PaperView`, never on every keystroke. Focus and pointer
+  both report, so the handler dedupes within 150 ms.
 - **Timer cues** — synthesised with WebAudio in `src/lib/timerSound.ts` (rising
   pair on start, falling note on pause, three-note chime on finish). No asset to
   decode, no extra request. Gated by `"Звуки таймера"`; the flag is read from

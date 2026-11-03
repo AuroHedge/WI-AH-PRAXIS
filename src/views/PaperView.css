@@ -520,6 +520,12 @@
   gap: 18px;
 }
 
+/* Sound-trigger wrapper: contributes no box of its own, only the capture
+   listeners that decide when an answer control was activated. */
+.paper-view .answer-surface {
+  display: contents;
+}
+
 .paper-view .question-unsupported {
   padding: 14px 16px;
   border-radius: 12px;
@@ -580,13 +586,25 @@
 
 .paper-view .qp-note {
   margin: 0;
-  padding: 8px 12px;
-  border-radius: 9px;
-  border-left: 2px solid var(--opri-border);
-  background: var(--sunken);
-  color: var(--text-secondary);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-muted);
   font-size: 13px;
   font-style: italic;
+  line-height: 1.65;
+}
+
+/* "Пример" / "Examples" lead-in, reused by every task that shows a worked
+   example. Inline: no box, no rule, no background. */
+.paper-view .qp-example-label {
+  margin-right: 2px;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--opri-hover);
 }
 
 .paper-view .qp-item {
@@ -1180,36 +1198,20 @@
 /* ---------- LINE CORRECTION TABLE ---------- */
 
 .paper-view .correction-examples {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border-left: 2px solid var(--opri-border);
-  background: var(--sunken);
-}
-
-.paper-view .correction-examples-label {
-  font-family: var(--font-display);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--opri-hover);
-}
-
-.paper-view .correction-example {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: start;
+  display: block;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--text-muted);
 }
 
 .paper-view .correction-example-text {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.6;
   color: var(--text-muted);
+}
+
+.paper-view .correction-example-text em {
+  font-style: italic;
+  color: var(--text-secondary);
 }
 
 .paper-view .correction-example-answer {
@@ -1360,40 +1362,15 @@
 /* ---------- SENTENCE TRANSFORMATION ---------- */
 
 .paper-view .transformation-example {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border-left: 2px solid var(--opri-border);
-  background: var(--sunken);
-}
-
-.paper-view .transformation-example-label {
-  font-family: var(--font-display);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--opri-hover);
+  display: block;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--text-secondary);
 }
 
 .paper-view .transformation-example-original {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.6;
   color: var(--text-muted);
-}
-
-.paper-view .transformation-example-target {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.7;
-  color: var(--text-secondary);
 }
 
 .paper-view .transformation-comment {
@@ -1401,7 +1378,7 @@
   font-size: 12px;
   font-style: italic;
   line-height: 1.55;
-  color: rgba(var(--opri-rgb), 0.72);
+  color: var(--text-muted);
 }
 
 .paper-view .transformation-list {
@@ -1497,40 +1474,20 @@
 /* ---------- WORD FORMATION CLOZE ---------- */
 
 .paper-view .cloze-example {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 10px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  border-left: 2px solid var(--opri-border);
-  background: var(--sunken);
-}
-
-.paper-view .cloze-example-label {
-  font-family: var(--font-display);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--opri-hover);
-}
-
-.paper-view .cloze-example-text {
+  display: block;
   margin: 0;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.75;
   color: var(--text-secondary);
 }
 
-.paper-view .cloze-example-text .cloze-cue {
+.paper-view .cloze-example .cloze-cue {
   margin-left: 7px;
 }
 
-.paper-view .cloze-example-answer {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
+.paper-view .cloze-example b {
+  font-weight: 600;
+  color: var(--text);
 }
 
 .paper-view .cloze-passage {

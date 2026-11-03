@@ -40,25 +40,25 @@ export default function CorrectionTask({ items, setAnswer }: Props) {
       <QuestionPrompt text={taskInstructions(items[0]?.prompt).map((line) => `| ${line}`).join("\n")} />
 
       {examples.length > 0 ? (
-        <div className="correction-examples">
-          <span className="correction-examples-label">Примеры</span>
+        <p className="correction-examples">
+          <span className="qp-example-label">Примеры</span>{" "}
+          {examples.map((example, index) => (
+            <span key={index}>
+              {index > 0 ? <br /> : null}
 
-          {examples.map((example) => (
-            <div className="correction-example" key={example.text.slice(0, 24)}>
-              <p className="correction-example-text">
-                {example.text.split(/(\*[^*]+\*)/g).map((part, index) =>
+              <span className="correction-example-text">
+                {example.text.split(/(\*[^*]+\*)/g).map((part, partIndex) =>
                   part.startsWith("*") && part.endsWith("*") && part.length > 2 ? (
-                    <em key={index}>{part.slice(1, -1)}</em>
+                    <em key={partIndex}>{part.slice(1, -1)}</em>
                   ) : (
                     part
                   )
                 )}
-              </p>
-
+              </span>{" "}
               <span className="correction-example-answer">{example.answer}</span>
-            </div>
+            </span>
           ))}
-        </div>
+        </p>
       ) : null}
 
       <div className="correction-table" role="table" aria-label="Задание 1">

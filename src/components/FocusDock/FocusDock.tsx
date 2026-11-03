@@ -23,8 +23,11 @@ export default function FocusDock() {
 
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  const { running, remaining, minutes, tasks, start, pause, addTask, toggleTask } =
+  const { running, remaining, minutes, tasks, mode, phase, start, pause, addTask, toggleTask } =
     focus;
+
+  const phaseLabel =
+    mode === "pomodoro" ? (phase === "work" ? "работа" : "перерыв") : null;
 
   const fraction = clockFraction(focus);
   const pending = tasks.filter((task) => !task.done).length;
@@ -86,8 +89,15 @@ export default function FocusDock() {
           </div>
 
           <div className="focus-pop-clock">
-            <span className="focus-pop-time">{formatClock(remaining)}</span>
+            <span
+              className={`focus-pop-time${
+                remaining > 0 && remaining <= 60 ? " is-low" : ""
+              }`}
+            >
+              {formatClock(remaining)}
+            </span>
             <span className="focus-pop-meta">
+              {phaseLabel ? `${phaseLabel} · ` : ""}
               {minutes} мин · {running ? "идёт" : remaining === 0 ? "завершён" : "пауза"}
             </span>
           </div>
@@ -177,6 +187,8 @@ export default function FocusDock() {
           remaining === 0 ? " is-done" : ""
         }${!running && remaining > 0 ? " is-idle" : ""}${
           remaining === minutes * 60 ? " is-fresh" : ""
+        }${remaining > 0 && remaining <= 60 ? " is-low" : ""}${
+          remaining > 0 && remaining <= 30 ? " is-critical" : ""
         }`}
         style={{ "--p": fraction } as CSSProperties}
       >

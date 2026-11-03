@@ -12,6 +12,7 @@ import {
 
 import {
   FOCUS_PRESETS,
+  POMODORO,
   clockFraction,
   formatClock,
   useFocus,
@@ -29,10 +30,14 @@ export default function Focus() {
     running,
     tasks,
     sessions,
+    mode,
+    phase,
+    round,
     start,
     pause,
     reset,
     setMinutes,
+    setMode,
     addTask,
     toggleTask,
     removeTask,
@@ -63,6 +68,15 @@ export default function Focus() {
       ? "готов"
       : "пауза";
 
+  const phaseLabel =
+    mode === "pomodoro"
+      ? phase === "work"
+        ? `работа · круг ${round + 1}/${POMODORO.cycle}`
+        : round === 0
+        ? "длинный перерыв"
+        : "короткий перерыв"
+      : null;
+
   return (
     <div className="app-page focus-page">
       <header className="app-page-head">
@@ -83,36 +97,64 @@ export default function Focus() {
             </span>
           </div>
 
+          <div className="focus-modes" role="group" aria-label="Режим таймера">
+            <button
+              type="button"
+              className={`focus-mode${mode === "plain" ? " is-selected" : ""}`}
+              aria-pressed={mode === "plain"}
+              onClick={() => setMode("plain")}
+            >
+              Обычный
+            </button>
+            <button
+              type="button"
+              className={`focus-mode${mode === "pomodoro" ? " is-selected" : ""}`}
+              aria-pressed={mode === "pomodoro"}
+              onClick={() => setMode("pomodoro")}
+            >
+              Помодоро
+            </button>
+          </div>
+
           <div
             className={`focus-clock stroke-count${running ? " is-running" : ""}${
               !running && remaining > 0 && remaining !== minutes * 60
                 ? " is-idle"
                 : ""
-            }${remaining === minutes * 60 ? " is-fresh" : ""}`}
+            }${remaining === minutes * 60 ? " is-fresh" : ""}${
+              remaining > 0 && remaining <= 60 ? " is-low" : ""
+            }${remaining > 0 && remaining <= 30 ? " is-critical" : ""}`}
             style={{ "--p": fraction } as CSSProperties}
           >
             <span className="focus-clock-time">{formatClock(remaining)}</span>
             <span className="focus-clock-label">
-              {minutes} мин · {state}
+              {phaseLabel ?? `${minutes} мин · ${state}`}
             </span>
           </div>
 
-          <div className="focus-presets" role="group" aria-label="Длительность">
-            {FOCUS_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                className={`focus-preset${
-                  preset === minutes ? " is-selected" : ""
-                }`}
-                aria-pressed={preset === minutes}
-                onClick={() => setMinutes(preset)}
-              >
-                {preset}
-                <span>мин</span>
-              </button>
-            ))}
-          </div>
+          {mode === "plain" ? (
+            <div className="focus-presets" role="group" aria-label="Длительность">
+              {FOCUS_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={`focus-preset${
+                    preset === minutes ? " is-selected" : ""
+                  }`}
+                  aria-pressed={preset === minutes}
+                  onClick={() => setMinutes(preset)}
+                >
+                  {preset}
+                  <span>мин</span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="focus-cycle-note">
+              {POMODORO.work} / {POMODORO.shortBreak} / {POMODORO.longBreak} ·
+              длинный перерыв после {POMODORO.cycle} кругов
+            </p>
+          )}
 
           <div className="focus-controls">
             <button

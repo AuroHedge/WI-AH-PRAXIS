@@ -45,16 +45,12 @@ export default function TransformationTask({ items, setAnswer }: Props) {
       />
 
       {example ? (
-        <div className="transformation-example">
-          <span className="transformation-example-label">Пример</span>
-
-          <p className="transformation-example-original">{example.original}</p>
-
-          <p className="transformation-example-target">
-            <span className="transformation-cue">{example.cue}</span>
-            {example.target}
-          </p>
-        </div>
+        <p className="transformation-example">
+          <span className="qp-example-label">Пример</span>{" "}
+          <span className="transformation-example-original">{example.original}</span>{" "}
+          <span className="transformation-cue">{example.cue}</span>
+          {example.target}
+        </p>
       ) : null}
 
       <div className="transformation-list">

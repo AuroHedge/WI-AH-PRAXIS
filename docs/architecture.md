@@ -93,6 +93,14 @@ Nothing important lives in a React component's local state alone.
   `GET/PUT /api/notes/focus`. It also persists locally and syncs on a 1.2 s
   debounce. A running session stores a wall-clock `deadline`, so a backgrounded
   tab, a reload or a second device resume on time instead of drifting.
+  `mode: "plain" | "pomodoro"` decides what a finished session does: plain stops
+  at zero, Pomodoro hands over to a short break (or a long one every fourth
+  work round) and re-arms the clock itself.
+- **`levels.ts`** — level-system *architecture*, not yet surfaced. It defines
+  `LevelActivity` (answered tasks, focus minutes), `xpFrom()` and a fixed
+  `LEVELS` ladder, and resolves XP to `{ level, title, xpToNext, progress }`.
+  Nothing awards XP at runtime; when a badge is wanted, the dashboard only has
+  to pass the counters it already has to `levelFrom()`.
 - **`theme.ts`** — module-level store read through `useSyncExternalStore`, so
   any component can read the theme without prop drilling.
 

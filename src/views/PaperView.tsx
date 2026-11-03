@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Bookmark, TimerOff } from "lucide-react";
 
@@ -183,9 +184,33 @@ export default function PaperView() {
 
   // ---------------- ANSWERS ----------------
 
-  const setAnswer = (value: unknown) => {
-    playCue(selectRef);
+  /**
+   * Answer controls are noisy if every keystroke clicks, so the cue fires on
+   * the act of activating a control — entering a field, picking an option —
+   * and never on typing inside one. Focus and click both report, hence the
+   * short dedupe window.
+   */
+  const lastCueAt = useRef(0);
 
+  const activateAnswer = (event: SyntheticEvent) => {
+    const target = event.target as HTMLElement | null;
+
+    if (
+      !target?.closest(
+        "input, textarea, button, [role='radio'], [role='checkbox']"
+      )
+    ) {
+      return;
+    }
+
+    const now = performance.now();
+    if (now - lastCueAt.current < 150) return;
+    lastCueAt.current = now;
+
+    playCue(selectRef);
+  };
+
+  const setAnswer = (value: unknown) => {
     setPaperState((prev) => {
       const updated = structuredClone(prev);
       const section = updated.sections[sectionIndex];
@@ -599,17 +624,24 @@ export default function PaperView() {
               </button>
             </div>
 
-            {grouped ? (
-              <GroupedTask
-                questions={currentStep.questions}
-                setAnswer={setAnswer}
-              />
-            ) : (
-              <QuestionRenderer
-                question={currentQuestion}
-                setAnswer={setAnswer}
-              />
-            )}
+            <div
+              className="answer-surface"
+              onFocusCapture={activateAnswer}
+              onClickCapture={activateAnswer}
+              onPointerDownCapture={activateAnswer}
+            >
+              {grouped ? (
+                <GroupedTask
+                  questions={currentStep.questions}
+                  setAnswer={setAnswer}
+                />
+              ) : (
+                <QuestionRenderer
+                  question={currentQuestion}
+                  setAnswer={setAnswer}
+                />
+              )}
+            </div>
           </div>
         </div>
 

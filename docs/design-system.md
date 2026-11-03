@@ -148,6 +148,9 @@ pseudo-element and masked down to the border ring with
 - `--stroke` — colour of the draining segment (defaults to `--opri`).
 - `.is-idle` — dims the stroke to 50% amber, used for a paused timer.
 - `.is-fresh` — hides the stroke entirely when the session has not started.
+- `.is-low` — last minute: the stroke, digits and label swap to `--danger`.
+- `.is-critical` — last 30 seconds: adds a slow red pulse on the block, disabled
+  again under `prefers-reduced-motion`.
 
 It is used by the focus dock pill and the focus page timer block. The older
 circular SVG ring and conic circle were removed in favour of this utility, so the

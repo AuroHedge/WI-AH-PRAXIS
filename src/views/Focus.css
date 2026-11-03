@@ -40,6 +40,47 @@
   box-shadow: var(--glow-amber);
 }
 
+/* Last minute: the amber drains away into red so the end of a session is
+   impossible to miss without adding a second ring. */
+.focus-clock.is-low {
+  --stroke: var(--danger);
+}
+
+.focus-clock.is-low .focus-clock-time {
+  color: var(--danger);
+}
+
+.focus-clock.is-low .focus-clock-label {
+  color: var(--danger);
+  opacity: 0.75;
+}
+
+.focus-clock.is-low.is-running {
+  box-shadow: 0 0 18px rgba(var(--danger-rgb), 0.22);
+}
+
+/* Last 30 seconds: a slow pulse on the whole block, not a strobe. */
+.focus-clock.is-critical {
+  animation: focusClockPulse 1s ease-in-out infinite;
+}
+
+@keyframes focusClockPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 rgba(var(--danger-rgb), 0);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(var(--danger-rgb), 0.34);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-clock.is-critical {
+    animation: none;
+    box-shadow: 0 0 18px rgba(var(--danger-rgb), 0.3);
+  }
+}
+
 .focus-clock.is-fresh::after {
   display: none;
 }
@@ -65,6 +106,48 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
+}
+
+.focus-modes {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: var(--sunken);
+}
+
+.focus-mode {
+  flex: 1;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.focus-mode:hover {
+  color: var(--text-secondary);
+}
+
+.focus-mode.is-selected {
+  background: var(--opri-soft);
+  color: var(--opri-hover);
+}
+
+.focus-cycle-note {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: var(--text-muted);
 }
 
 .focus-preset {

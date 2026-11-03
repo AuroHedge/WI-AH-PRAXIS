@@ -42,18 +42,13 @@ export default function WordFormationTask({ items, setAnswer }: Props) {
       />
 
       {task.example ? (
-        <div className="cloze-example">
-          <span className="cloze-example-label">Пример</span>
-
-          <p className="cloze-example-text">
-            {task.example.sentence.replace(/^0\.\s*/, "")}
-            <span className="cloze-cue">{task.example.cue}</span>
-          </p>
-
-          <p className="cloze-example-answer">
-            → <b>{task.example.answer}</b>
-          </p>
-        </div>
+        <p className="cloze-example">
+          <span className="qp-example-label">Пример</span>{" "}
+          {task.example.sentence.replace(/^0\.\s*/, "")}
+          <span className="cloze-cue">{task.example.cue}</span>
+          {" → "}
+          <b>{task.example.answer}</b>
+        </p>
       ) : null}
 
       <div className="cloze-passage">
