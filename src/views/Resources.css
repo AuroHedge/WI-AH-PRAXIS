@@ -1,15 +1,62 @@
 /* ------------------------------------------------------------
    RESOURCES
 
-   A curated list. Group heading, then rows. Nothing editable, so no chips,
-   no form, no per-row description.
+   A curated list. Filter chips, group heading, then rows. Nothing editable,
+   so no form and no per-row description.
    ------------------------------------------------------------ */
 
 .resources-page {
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 22px;
   max-width: 780px;
+}
+
+/* ---------- filter chips ---------- */
+
+.resources-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.resources-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.resources-chip:hover {
+  background: var(--sunken);
+  color: var(--text);
+}
+
+.resources-chip span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.resources-chip.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.resources-chip.is-active span {
+  color: var(--accent);
 }
 
 /* ---------- group heading ---------- */
@@ -82,11 +129,24 @@
   color: var(--accent-hover);
 }
 
+.resources-meta {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+.resources-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .resources-host {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  flex: 0 0 auto;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: var(--text-muted);
@@ -98,6 +158,11 @@
 }
 
 /* ---------- keyboard focus ---------- */
+
+.resources-chip:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
 
 .resources-link:focus-visible {
   outline: 2px solid var(--accent-hover);
@@ -113,7 +178,7 @@
     padding: 11px 13px;
   }
 
-  .resources-host {
+  .resources-meta {
     align-self: flex-start;
   }
 }

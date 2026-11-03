@@ -8,11 +8,25 @@
  * To add a link, edit `src/content/resources.ts`.
  */
 
+export type ResourceKind =
+  | "official"
+  | "language"
+  | "listening"
+  | "reading"
+  | "writing"
+  | "exam"
+  | "tool";
+
 export type Resource = {
   title: string;
 
   /** Absolute URL. Must start with http:// or https://. */
   url: string;
+
+  kind: ResourceKind;
+
+  /** Short right-aligned chip, e.g. "≈6 мин". */
+  tag?: string;
 };
 
 export type ResourceGroup = {
@@ -22,3 +36,16 @@ export type ResourceGroup = {
 
   items: Resource[];
 };
+
+export const RESOURCE_KINDS: Array<{
+  value: ResourceKind;
+  label: string;
+}> = [
+  { value: "official", label: "Официальное" },
+  { value: "language", label: "Язык" },
+  { value: "listening", label: "Аудирование" },
+  { value: "reading", label: "Чтение" },
+  { value: "writing", label: "Письмо" },
+  { value: "exam", label: "Экзамен" },
+  { value: "tool", label: "Инструмент" },
+];

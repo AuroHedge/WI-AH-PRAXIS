@@ -154,6 +154,8 @@ author edits it. To change the library, edit `src/content/resources.ts`.
     {
       title: "BBC Learning English — 6 Minute English",
       url: "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english",
+      kind: "listening",                 // must be one of RESOURCE_KINDS
+      tag: "≈6 мин",                     // optional, right-aligned chip
     },
   ],
 }
@@ -163,9 +165,12 @@ Rules:
 
 1. **`url` must be absolute and public** — `https://…`, not `/relative`.
    The page opens it in a new tab and shows the bare domain.
-2. **Group order is page order.** Official sources first, then the four exam
+2. **`kind` must exist in `RESOURCE_KINDS`** (`src/types/resource.ts`). It drives
+   the filter chips; an unknown value fails the build. A kind with zero items is
+   hidden from the chip row automatically, so a new kind needs no other change.
+3. **Group order is page order.** Official sources first, then the four exam
    sections, then general language work, then tools.
-3. **No dead links.** Spot-check the list before shipping a release; a 404 in a
+4. **No dead links.** Spot-check the list before shipping a release; a 404 in a
    curated library is worse than a shorter one.
 
 ## Audio

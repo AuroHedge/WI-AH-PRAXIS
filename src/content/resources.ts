@@ -17,6 +17,7 @@ export const resourceGroups: ResourceGroup[] = [
       {
         title: "ВсОШ: английский язык",
         url: "https://vos.olympiada.ru",
+        kind: "official",
       },
     ],
   },
@@ -27,10 +28,14 @@ export const resourceGroups: ResourceGroup[] = [
       {
         title: "BBC Learning English — 6 Minute English",
         url: "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english",
+        kind: "listening",
+        tag: "≈6 мин",
       },
       {
         title: "TED-Ed",
         url: "https://ed.ted.com",
+        kind: "listening",
+        tag: "≈5 мин",
       },
     ],
   },
@@ -41,10 +46,13 @@ export const resourceGroups: ResourceGroup[] = [
       {
         title: "The Guardian — Long Read",
         url: "https://www.theguardian.com/news/series/the-long-read",
+        kind: "reading",
+        tag: "≈20 мин",
       },
       {
         title: "Aeon",
         url: "https://aeon.co",
+        kind: "reading",
       },
     ],
   },
@@ -55,10 +63,12 @@ export const resourceGroups: ResourceGroup[] = [
       {
         title: "Cambridge Write & Improve",
         url: "https://writeandimprove.com",
+        kind: "writing",
       },
       {
         title: "Purdue OWL",
         url: "https://owl.purdue.edu",
+        kind: "writing",
       },
     ],
   },
@@ -69,10 +79,12 @@ export const resourceGroups: ResourceGroup[] = [
       {
         title: "Cambridge Dictionary",
         url: "https://dictionary.cambridge.org",
+        kind: "language",
       },
       {
         title: "British Council LearnEnglish",
         url: "https://learnenglish.britishcouncil.org",
+        kind: "language",
       },
     ],
   },
@@ -83,10 +95,12 @@ export const resourceGroups: ResourceGroup[] = [
       {
         title: "Anki",
         url: "https://apps.ankiweb.net",
+        kind: "tool",
       },
       {
         title: "YouGlish",
         url: "https://youglish.com",
+        kind: "tool",
       },
     ],
   },
