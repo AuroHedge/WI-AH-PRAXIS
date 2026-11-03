@@ -239,7 +239,7 @@ appears as a credit, not a brand. It has exactly three placements:
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Over the question card    | `question-watermark`  | 7% opacity (9% light), greyscaled, `pointer-events: none` |
+| Over the question card    | `question-watermark`  | 5% opacity (7% light), greyscaled, `pointer-events: none` |
 
 The card watermark is **sticky, not absolute**. An absolutely positioned mark is
 pinned to one spot inside the card, so on a long reading passage it leaves the
