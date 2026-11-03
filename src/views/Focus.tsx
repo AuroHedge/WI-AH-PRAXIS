@@ -56,7 +56,7 @@ export default function Focus() {
 
   const state =
     remaining === 0
-      ? "закрыто"
+      ? "завершён"
       : running
       ? "идёт"
       : remaining === minutes * 60
@@ -65,18 +65,8 @@ export default function Focus() {
 
   return (
     <div className="app-page focus-page">
-      <div className="page-ambient" aria-hidden="true" />
-
       <header className="app-page-head">
-        <div>
-          <span className="eyebrow">Инструменты</span>
-          <h1>Фокусировка</h1>
-          <p>
-            Отдельный таймер для разбора заданий. Он не связан с экзаменационным
-            — можно запускать сколько нужно и закрывать чек-лист по ходу.
-          </p>
-        </div>
-
+        <h1>Фокусировка</h1>
         <div className="app-page-meta">
           сегодня · {todaySessions.length} сессий · {todayMinutes} мин
         </div>
@@ -85,10 +75,12 @@ export default function Focus() {
       <div className="panel-grid">
         {/* TIMER ---------------------------------------------------- */}
 
-        <section className="panel panel--7 focus-timer-panel liquid panel--amber">
+        <section className="panel panel--7 focus-timer-panel">
           <div className="panel-head">
-            <h2 className="panel-title panel-title--accent">Таймер</h2>
-            <span className="focus-state">{state}</span>
+            <h2 className="panel-title">Таймер</h2>
+            <span className={`focus-state${running ? " is-running" : ""}`}>
+              {state}
+            </span>
           </div>
 
           <div className="focus-clock-wrap">
@@ -100,9 +92,7 @@ export default function Focus() {
                 <span className="focus-clock-time">
                   {formatClock(remaining)}
                 </span>
-                <span className="focus-clock-label">
-                  {minutes} мин · сессия
-                </span>
+                <span className="focus-clock-label">{minutes} мин</span>
               </div>
             </div>
           </div>
@@ -130,12 +120,12 @@ export default function Focus() {
               className="focus-btn focus-btn--primary"
               onClick={running ? pause : start}
             >
-              {running ? <Pause size={16} /> : <Play size={16} />}
+              {running ? <Pause size={15} /> : <Play size={15} />}
               {running ? "Пауза" : remaining === 0 ? "Заново" : "Старт"}
             </button>
 
             <button type="button" className="focus-btn" onClick={reset}>
-              <RotateCcw size={15} />
+              <RotateCcw size={14} />
               Сбросить
             </button>
           </div>
@@ -160,9 +150,9 @@ export default function Focus() {
 
         {/* CHECKLIST ------------------------------------------------ */}
 
-        <section className="panel panel--5 liquid">
+        <section className="panel panel--5">
           <div className="panel-head">
-            <h2 className="panel-title">Чек-лист сессии</h2>
+            <h2 className="panel-title">Чек-лист</h2>
             <span className="focus-count">
               {doneTasks}/{tasks.length}
             </span>
@@ -180,7 +170,7 @@ export default function Focus() {
               className="focus-add-input"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
-              placeholder="Что разобрать за эту сессию?"
+              placeholder="Что разобрать?"
               aria-label="Новый пункт чек-листа"
               maxLength={200}
             />
@@ -191,16 +181,12 @@ export default function Focus() {
               aria-label="Добавить пункт"
               disabled={!draft.trim()}
             >
-              <Plus size={16} />
+              <Plus size={15} />
             </button>
           </form>
 
           {tasks.length === 0 ? (
-            <p className="panel-empty">
-              <strong>Список пуст</strong>
-              Добавьте 1–3 конкретных пункта: «сделать Task 3 cloze», «повторить
-              словообразование». Так проще не расползаться.
-            </p>
+            <p className="panel-empty">Список пуст</p>
           ) : (
             <ul className="focus-tasks">
               {tasks.map((task) => (
@@ -217,7 +203,7 @@ export default function Focus() {
                     }
                     onClick={() => toggleTask(task.id)}
                   >
-                    {task.done ? <Check size={13} /> : null}
+                    {task.done ? <Check size={12} /> : null}
                   </button>
 
                   <span className="focus-task-text">{task.text}</span>
@@ -228,7 +214,7 @@ export default function Focus() {
                     aria-label="Удалить пункт"
                     onClick={() => removeTask(task.id)}
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={12} />
                   </button>
                 </li>
               ))}
@@ -236,39 +222,21 @@ export default function Focus() {
           )}
         </section>
 
-        {/* JUMP ----------------------------------------------------- */}
+        {/* HISTORY -------------------------------------------------- */}
 
-        <section className="panel panel--7 focus-jump liquid">
-          <div>
-            <h2 className="panel-title">Вернуться к делу</h2>
-            <p className="panel-lead">
-              Таймер и чек-лист остаются на месте, пока вы работаете в других
-              вкладках — они всплывают в углу экрана.
-            </p>
-          </div>
-
-          <div className="focus-jump-actions">
-            <Link className="focus-btn focus-btn--primary" to="/papers">
+        <section className="panel panel--12">
+          <div className="panel-head">
+            <h2 className="panel-title">Сессии</h2>
+            <Link className="panel-link" to="/papers">
               К заданиям
             </Link>
           </div>
-        </section>
-
-        {/* HISTORY -------------------------------------------------- */}
-
-        <section className="panel panel--5 liquid">
-          <div className="panel-head">
-            <h2 className="panel-title">Сессии</h2>
-          </div>
 
           {sessions.length === 0 ? (
-            <p className="panel-empty">
-              <strong>Ещё не было</strong>
-              Закрытые сессии появятся здесь — с датой и длительностью.
-            </p>
+            <p className="panel-empty">Ещё не было</p>
           ) : (
             <ul className="focus-history">
-              {sessions.slice(0, 8).map((session) => (
+              {sessions.slice(0, 10).map((session) => (
                 <li key={`${session.at}-${session.minutes}`}>
                   <span className="focus-history-minutes">
                     {session.minutes} мин

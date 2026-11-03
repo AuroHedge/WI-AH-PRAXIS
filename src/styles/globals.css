@@ -1,12 +1,3 @@
-:root {
-  --bg: #111114;
-  --panel: rgba(255,255,255,0.04);
-  --border: rgba(255,255,255,0.08);
-  --text: #fff;
-  --muted: rgba(255,255,255,0.6);
-  --accent: #6842bd;
-}
-
 * {
   margin: 0;
   padding: 0;
@@ -18,6 +9,10 @@ html {
   color-scheme: dark;
 }
 
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -26,8 +21,8 @@ body {
 }
 
 ::selection {
-  background: rgba(104, 66, 189, 0.45);
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 /* LAYOUT */
@@ -53,7 +48,7 @@ body {
 }
 
 .btn {
-  background: var(--panel);
+  background: var(--panel-bg);
   border: 1px solid var(--border);
   color: var(--text);
   padding: 6px 10px;
@@ -72,7 +67,7 @@ body {
 }
 
 .card {
-  background: var(--panel);
+  background: var(--panel-bg);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 16px;
@@ -98,14 +93,14 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255,255,255,0.02);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(65, 64, 63, 0.5);
+  background: rgba(var(--fg-rgb), 0.16);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(83, 81, 78, 0.5);
+  background: rgba(var(--fg-rgb), 0.26);
 }

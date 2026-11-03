@@ -1,61 +1,115 @@
+/* ------------------------------------------------------------
+   TOKENS
+
+   One palette, two themes. Everything that is "white at 8%"
+   in the dark theme is expressed as `rgba(var(--fg-rgb), .08)`
+   so flipping `--fg-rgb` flips the whole interface.
+   ------------------------------------------------------------ */
+
 :root {
+  color-scheme: dark;
 
-/* Brand */
+  /* Foreground layer: text, hairlines, subtle fills. */
+  --fg-rgb: 255, 255, 255;
 
---accent:#6842BD;
---accent-hover:#7A55CC;
---accent-soft:rgba(104,66,189,.16);
+  /* Brand */
+  --accent: #6842bd;
+  --accent-rgb: 104, 66, 189;
+  --accent-hover: #7a55cc;
+  --accent-soft: rgba(var(--accent-rgb), 0.16);
+  --accent-border: rgba(var(--accent-rgb), 0.45);
 
-/* Background */
+  /* OPRI amber */
+  --opri: #c49a2b;
+  --opri-rgb: 196, 154, 43;
+  --opri-hover: #d9ae43;
+  --opri-soft: rgba(var(--opri-rgb), 0.14);
+  --opri-border: rgba(var(--opri-rgb), 0.45);
 
---bg:#111114;
---bg-elevated:#17171C;
+  /* Surfaces */
+  --bg: #111114;
+  --bg-elevated: #17171c;
+  --panel-bg: rgba(var(--fg-rgb), 0.032);
+  --panel-bg-hover: rgba(var(--fg-rgb), 0.05);
+  --panel-border: rgba(var(--fg-rgb), 0.085);
+  --sunken: rgba(0, 0, 0, 0.2);
+  --glass: rgba(var(--fg-rgb), 0.045);
+  --glass-hover: rgba(var(--fg-rgb), 0.065);
+  --glass-border: rgba(var(--fg-rgb), 0.085);
 
-/* Glass */
+  /* Text */
+  --text: #fff;
+  --text-secondary: rgba(var(--fg-rgb), 0.68);
+  --text-muted: rgba(var(--fg-rgb), 0.46);
+  --muted: var(--text-muted);
+  --border: var(--panel-border);
 
---glass:rgba(255,255,255,.045);
---glass-hover:rgba(255,255,255,.065);
+  /* Radius */
+  --radius-s: 10px;
+  --radius-m: 14px;
+  --radius-l: 18px;
+  --radius-xl: 24px;
 
---glass-border:rgba(255,255,255,.08);
+  /* Motion */
+  --fast: 0.18s;
+  --normal: 0.28s;
+  --slow: 0.45s;
 
-/* Text */
+  /* Shadows */
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.25);
+  --shadow-glow: none;
 
---text:#fff;
---text-secondary:rgba(255,255,255,.68);
---text-muted:rgba(255,255,255,.45);
+  /* Semantic */
+  --warn: var(--opri);
+  --danger: #ff5959;
+  --danger-rgb: 255, 89, 89;
+  --success: #4ade80;
+  --success-rgb: 74, 222, 128;
 
-/* Radius */
+  /* On-accent text never flips. */
+  --on-accent: #fff;
 
---radius-s:10px;
---radius-m:14px;
---radius-l:20px;
---radius-xl:28px;
+  /* Dim scrim behind pause / modal layers. */
+  --scrim: rgba(10, 9, 14, 0.72);
+}
 
-/* Motion */
+[data-theme="light"] {
+  color-scheme: light;
 
---fast:.18s;
---normal:.28s;
---slow:.45s;
+  --fg-rgb: 20, 17, 28;
 
-/* Shadows */
+  --accent: #6842bd;
+  --accent-rgb: 104, 66, 189;
+  --accent-hover: #57369f;
+  --accent-soft: rgba(var(--accent-rgb), 0.1);
+  --accent-border: rgba(var(--accent-rgb), 0.3);
 
---shadow-soft:
-0 10px 30px rgba(0,0,0,.25);
+  --opri: #a87c18;
+  --opri-rgb: 168, 124, 24;
+  --opri-hover: #7d5b0f;
+  --opri-soft: rgba(var(--opri-rgb), 0.1);
+  --opri-border: rgba(var(--opri-rgb), 0.28);
 
---shadow-glow:
-0 0 40px rgba(104,66,189,.22);
+  --bg: #f5f4f7;
+  --bg-elevated: #fff;
+  --panel-bg: #fff;
+  --panel-bg-hover: #fff;
+  --panel-border: rgba(var(--fg-rgb), 0.11);
+  --sunken: rgba(var(--fg-rgb), 0.04);
+  --glass: #fff;
+  --glass-hover: #fff;
+  --glass-border: rgba(var(--fg-rgb), 0.11);
 
-/* OPRI / collaboration amber — taken from the OPRI mark itself */
+  --text: #14111c;
+  --text-secondary: rgba(var(--fg-rgb), 0.72);
+  --text-muted: rgba(var(--fg-rgb), 0.55);
 
---opri:#C49A2B;
---opri-hover:#D9AE43;
---opri-soft:rgba(196,154,43,.14);
---opri-border:rgba(196,154,43,.45);
+  --shadow-soft: 0 10px 30px rgba(20, 17, 28, 0.07);
 
-/* Semantic */
+  --danger: #c0392b;
+  --danger-rgb: 192, 57, 43;
+  --success: #1a7f4b;
+  --success-rgb: 26, 127, 75;
 
---warn:var(--opri);
---danger:#ff5959;
---success:#4ADE80;
-
+  --scrim: rgba(20, 17, 28, 0.45);
 }

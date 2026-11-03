@@ -1,15 +1,12 @@
-*{
+/* Interactions animate on their own; a blanket transition on every element
+   would also animate layout and theme switches. */
 
-transition:
-
-background var(--fast),
-
-border-color var(--fast),
-
-color var(--fast),
-
-transform var(--fast),
-
-box-shadow var(--normal);
-
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

@@ -394,7 +394,11 @@ export default function PaperView() {
     stepIndex === steps.length - 1;
 
   const timeColour =
-    timeLeft === 0 ? "var(--danger)" : timeLeft <= 600 ? "var(--warn)" : "#fff";
+    timeLeft === 0
+      ? "var(--danger)"
+      : timeLeft <= 600
+      ? "var(--warn)"
+      : "var(--text)";
 
   return (
     <div className="paper-view">
@@ -584,7 +588,6 @@ export default function PaperView() {
           <div className="glass question-card">
             <div className="question-header">
               <div className="question-heading">
-                <span className="question-eyebrow">{currentSection.title}</span>
                 <h1 className="question-title">
                   {grouped ? taskTitle(currentStep) : currentQuestion.title}
                 </h1>

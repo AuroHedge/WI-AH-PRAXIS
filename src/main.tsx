@@ -9,6 +9,7 @@ import "./design/glass.css";
 import "./design/motion.css";
 import "./styles/globals.css";
 import "./styles/page.css";
+import "./lib/theme";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

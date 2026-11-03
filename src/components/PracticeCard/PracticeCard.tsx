@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Timer } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import type { Paper, PaperSection } from "../../types/paper";
 import { getPracticeStats } from "../../lib/paperStats";
@@ -34,11 +34,6 @@ export default function PracticeCard({ paper, section, index }: Props) {
       <div className="practice-card-top">
         <span className="practice-card-index">
           {String(index).padStart(2, "0")}
-        </span>
-
-        <span className="practice-card-flag">
-          <Timer size={12} aria-hidden="true" />
-          без таймера
         </span>
       </div>
 

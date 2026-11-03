@@ -2,74 +2,65 @@
    FOCUS PAGE
    ------------------------------------------------------------ */
 
-.focus-timer-panel {
-  /* Tint lives on `.panel.liquid.panel--amber`; the clock gets its own glow. */
-  overflow: hidden;
-}
-
 .focus-state {
   font-family: var(--font-display);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.34);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.focus-state.is-running {
+  color: var(--opri-hover);
 }
 
 .focus-clock-wrap {
   display: flex;
   justify-content: center;
-  padding: 6px 0 2px;
+  padding: 4px 0 2px;
 }
 
-/* Conic progress ring drawn with a plain CSS gradient so it works off the
-   `--p` custom property that React updates every tick. */
+/* Progress ring: a conic gradient reads `--p` so React only has to update one
+   custom property per tick. The inner disc covers the middle. */
 .focus-clock {
   --p: 0;
 
   position: relative;
-  width: 214px;
-  height: 214px;
   display: grid;
   place-items: center;
+  width: 210px;
+  height: 210px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 50%, rgba(17, 17, 20, 1) 62%, transparent 63%),
+    radial-gradient(circle at 50% 50%, var(--bg-elevated) 63%, transparent 64%),
     conic-gradient(
       from 180deg,
-      var(--opri-hover) calc(var(--p) * 360deg),
-      rgba(255, 255, 255, 0.07) 0
+      var(--opri) calc(var(--p) * 360deg),
+      rgba(var(--fg-rgb), 0.1) 0
     );
-  box-shadow: 0 0 40px rgba(196, 154, 43, 0.12);
-  transition: box-shadow 0.3s ease;
-}
-
-.focus-clock.is-running {
-  box-shadow: 0 0 52px rgba(196, 154, 43, 0.22);
 }
 
 .focus-clock-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .focus-clock-time {
   font-family: var(--font-mono);
-  font-size: 46px;
+  font-size: 44px;
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.01em;
-  color: #fff;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .focus-clock-label {
   font-family: var(--font-display);
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.36);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
 }
 
 .focus-presets {
@@ -82,31 +73,29 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 9px 6px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.025);
-  color: rgba(255, 255, 255, 0.62);
+  gap: 1px;
+  padding: 8px 6px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .focus-preset span {
   font-size: 9.5px;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.3);
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
 }
 
 .focus-preset:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--sunken);
+  color: var(--text);
 }
 
 .focus-preset.is-selected {
@@ -116,35 +105,36 @@
 }
 
 .focus-preset.is-selected span {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--opri-hover);
+  opacity: 0.7;
 }
 
 .focus-controls {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .focus-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 11px 18px;
-  border-radius: 11px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.86);
+  gap: 7px;
+  padding: 10px 16px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: 0.18s ease;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .focus-btn:hover {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--sunken);
+  color: var(--text);
 }
 
 .focus-btn:disabled {
@@ -155,17 +145,18 @@
 .focus-btn--primary {
   flex: 1 1 auto;
   background: var(--accent);
-  border-color: var(--accent-hover);
-  color: #fff;
-  box-shadow: 0 8px 24px rgba(104, 66, 189, 0.3);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .focus-btn--primary:hover {
   background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--on-accent);
 }
 
 .focus-metrics {
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
 /* ------------------------------------------------------------
@@ -175,7 +166,7 @@
 .focus-count {
   font-family: var(--font-mono);
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--text-muted);
 }
 
 .focus-add {
@@ -187,22 +178,21 @@
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text);
   font-size: 13px;
   outline: none;
-  transition: 0.18s ease;
+  transition: border-color 0.16s ease;
 }
 
 .focus-add-input::placeholder {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
 }
 
 .focus-add-input:focus {
-  border-color: var(--opri);
-  box-shadow: 0 0 0 3px var(--opri-soft);
+  border-color: var(--opri-border);
 }
 
 .focus-add-btn {
@@ -210,17 +200,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  border-radius: 10px;
+  width: 38px;
+  border-radius: var(--radius-s);
   border: 1px solid var(--opri-border);
   background: var(--opri-soft);
   color: var(--opri-hover);
   cursor: pointer;
-  transition: 0.18s ease;
+  transition: background 0.16s ease;
 }
 
 .focus-add-btn:hover:not(:disabled) {
-  background: rgba(196, 154, 43, 0.22);
+  background: var(--opri);
+  color: var(--on-accent);
 }
 
 .focus-add-btn:disabled {
@@ -231,7 +222,7 @@
 .focus-tasks {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -240,10 +231,10 @@
 .focus-task {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 8px;
-  border-radius: 9px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  gap: 9px;
+  padding: 9px 6px;
+  border-radius: 8px;
+  border-bottom: 1px solid var(--panel-border);
   transition: background 0.16s ease;
 }
 
@@ -252,7 +243,7 @@
 }
 
 .focus-task:hover {
-  background: rgba(255, 255, 255, 0.025);
+  background: var(--sunken);
 }
 
 .focus-task-check {
@@ -260,15 +251,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   margin-top: 1px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.03);
-  color: #111114;
+  border-radius: 5px;
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--on-accent);
   cursor: pointer;
-  transition: 0.16s ease;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .focus-task-check:hover {
@@ -277,21 +268,20 @@
 
 .focus-task.is-done .focus-task-check {
   background: var(--opri);
-  border-color: var(--opri-hover);
-  color: #14100a;
+  border-color: var(--opri);
 }
 
 .focus-task-text {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--text-secondary);
   overflow-wrap: break-word;
 }
 
 .focus-task.is-done .focus-task-text {
-  color: rgba(255, 255, 255, 0.32);
+  color: var(--text-muted);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
 }
@@ -301,15 +291,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   border: none;
-  border-radius: 7px;
+  border-radius: 6px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.22);
+  color: var(--text-muted);
   cursor: pointer;
   opacity: 0;
-  transition: 0.16s ease;
+  transition: opacity 0.16s ease, color 0.16s ease;
 }
 
 .focus-task:hover .focus-task-remove,
@@ -318,40 +308,7 @@
 }
 
 .focus-task-remove:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.7);
-}
-
-/* ------------------------------------------------------------
-   RULES / JUMP
-   ------------------------------------------------------------ */
-
-.focus-rules {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.focus-rules li {
-  position: relative;
-  padding-left: 16px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.focus-rules li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 7px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--opri);
+  color: var(--danger);
 }
 
 /* ------------------------------------------------------------
@@ -372,7 +329,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 9px 2px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid var(--panel-border);
+  font-size: 12.5px;
 }
 
 .focus-history li:last-child {
@@ -381,49 +339,26 @@
 
 .focus-history-minutes {
   font-family: var(--font-display);
-  font-size: 12.5px;
   font-weight: 500;
-  color: var(--opri-hover);
+  color: var(--text-secondary);
 }
 
 .focus-history-date {
   font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.38);
-}
-
-/* ------------------------------------------------------------
-   JUMP
-   ------------------------------------------------------------ */
-
-.focus-jump {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  flex-wrap: wrap;
-}
-
-.focus-jump-actions {
-  display: flex;
-  gap: 10px;
+  color: var(--text-muted);
 }
 
 @media (max-width: 560px) {
   .focus-clock {
-    width: 176px;
-    height: 176px;
+    width: 174px;
+    height: 174px;
   }
 
   .focus-clock-time {
-    font-size: 38px;
+    font-size: 36px;
   }
 
   .focus-presets {
     grid-template-columns: repeat(2, 1fr);
-  }
-
-  .focus-jump {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }

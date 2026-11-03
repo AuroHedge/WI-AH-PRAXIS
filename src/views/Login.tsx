@@ -3,7 +3,13 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, User } from "lucide-react";
 
 import { useAuth } from "../auth/context";
+import { useTheme } from "../lib/theme";
 import { ApiError } from "../lib/api";
+import { papers } from "../content";
+import { getCombinedStats } from "../lib/paperStats";
+
+import logoDark from "../assets/praxis-logo-dark-theme.svg";
+import logoLight from "../assets/praxis-logo-light-theme.svg";
 
 import "./Login.css";
 
@@ -11,6 +17,7 @@ type Mode = "login" | "register";
 
 export default function Login() {
   const { status, user, login, register } = useAuth();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -21,6 +28,9 @@ export default function Login() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const paper = papers[0];
+  const stats = getCombinedStats(paper);
 
   const from =
     (location.state as { from?: string } | null)?.from ?? "/dashboard";
@@ -62,140 +72,164 @@ export default function Login() {
 
   return (
     <div className="login-page">
-      <div className="login-ambient" aria-hidden="true" />
+      <div className="login-main">
+        <div className="login-card">
+          <div className="login-brand">
+            <img
+              src={theme === "dark" ? logoDark : logoLight}
+              alt="Praxis"
+            />
+          </div>
 
-      <div className="login-card">
-        <div className="login-brand">
-          <span className="login-mark">praxis</span>
-          <span className="login-mark-sub">OPRI edition</span>
-        </div>
+          <div className="login-tabs" role="tablist" aria-label="Вход или регистрация">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "login"}
+              className={`login-tab${mode === "login" ? " is-active" : ""}`}
+              onClick={() => {
+                setMode("login");
+                setError(null);
+              }}
+            >
+              Вход
+            </button>
 
-        <div className="login-tabs" role="tablist" aria-label="Вход или регистрация">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "login"}
-            className={`login-tab${mode === "login" ? " is-active" : ""}`}
-            onClick={() => {
-              setMode("login");
-              setError(null);
-            }}
-          >
-            Вход
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "register"}
+              className={`login-tab${mode === "register" ? " is-active" : ""}`}
+              onClick={() => {
+                setMode("register");
+                setError(null);
+              }}
+            >
+              Регистрация
+            </button>
+          </div>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "register"}
-            className={`login-tab${mode === "register" ? " is-active" : ""}`}
-            onClick={() => {
-              setMode("register");
-              setError(null);
-            }}
-          >
-            Регистрация
-          </button>
-        </div>
-
-        <form className="login-form" onSubmit={submit} noValidate>
-          <label className="login-field">
-            <span className="login-label">Имя пользователя</span>
-
-            <span className="login-input-wrap">
-              <User size={15} aria-hidden="true" />
-
-              <input
-                name="username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                autoComplete="username"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                maxLength={32}
-                placeholder="например, ivan_petrov"
-                required
-              />
-            </span>
-          </label>
-
-          <label className="login-field">
-            <span className="login-label">Пароль</span>
-
-            <span className="login-input-wrap">
-              <LockKeyhole size={15} aria-hidden="true" />
-
-              <input
-                name="password"
-                type={reveal ? "text" : "password"}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
-                maxLength={200}
-                placeholder={
-                  mode === "login" ? "ваш пароль" : "минимум 10 символов и цифра"
-                }
-                required
-              />
-
-              <button
-                type="button"
-                className="login-reveal"
-                onClick={() => setReveal((value) => !value)}
-                aria-label={reveal ? "Скрыть пароль" : "Показать пароль"}
-                tabIndex={-1}
-              >
-                {reveal ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </span>
-          </label>
-
-          {mode === "register" ? (
+          <form className="login-form" onSubmit={submit} noValidate>
             <label className="login-field">
-              <span className="login-label">Повторите пароль</span>
+              <span className="login-label">Имя пользователя</span>
+
+              <span className="login-input-wrap">
+                <User size={15} aria-hidden="true" />
+
+                <input
+                  name="username"
+                  value={username}
+                  onChange={(event) => setUsername(event.target.value)}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  maxLength={32}
+                  placeholder="artem_gulov"
+                  required
+                />
+              </span>
+            </label>
+
+            <label className="login-field">
+              <span className="login-label">Пароль</span>
 
               <span className="login-input-wrap">
                 <LockKeyhole size={15} aria-hidden="true" />
 
                 <input
-                  name="confirm"
+                  name="password"
                   type={reveal ? "text" : "password"}
-                  value={confirm}
-                  onChange={(event) => setConfirm(event.target.value)}
-                  autoComplete="new-password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
                   maxLength={200}
-                  placeholder="ещё раз"
+                  placeholder="ваш пароль"
                   required
                 />
+
+                <button
+                  type="button"
+                  className="login-reveal"
+                  onClick={() => setReveal((value) => !value)}
+                  aria-label={reveal ? "Скрыть пароль" : "Показать пароль"}
+                  tabIndex={-1}
+                >
+                  {reveal ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
               </span>
             </label>
-          ) : null}
 
-          {error ? (
-            <p className="login-error" role="alert">
-              {error}
-            </p>
-          ) : null}
+            {mode === "register" ? (
+              <label className="login-field">
+                <span className="login-label">Повторите пароль</span>
 
-          <button type="submit" className="login-submit" disabled={busy}>
-            {busy
-              ? "Проверяем…"
-              : mode === "login"
-              ? "Войти"
-              : "Создать аккаунт"}
-            {!busy ? <ArrowRight size={16} aria-hidden="true" /> : null}
-          </button>
-        </form>
+                <span className="login-input-wrap">
+                  <LockKeyhole size={15} aria-hidden="true" />
 
-        <p className="login-note">
-          {mode === "login"
-            ? "Нет аккаунта? Переключитесь на регистрацию — прогресс, таймер и чек-лист будут сохраняться за вами."
-            : "Имя видно только вам. Пароль хранится как scrypt-хеш и никогда не покидает сервер."}
-        </p>
+                  <input
+                    name="confirm"
+                    type={reveal ? "text" : "password"}
+                    value={confirm}
+                    onChange={(event) => setConfirm(event.target.value)}
+                    autoComplete="new-password"
+                    maxLength={200}
+                    placeholder="ещё раз"
+                    required
+                  />
+                </span>
+              </label>
+            ) : null}
+
+            {error ? (
+              <p className="login-error" role="alert">
+                {error}
+              </p>
+            ) : null}
+
+            <button type="submit" className="login-submit" disabled={busy}>
+              {busy
+                ? "Проверяем…"
+                : mode === "login"
+                ? "Войти"
+                : "Создать аккаунт"}
+              {!busy ? <ArrowRight size={16} aria-hidden="true" /> : null}
+            </button>
+          </form>
+        </div>
       </div>
+
+      <aside className="login-side">
+        <p className="login-side-lead">
+          Тренажёр ВсОШ по английскому. Формат, таймер и прогресс по заданиям —
+          в одном месте.
+        </p>
+
+        <dl className="login-stats">
+          <div className="login-stat">
+            <dt>заданий в варианте</dt>
+            <dd>{stats.total}</dd>
+          </div>
+
+          <div className="login-stat">
+            <dt>разделов формата</dt>
+            <dd>{stats.sections.length}</dd>
+          </div>
+
+          <div className="login-stat">
+            <dt>минут в варианте</dt>
+            <dd>{paper.duration}</dd>
+          </div>
+        </dl>
+
+        <ul className="login-side-list">
+          <li>Прогресс, закладки и позиция сохраняются за аккаунтом.</li>
+          <li>Полный вариант с таймером или отдельные разделы без него.</li>
+          <li>Фокус-таймер и чек-лист на каждой странице.</li>
+        </ul>
+      </aside>
     </div>
   );
 }

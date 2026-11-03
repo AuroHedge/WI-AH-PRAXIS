@@ -14,58 +14,44 @@
 .mcq-option {
   display: flex;
   align-items: center;
-
   padding: 12px 14px;
-
   border-radius: 12px;
-
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-
-  color: rgba(255,255,255,0.75);
-
+  background: var(--sunken);
+  border: 1px solid var(--panel-border);
+  color: var(--text-secondary);
   cursor: pointer;
-
-  transition: all 0.2s ease;
+  transition: border-color 0.18s ease, background 0.18s ease,
+    color 0.18s ease;
 }
 
 .mcq-option:hover {
-  transform: translateX(4px);
-  border-color: rgba(196,154,43,0.4);
-  background: rgba(196,154,43,0.08);
-  color: white;
+  border-color: var(--opri-border);
+  background: var(--opri-soft);
+  color: var(--text);
 }
 
 .mcq-option.active {
-  border-color: #C49A2B;
-  background: rgba(196,154,43,0.18);
-  color: white;
-  box-shadow: 0 0 25px rgba(196,154,43,0.2);
+  border-color: var(--opri);
+  background: var(--opri-soft);
+  color: var(--text);
 }
 
 /* INPUTS */
 .short-input,
 .long-input {
   width: 100%;
-
   padding: 12px 14px;
-
   border-radius: 12px;
-
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-
-  color: white;
-
+  background: var(--sunken);
+  border: 1px solid var(--panel-border);
+  color: var(--text);
   outline: none;
-
-  transition: all 0.2s ease;
+  transition: border-color 0.18s ease;
 }
 
 .short-input:focus,
 .long-input:focus {
-  border-color: #C49A2B;
-  box-shadow: 0 0 25px rgba(196,154,43,0.15);
+  border-color: var(--opri);
 }
 
 /* TRUE/FALSE */
@@ -76,29 +62,24 @@
 
 .tf-btn {
   flex: 1;
-
   padding: 12px;
-
   border-radius: 12px;
-
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-
-  color: rgba(255,255,255,0.75);
-
+  background: var(--sunken);
+  border: 1px solid var(--panel-border);
+  color: var(--text-secondary);
   cursor: pointer;
-
-  transition: all 0.2s ease;
+  transition: border-color 0.18s ease, background 0.18s ease,
+    color 0.18s ease;
 }
 
 .tf-btn:hover {
-  border-color: rgba(196,154,43,0.4);
+  border-color: var(--opri-border);
 }
 
 .tf-btn.active {
-  background: rgba(196,154,43,0.18);
-  border-color: #C49A2B;
-  color: white;
+  background: var(--opri-soft);
+  border-color: var(--opri);
+  color: var(--text);
 }
 
 .question-icon {

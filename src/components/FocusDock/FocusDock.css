@@ -1,12 +1,14 @@
 /* ------------------------------------------------------------
    FOCUS DOCK
-   Floating timer + checklist, present on every page but /focus.
+   One pill: the countdown sits inside the ring stroke, and the
+   transport + checklist controls live in the same container.
    ------------------------------------------------------------ */
 
 .focus-dock {
   position: fixed;
   right: 24px;
   bottom: 24px;
+  /* Above the page, below toasts: toasts stack upwards from this dock. */
   z-index: 300;
   display: flex;
   flex-direction: column;
@@ -23,52 +25,50 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px;
+  padding: 5px 6px 5px 5px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(22, 22, 27, 0.72);
-  backdrop-filter: blur(26px) saturate(1.6);
-  -webkit-backdrop-filter: blur(26px) saturate(1.6);
-  box-shadow:
-    0 14px 40px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--panel-border);
+  background: var(--bg-elevated);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.focus-dock-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 11px 0 8px;
-  border: 1px solid transparent;
-  border-radius: 999px;
+.focus-dock-bar.is-running {
+  border-color: var(--opri-border);
+}
+
+.focus-dock-bar.is-done {
+  opacity: 0.85;
+}
+
+/* ---------- clock: digits sit inside the stroke ---------- */
+
+.focus-dock-clock {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: color 0.2s ease;
 }
 
-.focus-dock-chip:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+.focus-dock-clock:hover {
+  color: var(--text);
 }
 
-.focus-dock-chip.is-running {
+.focus-dock-bar.is-running .focus-dock-clock {
   color: var(--opri-hover);
 }
 
-/* Tiny progress ring in the timer chip. */
 .focus-dock-ring {
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-
-.focus-dock-ring svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   transform: rotate(-90deg);
@@ -76,46 +76,104 @@
 
 .focus-dock-ring-track {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.16);
-  stroke-width: 2.6;
+  stroke: rgba(var(--fg-rgb), 0.12);
+  stroke-width: 3;
 }
 
 .focus-dock-ring-fill {
   fill: none;
-  stroke: var(--opri-hover);
-  stroke-width: 2.6;
+  stroke: currentColor;
+  stroke-width: 3;
   stroke-linecap: round;
   transition: stroke-dasharray 0.6s linear;
 }
 
 .focus-dock-time {
-  letter-spacing: 0.01em;
+  position: relative;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
-.focus-dock-chevron {
-  color: rgba(255, 255, 255, 0.3);
-  transition: transform 0.18s ease;
+.focus-dock-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 1px;
+  background: var(--panel-border);
 }
 
-.focus-dock-chevron.is-open {
-  transform: rotate(180deg);
+/* ---------- controls ---------- */
+
+.focus-dock-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease,
+    border-color 0.16s ease;
 }
 
-.focus-dock-chip--tasks {
-  padding: 0 11px;
-  gap: 6px;
-  border-color: rgba(255, 255, 255, 0.08);
-  background: rgba(255, 255, 255, 0.04);
+.focus-dock-btn:hover {
+  background: var(--sunken);
+  color: var(--text);
 }
 
-.focus-dock-chip--tasks.has-pending {
-  color: var(--opri-hover);
+/* Paused: the transport becomes the call to action, so the state is obvious. */
+.focus-dock-btn--transport {
   border-color: var(--opri-border);
   background: var(--opri-soft);
+  color: var(--opri-hover);
+}
+
+.focus-dock-btn--transport:hover {
+  background: var(--opri);
+  border-color: var(--opri);
+  color: var(--on-accent);
+}
+
+.focus-dock-bar.is-running .focus-dock-btn--transport {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.focus-dock-bar.is-running .focus-dock-btn--transport:hover {
+  background: var(--sunken);
+  border-color: transparent;
+  color: var(--text);
+}
+
+.focus-dock-btn--tasks.has-pending {
+  color: var(--opri-hover);
 }
 
 .focus-dock-count {
-  font-size: 11.5px;
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--opri);
+  color: var(--on-accent);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1;
 }
 
 /* ------------------------------------------------------------
@@ -125,21 +183,17 @@
 .focus-pop {
   width: 244px;
   padding: 14px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(20, 20, 25, 0.82);
-  backdrop-filter: blur(28px) saturate(1.6);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  box-shadow:
-    0 22px 60px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--panel-border);
+  background: var(--bg-elevated);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
   animation: focusPopIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes focusPopIn {
   from {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -160,11 +214,9 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-display);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.44);
+  color: var(--text-secondary);
 }
 
 .focus-pop-count {
@@ -175,10 +227,10 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--opri-soft);
   border: 1px solid var(--opri-border);
+  background: var(--opri-soft);
+  font-family: var(--font-mono);
   font-size: 9.5px;
-  letter-spacing: 0;
   color: var(--opri-hover);
 }
 
@@ -191,14 +243,14 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: rgba(255, 255, 255, 0.35);
+  color: var(--text-muted);
   cursor: pointer;
-  transition: 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .focus-pop-close:hover {
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  background: var(--sunken);
+  color: var(--text);
 }
 
 .focus-pop-clock {
@@ -206,12 +258,12 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 6px 0 12px;
+  padding: 4px 0 12px;
 }
 
 .focus-pop-time {
   font-family: var(--font-mono);
-  font-size: 33px;
+  font-size: 32px;
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.01em;
@@ -220,54 +272,38 @@
 
 .focus-pop-meta {
   font-family: var(--font-display);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.32);
-}
-
-.focus-pop-actions {
-  display: flex;
-  gap: 7px;
-  margin-top: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 .focus-pop-btn {
-  flex: 1;
   display: inline-flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  margin-top: 12px;
   padding: 8px 10px;
-  border-radius: 9px;
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.82);
+  border-radius: var(--radius-s);
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
-.focus-pop-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.09);
+.focus-pop-btn:hover {
+  background: var(--sunken);
+  color: var(--text);
 }
 
 .focus-pop-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.focus-pop-btn--primary {
-  background: var(--accent);
-  border-color: var(--accent-hover);
-  color: #fff;
-}
-
-.focus-pop-btn--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
 }
 
 /* ---------- checklist variant ---------- */
@@ -276,7 +312,7 @@
   margin: 0;
   font-size: 12px;
   line-height: 1.5;
-  color: rgba(255, 255, 255, 0.34);
+  color: var(--text-muted);
 }
 
 .focus-pop-tasks {
@@ -297,12 +333,12 @@
   padding: 7px 4px;
   font-size: 12px;
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--text-secondary);
   overflow-wrap: break-word;
 }
 
 .focus-pop-task.is-done span:last-child {
-  color: rgba(255, 255, 255, 0.3);
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 
@@ -315,11 +351,11 @@
   height: 16px;
   margin-top: 1px;
   border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(255, 255, 255, 0.03);
-  color: #14100a;
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--on-accent);
   cursor: pointer;
-  transition: 0.16s ease;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .focus-pop-check:hover {
@@ -328,14 +364,14 @@
 
 .focus-pop-task.is-done .focus-pop-check {
   background: var(--opri);
-  border-color: var(--opri-hover);
+  border-color: var(--opri);
 }
 
 .focus-pop-add {
   display: flex;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--panel-border);
 }
 
 .focus-pop-add input {
@@ -343,20 +379,19 @@
   min-width: 0;
   padding: 7px 9px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(255, 255, 255, 0.03);
-  color: #fff;
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text);
   font-size: 12px;
   outline: none;
 }
 
 .focus-pop-add input::placeholder {
-  color: rgba(255, 255, 255, 0.28);
+  color: var(--text-muted);
 }
 
 .focus-pop-add input:focus {
-  border-color: var(--opri);
-  box-shadow: 0 0 0 3px var(--opri-soft);
+  border-color: var(--opri-border);
 }
 
 .focus-pop-add button {
@@ -370,11 +405,12 @@
   background: var(--opri-soft);
   color: var(--opri-hover);
   cursor: pointer;
-  transition: 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .focus-pop-add button:hover:not(:disabled) {
-  background: rgba(196, 154, 43, 0.22);
+  background: var(--opri);
+  color: var(--on-accent);
 }
 
 .focus-pop-add button:disabled {

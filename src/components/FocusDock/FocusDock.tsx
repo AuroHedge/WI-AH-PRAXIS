@@ -1,22 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import {
-  Check,
-  ChevronDown,
-  ListChecks,
-  Pause,
-  Play,
-  Plus,
-  X,
-} from "lucide-react";
+import { Check, ListChecks, Pause, Play, Plus, X } from "lucide-react";
 
 import { useFocus, formatClock, clockFraction } from "../../lib/focusStore";
 
 import "./FocusDock.css";
 
+/** Circumference of the timer ring: r = 28 in a 64 × 64 view box. */
+const RING = 2 * Math.PI * 28;
+
 /**
  * Floating dock that keeps the focus timer and checklist one click away on
  * every page except /focus itself (where the full panel is already on screen).
+ *
+ * The dock is a single pill: the ring holds the countdown, and the transport
+ * and checklist controls sit inside the same container so the running state is
+ * readable at a glance.
  */
 export default function FocusDock() {
   const focus = useFocus();
@@ -78,7 +77,7 @@ export default function FocusDock() {
       {open === "timer" ? (
         <div className="focus-pop" role="dialog" aria-label="Таймер фокусировки">
           <div className="focus-pop-head">
-            <span className="focus-pop-title">Фокус-сессия</span>
+            <span className="focus-pop-title">Фокус</span>
             <button
               type="button"
               className="focus-pop-close"
@@ -91,27 +90,18 @@ export default function FocusDock() {
 
           <div className="focus-pop-clock">
             <span className="focus-pop-time">{formatClock(remaining)}</span>
-            <span className="focus-pop-meta">{minutes} мин · сессия</span>
+            <span className="focus-pop-meta">
+              {minutes} мин · {running ? "идёт" : remaining === 0 ? "завершён" : "пауза"}
+            </span>
           </div>
 
           <div className="bar bar--amber">
             <span style={{ width: `${fraction * 100}%` }} />
           </div>
 
-          <div className="focus-pop-actions">
-            <button
-              type="button"
-              className="focus-pop-btn focus-pop-btn--primary"
-              onClick={running ? pause : start}
-            >
-              {running ? <Pause size={14} /> : <Play size={14} />}
-              {running ? "Пауза" : remaining === 0 ? "Заново" : "Продолжить"}
-            </button>
-
-            <Link className="focus-pop-btn" to="/focus" onClick={() => setOpen(null)}>
-              Настроить
-            </Link>
-          </div>
+          <Link className="focus-pop-btn" to="/focus" onClick={() => setOpen(null)}>
+            Настроить
+          </Link>
         </div>
       ) : null}
 
@@ -136,7 +126,7 @@ export default function FocusDock() {
           </div>
 
           {tasks.length === 0 ? (
-            <p className="focus-pop-empty">Пока пусто — добавьте первый пункт.</p>
+            <p className="focus-pop-empty">Пока пусто.</p>
           ) : (
             <ul className="focus-pop-tasks">
               {tasks.map((task) => (
@@ -185,49 +175,60 @@ export default function FocusDock() {
         </div>
       ) : null}
 
-      <div className="focus-dock-bar">
+      <div
+        className={`focus-dock-bar${running ? " is-running" : ""}${
+          remaining === 0 ? " is-done" : ""
+        }`}
+      >
         <button
           type="button"
-          className={`focus-dock-chip${running ? " is-running" : ""}`}
+          className="focus-dock-clock"
           onClick={() => setOpen(open === "timer" ? null : "timer")}
           aria-expanded={open === "timer"}
-          aria-label="Таймер фокусировки"
+          aria-label={`Фокус-таймер, ${formatClock(remaining)}`}
         >
-          <span className="focus-dock-ring" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="9" className="focus-dock-ring-track" />
-              <circle
-                cx="12"
-                cy="12"
-                r="9"
-                className="focus-dock-ring-fill"
-                style={{
-                  strokeDasharray: `${fraction * 56.5} 56.5`,
-                }}
-              />
-            </svg>
-          </span>
+          <svg className="focus-dock-ring" viewBox="0 0 64 64" aria-hidden="true">
+            <circle className="focus-dock-ring-track" cx="32" cy="32" r="28" />
+            <circle
+              className="focus-dock-ring-fill"
+              cx="32"
+              cy="32"
+              r="28"
+              style={{ strokeDasharray: `${fraction * RING} ${RING}` }}
+            />
+          </svg>
 
           <span className="focus-dock-time">{formatClock(remaining)}</span>
+        </button>
 
-          <ChevronDown
-            size={13}
-            className={`focus-dock-chevron${open === "timer" ? " is-open" : ""}`}
-            aria-hidden="true"
-          />
+        <span className="focus-dock-divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="focus-dock-btn focus-dock-btn--transport"
+          onClick={running ? pause : start}
+          aria-label={
+            running ? "Пауза" : remaining === 0 ? "Начать заново" : "Продолжить"
+          }
+          title={
+            running ? "Пауза" : remaining === 0 ? "Начать заново" : "Продолжить"
+          }
+        >
+          {running ? <Pause size={14} /> : <Play size={14} />}
         </button>
 
         <button
           type="button"
-          className={`focus-dock-chip focus-dock-chip--tasks${
+          className={`focus-dock-btn focus-dock-btn--tasks${
             pending > 0 ? " has-pending" : ""
           }`}
           onClick={() => setOpen(open === "tasks" ? null : "tasks")}
           aria-expanded={open === "tasks"}
           aria-label={`Чек-лист, ${pending} не закрыто`}
+          title="Чек-лист"
         >
           <ListChecks size={15} aria-hidden="true" />
-          <span className="focus-dock-count">{pending}</span>
+          {pending > 0 ? <span className="focus-dock-count">{pending}</span> : null}
         </button>
       </div>
     </div>

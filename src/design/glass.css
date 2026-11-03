@@ -1,19 +1,8 @@
-.glass{
-
-background:var(--glass);
-
-border:1px solid var(--glass-border);
-
-backdrop-filter:blur(22px);
-
--webkit-backdrop-filter:blur(22px);
-
-box-shadow:var(--shadow-soft);
-
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
 }
 
-.glass:hover{
-
-background:var(--glass-hover);
-
+.glass:hover {
+  background: var(--glass-hover);
 }

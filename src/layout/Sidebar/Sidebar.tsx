@@ -1,89 +1,41 @@
-import { useRef } from "react";
-
-import collapseSound from "../../assets/sfx/collapse.ogg";
-import select2Sound from "../../assets/sfx/sidebar select.ogg";
-
-
-/*
-export default function PaperView() {
-  const clickRef = useRef<HTMLAudioElement | null>(null);
-  const nextRef = useRef<HTMLAudioElement | null>(null);
-  const bookmarkRef = useRef<HTMLAudioElement | null>(null);
-
-  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-    const audio = ref.current;
-    if (!audio) return;
-    audio.currentTime = 0;
-    audio.play();
-  };
-
-  const setAnswer = (value: any) => {
-    playSound(clickRef);
-    setPaperState((prev) => {
-      const updated = structuredClone(prev);
-      updated.sections[sectionIndex].questions[questionIndex].userAnswer = value;
-      return updated;
-    });
-  };
-
-  function goNext() {
-    playSound(nextRef);
-    // your existing goNext logic...
-  }
-
-  const toggleBookmark = () => {
-    playSound(bookmarkRef);
-    setBookmarks((prev) => {
-      if (prev.includes(questionKey)) {
-        return prev.filter((k) => k !== questionKey);
-      }
-      return [...prev, questionKey];
-    });
-  };
-
-  return (
-    <>
-      <audio ref={clickRef} src={clickSound} preload="auto" />
-      <audio ref={nextRef} src={nextSound} preload="auto" />
-      <audio ref={bookmarkRef} src={bookmarkSound} preload="auto" />
-    </>
-  );
-}
-*/
-
-
-import { useState } from "react"; 
-import { useLocation, NavLink, useNavigate } from "react-router-dom"; 
-import "./Sidebar.css";
-
-import { useAuth } from "../../auth/context";
-
+import { useRef, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard,
   BookOpen,
   FileText,
   Folder,
+  LayoutDashboard,
+  LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Timer,
-  LogOut,
 } from "lucide-react";
 
-import logofull from "../../assets/praxis light site.svg";
-import logocompact from "../../assets/praxis light small site.svg"
+import collapseSound from "../../assets/sfx/collapse.ogg";
+import selectSound from "../../assets/sfx/sidebar select.ogg";
+
+import logoDark from "../../assets/praxis-logo-dark-theme.svg";
+import logoDarkCompact from "../../assets/praxis-logo-dark-theme-compact.svg";
+import logoLight from "../../assets/praxis-logo-light-theme.svg";
+import logoLightCompact from "../../assets/praxis-logo-light-theme-compact.svg";
+
+import { useAuth } from "../../auth/context";
+import { useTheme } from "../../lib/theme";
+
+import "./Sidebar.css";
 
 const items = [
   {
     title: "Учебное",
     links: [
-      { to: "/dashboard", label: "Дэшборд", icon: LayoutDashboard },
+      { to: "/dashboard", label: "Главная", icon: LayoutDashboard },
       { to: "/modules", label: "Модули", icon: Folder },
     ],
   },
   {
     title: "Практика",
-    links: [
-      { to: "/papers", label: "Задания", icon: FileText },
-    ],
+    links: [{ to: "/papers", label: "Задания", icon: FileText }],
   },
   {
     title: "Инструменты",
@@ -93,46 +45,41 @@ const items = [
     ],
   },
   {
-    title: "Параметра",
-    links: [
-      { to: "/settings", label: "Настройки", icon: Settings },
-    ],
+    title: "Параметры",
+    links: [{ to: "/settings", label: "Настройки", icon: Settings }],
   },
 ];
 
 export default function Sidebar() {
-
   const clickRef = useRef<HTMLAudioElement | null>(null);
-
   const collapseRef = useRef<HTMLAudioElement | null>(null);
 
   const { user, logout } = useAuth();
+  const { theme } = useTheme();
 
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [collapsed, setCollapsed] = useState(false);
+
+  const dark = theme === "dark";
+
+  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
+    const audio = ref.current;
+    if (!audio) return;
+
+    audio.currentTime = 0;
+    audio.play();
+  };
 
   async function signOut() {
     await logout();
     navigate("/login", { replace: true });
   }
 
-  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-    const audio = ref.current;
-    if (!audio) return;
-    audio.currentTime = 0;
-    audio.play();
-  };
-
-  const [collapsed, setCollapsed] = useState(false);
-
-  const location = useLocation();
-
-  // Clean, unified active check blending NavLink with deep sub-route support
   const checkActiveState = (path: string, navLinkActive: boolean) => {
-
     if (path === "/dashboard") {
-
       return location.pathname === "/" || location.pathname === "/dashboard";
-
     }
 
     if (
@@ -140,55 +87,50 @@ export default function Sidebar() {
       (location.pathname.startsWith("/paper") ||
         location.pathname.startsWith("/practice"))
     ) {
-
       return true;
-
     }
 
     return navLinkActive || location.pathname.startsWith(path);
-
   };
 
   return (
-
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-      
-      {/* Refined logo wrapper layout block */}
-      <div className="sidebar-logo logo-wrap">
-
-        <img 
-          src={logofull}
-          className="logo-img logo-img--full" 
-          alt="Praxis" 
+    <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
+      <div className="sidebar-logo">
+        <img
+          src={dark ? logoDark : logoLight}
+          className="logo-img logo-img--full"
+          alt="Praxis"
         />
 
-        <img 
-          src={logocompact}
-          className="logo-img logo-img--compact" 
-          alt="Praxis" 
+        <img
+          src={dark ? logoDarkCompact : logoLightCompact}
+          className="logo-img logo-img--compact"
+          alt="Praxis"
         />
-
       </div>
 
-      {/* Styled collapse button block */}
       <button
+        type="button"
         className="sidebar-collapse"
-
+        aria-label={collapsed ? "Развернуть меню" : "Свернуть меню"}
+        aria-expanded={!collapsed}
+        title={collapsed ? "Развернуть меню" : "Свернуть меню"}
         onClick={() => {
           playSound(collapseRef);
-          setCollapsed((v) => !v);
+          setCollapsed((value) => !value);
         }}
       >
-        ☰
+        {collapsed ? (
+          <PanelLeftOpen size={16} aria-hidden="true" />
+        ) : (
+          <PanelLeftClose size={16} aria-hidden="true" />
+        )}
       </button>
 
       <nav className="sidebar-nav">
         {items.map((group) => (
-
           <div className="sidebar-group" key={group.title}>
-
             <p className="sidebar-heading">{group.title}</p>
-
 
             {group.links.map((item) => {
               const Icon = item.icon;
@@ -197,12 +139,13 @@ export default function Sidebar() {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  title={item.label}
                   className={({ isActive }) =>
-                    `sidebar-item ${checkActiveState(item.to, isActive) ? "active" : ""}`
-                  }  
-                  
+                    `sidebar-item ${
+                      checkActiveState(item.to, isActive) ? "active" : ""
+                    }`
+                  }
                   onClick={() => playSound(clickRef)}
-                
                 >
                   <Icon size={18} />
                   <span>{item.label}</span>
@@ -223,6 +166,7 @@ export default function Sidebar() {
         </div>
 
         <button
+          type="button"
           className="sidebar-item logout"
           onClick={() => void signOut()}
           aria-label="Выйти из аккаунта"
@@ -231,7 +175,8 @@ export default function Sidebar() {
           <span>Выйти</span>
         </button>
       </div>
-      <audio ref={clickRef} src={select2Sound} preload="auto" />
+
+      <audio ref={clickRef} src={selectSound} preload="auto" />
       <audio ref={collapseRef} src={collapseSound} preload="auto" />
     </aside>
   );

@@ -6,66 +6,43 @@
   max-width: 1180px;
 }
 
-.papers-block {
-  position: relative;
-  z-index: 1;
-}
-
 .papers-block + .papers-block {
-  margin-top: 38px;
+  margin-top: 34px;
 }
 
 .papers-block-head {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
-}
-
-.papers-block-icon {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  margin-top: 2px;
-  border-radius: 9px;
-  border: 1px solid var(--accent-hover);
-  background: var(--accent-soft);
-  color: #cbb6ff;
-}
-
-.papers-block-icon--amber {
-  border-color: var(--opri-border);
-  background: var(--opri-soft);
-  color: var(--opri-hover);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--panel-border);
 }
 
 .papers-block-head h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.3;
 }
 
-.papers-block-head p {
-  margin: 5px 0 0;
-  max-width: 560px;
-  font-size: 12.5px;
-  line-height: 1.55;
-  color: rgba(255, 255, 255, 0.44);
+.papers-block-meta {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .papers-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
-  gap: 20px;
+  gap: 16px;
 }
 
 .practice-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(232px, 100%), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: 12px;
 }
 
 @media (max-width: 760px) {
