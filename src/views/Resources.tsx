@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, ExternalLink, Plus, Trash2, X } from "lucide-react";
 
 import {
+  MAX_RESOURCES,
   RESOURCE_KINDS,
   hostOf,
   isWebUrl,
@@ -93,6 +94,11 @@ export default function Resources() {
 
     if (!isWebUrl(url)) {
       setError("Ссылка должна начинаться с http:// или https://");
+      return;
+    }
+
+    if ((items ?? []).length >= MAX_RESOURCES) {
+      setError(`В списке уже ${MAX_RESOURCES} ссылок — удалите что-нибудь`);
       return;
     }
 

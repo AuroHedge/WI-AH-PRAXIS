@@ -91,19 +91,31 @@ export function readResources(data: unknown): Resource[] {
     out.push({
       id: value.id,
       title: value.title.trim().slice(0, 140),
-      url: value.url,
+      url: value.url.slice(0, 2000),
       kind: RESOURCE_KINDS.some((kind) => kind.value === value.kind)
         ? (value.kind as ResourceKind)
         : "other",
       note: typeof value.note === "string" ? value.note.slice(0, 200) : undefined,
       addedAt: typeof value.addedAt === "number" ? value.addedAt : 0,
     });
+
+    if (out.length >= MAX_RESOURCES) break;
   }
 
   return sort(out);
 }
 
 const SLOT = "resources";
+
+/**
+ * The whole list lives in one note slot, and the server rejects anything over
+ * 32 KiB. Stop short of that with room for JSON overhead rather than letting a
+ * save fail silently at the ceiling.
+ */
+const MAX_RESOURCES = 120;
+const MAX_BYTES = 30 * 1024;
+
+export { MAX_RESOURCES };
 
 let cached: Resource[] | null = null;
 
@@ -118,11 +130,22 @@ export async function loadResources() {
 }
 
 export async function saveResources(resources: Resource[]) {
-  cached = sort(resources);
+  let next = sort(resources).slice(0, MAX_RESOURCES);
 
-  await api.putNote(SLOT, cached);
+  while (next.length && encodedSize(next) > MAX_BYTES) {
+    next = next.slice(0, -1);
+  }
 
-  return cached;
+  cached = next;
+
+  await api.putNote(SLOT, next);
+
+  return next;
+}
+
+/** UTF-8 byte length of the serialised list, as the server will measure it. */
+function encodedSize(resources: Resource[]) {
+  return new TextEncoder().encode(JSON.stringify(resources)).length;
 }
 
 /** The account changed; forget the in-memory copy. */
