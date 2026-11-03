@@ -10,6 +10,7 @@
     "build": "tsc -b && vite build",
     "start": "node --env-file-if-exists=.env server/index.js",
     "lint": "eslint .",
+    "fonts": "node scripts/fetch-fonts.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

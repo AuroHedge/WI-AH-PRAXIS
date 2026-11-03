@@ -85,8 +85,9 @@ a blurred glow on white just smudges.
 
 ## Typography
 
-`src/design/typography.css` loads three families from Google Fonts and maps them
-to tokens:
+`src/design/typography.css` maps three families to tokens; the `@font-face`
+blocks themselves live in `src/design/fonts.css` and the woff2 files in
+`src/assets/fonts/`:
 
 | Token          | Family         | Use                                             |
 | -------------- | -------------- | ----------------------------------------------- |
@@ -97,6 +98,22 @@ to tokens:
 The DM Mono restriction is real: it is the "instrument" face, and using it for
 anything but clocks and counters makes the interface read like a dashboard demo.
 Numeric chrome uses `font-variant-numeric: tabular-nums` so digits do not jitter.
+
+### Self-hosted fonts
+
+The woff2 files are committed under `src/assets/fonts/` and regenerated with
+`node scripts/fetch-fonts.mjs`. Two reasons they are not pulled from the CDN:
+
+- the production CSP is `font-src 'self'`, so a Google Fonts `@import` is
+  **silently blocked** in the built app — the whole type system falls back to
+  system fonts, which is a bug that never appears in dev;
+- the login screen should not call a third party just to render.
+
+Only `latin`, `latin-ext` and `cyrillic` subsets ship (English content, Russian
+UI, accented names in passages). Inter and Space Grotesk are variable fonts, so
+each subset is one file with `font-weight: 400 700` rather than four copies. DM
+Mono is static and keeps 400 and 500. Total ≈ 240 KB, and browsers only fetch
+the subsets a page actually needs.
 
 ## Surfaces
 

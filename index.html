@@ -6,20 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111114" />
     <title>Praxis — тренажёр ВсОШ</title>
-    <script>
-      // Paint the saved theme before the stylesheet loads so there is no bright
-      // flash on a dark-mode reload (and vice versa).
-      (function () {
-        try {
-          var saved = localStorage.getItem("praxis-theme");
-          var theme = saved === "light" ? "light" : "dark";
-          document.documentElement.dataset.theme = theme;
-          document
-            .querySelector('meta[name="theme-color"]')
-            .setAttribute("content", theme === "light" ? "#f5f4f7" : "#111114");
-        } catch (error) {}
-      })();
-    </script>
+    <script src="/theme-boot.js"></script>
   </head>
   <body>
     <div id="root"></div>

@@ -152,3 +152,20 @@ curl -sI http://127.0.0.1:8787/ | head -20
 
 Then load the app, register, start a mock, answer one item, reload and confirm
 the position and clock survived.
+
+### The CSP is strict, and it bites in production only
+
+`script-src 'self'` and `font-src 'self'` mean anything external or inline is
+blocked **without any visible breakage** — the page still renders, just wrong.
+Two bugs already came from this:
+
+- fonts came from a Google Fonts `@import` and were silently dropped, so the
+  whole type system fell back to system fonts. They are self-hosted now; see
+  [design-system.md](design-system.md#self-hosted-fonts).
+- the theme bootstrap was an inline `<script>`, so it never ran and dark-mode
+  reloads flashed light. It lives in `public/theme-boot.js` now.
+
+When adding a script, a font, or a third-party widget, check the browser console
+against a **production build** (`npm run build && NODE_ENV=production npm start`),
+not just the Vite dev server — dev has no CSP at all.
+

@@ -104,6 +104,9 @@ These are real and documented so nobody rediscovers them as bugs:
   backend or design work and immediately exercises the whole rendering pipeline.
 - **Audio:** replace `<audiofile>` with a real block in `questionPrompt.ts` and
   `QuestionPrompt.tsx`, then add the files. Mind the CSP (`media-src 'self'`).
+- **Fonts:** regenerate with `npm run fonts` after changing families or weights.
+  Never reintroduce a Google Fonts `@import` — the production CSP blocks it
+  silently. See [operations.md](operations.md#the-csp-is-strict-and-it-bites-in-production-only).
 - **Cleanup:** delete `src/exam/`, the four superseded stylesheets and the unused
   assets listed above. Verify with `npx tsc -b`, `npm run lint` and
   `npm run build`.

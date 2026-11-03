@@ -1,7 +1,8 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
-
 /* ---------------------------------------------
    FONT TOKENS
+
+   The @font-face blocks live in fonts.css and are self-hosted — the
+   production CSP forbids third-party stylesheets and fonts.
 
    Inter      — body copy, prompts, answer text
    Space Grotesk — headings, navigation, tiles,
