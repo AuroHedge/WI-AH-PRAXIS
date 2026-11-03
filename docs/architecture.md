@@ -1,0 +1,175 @@
+# Architecture
+
+## Shape of the system
+
+Two processes in development, one in production.
+
+```
+dev
+  Vite :5173  ──proxy /api──▶  Node API :8787 ──▶ server/data/praxis.sqlite
+  (React SPA)
+
+prod
+  Node API :8787 ──▶ dist/ (built SPA)
+                 └─▶ server/data/praxis.sqlite
+```
+
+In production the SPA and the API share an origin, so the session cookie needs
+no CORS dance and `SameSite=Strict` works as intended. There is no CDN and no
+cache layer in front of the API — every API response is `Cache-Control:
+no-store`.
+
+## Runtime pieces
+
+| Piece            | Technology                               | Notes                                    |
+| ---------------- | ---------------------------------------- | ---------------------------------------- |
+| SPA              | React 19, TypeScript, Vite 8             | `BrowserRouter`, no SSR                  |
+| Routing          | `react-router-dom` v7                    | `src/app/Router.tsx`                     |
+| API              | `node:http` + a hand-rolled router        | `server/index.js`                        |
+| Database         | `node:sqlite` (`DatabaseSync`), WAL mode  | `server/db.js`                           |
+| Auth             | scrypt + opaque session tokens            | `server/crypto.js`, `server/sessions.js` |
+| Icons            | `lucide-react`                            |                                          |
+| Styling          | Hand-written CSS with custom properties   | `src/design/`, no CSS framework           |
+
+There are no runtime dependencies beyond React, React Router and lucide. The
+backend imports only Node built-ins, which is why it starts instantly and has no
+lockfile of its own.
+
+## Request flow
+
+### Page load
+
+1. `index.html` runs a tiny inline script that reads `praxis-theme` from
+   `localStorage` and sets `<html data-theme>` **before** first paint, so the
+   correct palette is applied without a flash.
+2. `src/main.tsx` imports the design CSS in a fixed order (tokens → typography →
+   glass → stroke → motion → globals → page), then mounts `Router`.
+3. `App.tsx` is a thin wrapper over `Layout`; `Router.tsx` owns the route table.
+4. `AuthProvider` calls `GET /api/auth/me`. While that is in flight the status is
+   `"loading"` and `RequireAuth` holds the screen, because rendering a guarded
+   page early could let a view save its default position over the downloaded one
+   (see `hydrateAccount` in `src/auth/AuthContext.tsx`).
+5. On success, `hydrateProgress()` and `hydrateFocus()` run in parallel, then the
+   route renders.
+
+### API call
+
+All frontend requests funnel through `request()` in `src/lib/api.ts`:
+
+- same-origin, `credentials: "same-origin"`, `cache: "no-store"`;
+- every non-GET request carries `X-Praxis-Request: 1` and
+  `Content-Type: application/json`;
+- a non-2xx response becomes an `ApiError` carrying `status`, a Russian message
+  and an optional machine-readable `code`.
+
+The server side of the same contract is `assertAuthRequest()` in
+`server/index.js` (origin check + CSRF header), and every route handler is
+wrapped so a thrown `HttpError` becomes `{ error, code }` with the right status.
+
+## State ownership
+
+Nothing important lives in a React component's local state alone.
+
+```
+            ┌──────────────────────────────┐
+  server    │ progress table  (per paper)  │◀──┐
+            │ notes table     (per slot)   │◀─┐│
+            └──────────────────────────────┘  ││
+                                              ││
+            ┌──────────────────────────────┐  ││
+  browser   │ src/lib/storage.ts  (cache)  │──┘│  900 ms debounce,
+            │ src/lib/focusStore.ts        │───┘  15 s max wait
+            └──────────────────────────────┘
+```
+
+- **`storage.ts`** — paper position, clock, bookmarks and answered counters.
+  Reads are synchronous from an in-memory `Map` because views call them during
+  render. Writes hit the cache immediately, mirror to `localStorage`, and flush
+  to `PUT /api/progress/:paperId` on a 900 ms debounce with a 15 s ceiling (a
+  plain trailing debounce would never fire during a running mock, because the
+  clock changes every second).
+- **`focusStore.ts`** — the focus timer and checklist, backed by
+  `GET/PUT /api/notes/focus`. It also persists locally and syncs on a 1.2 s
+  debounce. A running session stores a wall-clock `deadline`, so a backgrounded
+  tab, a reload or a second device resume on time instead of drifting.
+- **`theme.ts`** — module-level store read through `useSyncExternalStore`, so
+  any component can read the theme without prop drilling.
+
+Both stores re-hydrate on login and are cleared on logout
+(`resetProgressCache`, `resetFocusCache`), because the local mirror belongs to
+the account that was signed in.
+
+## Answers are not persisted
+
+By design, `userAnswer` exists only in the mounted `PaperView`. Surviving a
+reload is not a goal: the mock is meant to be sat in one sitting. What *is*
+persisted is a snapshot of how many questions were answered per section
+(`sectionAnswered: number[]`), which is enough for dashboard progress without
+storing the answers themselves.
+
+This decision shapes several things:
+
+- there is no end-of-paper review screen (nothing to review from);
+- re-opening a paper starts with blank answers but the same position and clock;
+- `getCombinedStats()` merges the timed mock and every practice slot by taking
+  the larger answered count per section, so practice runs still move the
+  dashboard forward.
+
+## Content is code
+
+Papers live in `src/content/papers/*.ts` as typed objects and are registered in
+`src/content/index.ts`. They are bundled at build time — no CMS, no fetch. The
+trade-off is deliberate: content is versioned with the code, typechecked, and
+cannot drift from the renderer that understands its markup. Adding a paper means
+editing one array and redeploying. See [content.md](content.md).
+
+## Directory map
+
+```
+server/                 API (Node built-ins only)
+  index.js              router, auth, progress/notes, static SPA
+  config.js             env-driven config; no secrets read here
+  db.js                 SQLite handle, schema, WAL pragmas, pruning
+  sessions.js           issue / resolve / revoke sessions, cookie handling
+  crypto.js             scrypt password hashing, token hashing, sha256
+  http.js               HttpError, JSON/cookie helpers, CSRF, security headers
+  throttle.js           SQLite-backed failure throttle
+  validate.js           username/password rules
+scripts/dev.mjs         run Vite + API together
+src/
+  app/                  Router, Layout, layout.css
+  auth/                 AuthProvider, AuthContext, RequireAuth
+  components/           FocusDock, Notifications, QuestionRenderer, cards
+  content/              papers and the registry
+  design/               tokens, typography, glass, stroke, motion
+  exam/                 empty placeholder files (see contributing.md)
+  layout/Sidebar/       navigation rail
+  lib/                  api client, stores, parsing and formatting helpers
+  styles/               globals, page scaffold, utilities, animations
+  types/                Paper, Question, attempt types
+  views/                one file + one stylesheet per page
+docs/                   this documentation
+```
+
+## Design decisions worth knowing
+
+**One process, one file.** A single SQLite file and a single Node process mean a
+deploy is "copy `dist/`, restart, keep the volume". No migrations service, no
+connection pool, no cold starts. The ceiling is a few thousand concurrent users
+on modest hardware; that is far above the realistic audience for an olympiad
+trainer, so the simplicity is a feature rather than a compromise.
+
+**Session tokens, not JWTs.** The session is 32 random bytes in an `HttpOnly`
+cookie; the database stores only its SHA-256. That makes revocation trivial
+(delete the row), keeps the token out of JavaScript, and avoids the JWT
+revocation problem entirely.
+
+**Throttling in SQLite.** Failure counters live in `login_attempts` rather than
+in process memory, so a restart does not reset a lockout and multiple processes
+sharing the file enforce the same limit.
+
+**CSS custom properties over a framework.** The theme is a set of variables on
+`:root` and `[data-theme="light"]`. Everything "white at 8%" is written as
+`rgba(var(--fg-rgb), .08)`, so flipping `--fg-rgb` flips the whole interface.
+A utility framework would have re-implemented the same idea with worse ergonomics
+for this size of project.

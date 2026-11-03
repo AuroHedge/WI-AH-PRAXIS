@@ -74,6 +74,9 @@
   /* On-accent text never flips. */
   --on-accent: #fff;
 
+  /* Solid amber surfaces get dark ink: white on gold fails contrast. */
+  --on-amber: #14111c;
+
   /* Dim scrim behind pause / modal layers. */
   --scrim: rgba(10, 9, 14, 0.72);
 }

@@ -1,0 +1,171 @@
+# Frontend
+
+React 19 + TypeScript, bundled by Vite. No SSR: the app is a single HTML shell
+that mounts a router.
+
+## Routes
+
+All routes except `/login` sit behind `<RequireAuth>`, which renders a holding
+screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
+`state.from`) when anonymous.
+
+| Path                                | View        | Notes                                              |
+| ----------------------------------- | ----------- | -------------------------------------------------- |
+| `/login`                            | `Login`     | credentials + live site counters                   |
+| `/dashboard`                        | `Dashboard` | paper progress, focus widget, per-section progress |
+| `/modules`                          | `Modules`   | stub                                               |
+| `/papers`                           | `Papers`    | full variant + section practice grid               |
+| `/paper/:attemptId`                 | `PaperView` | timed mock for the whole paper                     |
+| `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
+| `/resources`                        | `Resources` | stub                                               |
+| `/focus`                            | `Focus`     | full-page focus timer and checklist                |
+| `/settings`                         | `Settings`  | theme, timer sound, account                        |
+| `*`                                 | `NotFound`  |                                                    |
+
+`/` redirects to `/dashboard`. `PaperRoute` remounts `PaperView` whenever
+`paperId/sectionId` changes, so switching section starts from that section's own
+saved state instead of inheriting the previous one.
+
+Note: the route segment is called `attemptId` for historical reasons; it receives
+the **paper id** (`/paper/municipal-2024`). In `PaperView` the presence of
+`sectionId` is what distinguishes practice from a mock — not the route name.
+
+## Shell
+
+`Layout` composes:
+
+```
+.app-shell
+  <Sidebar />                 fixed navigation rail, collapsible
+  <main class="app-main">     <Outlet />
+  <FocusDock />               floating timer, z-index 300
+  <NotificationCenter />      toasts, z-index 400
+```
+
+`App.tsx` is a one-line wrapper around `Layout` and is kept only so the entry
+point has a conventional name.
+
+## Auth
+
+- `src/auth/AuthContext.tsx` — provider; owns `status`, `user`, `error` and the
+  `login` / `register` / `logout` actions.
+- `src/auth/context.ts` — the context object and types, split out so the
+  provider file only exports a component (keeps React Fast Refresh happy).
+- `src/auth/RequireAuth.tsx` — the route guard.
+
+Both `login` and `register` reset the progress and focus caches *before*
+hydrating the new account, so one user's local mirror never leaks into another's
+session.
+
+## The paper rendering pipeline
+
+This is the most involved part of the app.
+
+```
+Paper (content)
+  └─ sections[]
+       └─ questions[]  ──buildSteps()──▶  steps[]
+                                            ├─ questions[]   (1..n)
+                                            ├─ lead          (title source)
+                                            ├─ rangeLabel    ("1", "2.7")
+                                            └─ startIndex/endIndex
+```
+
+**Steps.** `src/lib/taskSteps.ts`. A "step" is one page. Most questions are their
+own step; consecutive questions sharing a `task` id collapse into one step so a
+numbered exam task with ten TRUE/FALSE rows is answered on one page. Grouped
+steps get `rangeLabel` equal to the task number ("1"), single questions keep
+their own id ("2.7").
+
+**Rendering.** `src/components/QuestionRenderer/QuestionRenderer.tsx` dispatches
+on `question.type`: `mcq`, `short`, `long`, `truefalse`, `error-highlight`,
+`none`. Grouped steps go through `TaskGroup.tsx`, which recognises specific task
+shapes (line correction, sentence transformation, word formation) and renders a
+purpose-built table for each. `QuestionPrompt.tsx` renders the shared prompt
+markup.
+
+**Prompt parsing.** `src/lib/taskParse.ts` turns the prompt convention into
+structured rows. It is intentionally tolerant: it matches numbered lines rather
+than positions, because prompts repeat the passage above each item and the last
+item's prompt contains the whole text. See [content.md](content.md) for the
+markup it expects.
+
+**Answered state.** `src/lib/questionState.ts` defines what counts as an answer
+per type — a `long` answer needs more than five characters, an `error-highlight`
+needs at least one highlight, and so on. Both the dashboard counters and the
+navigator dots use it.
+
+**Bookmarks.** Keys are `` `${sectionIndex}-${step.key}` `` and live in
+`PaperProgress.bookmarks` on the server. In the navigator a bookmark renders as
+an amber corner flag, not a dot, so it cannot be confused with the answered
+state; in the question header it is a labelled chip ("В закладки" / "В
+закладках") that turns solid amber when set.
+
+**Clock.** `PaperView` keeps `timeLeft` in seconds and saves it with the
+progress row. A five-minute warning and a time-up notification fire once each
+(`warningShown`, `timeUpShown` refs). Practice runs have no clock at all
+(`timer--off` chip).
+
+## Stores
+
+There is no Redux/Zustand. Two module-level stores plus context:
+
+| Store               | Mechanism                        | Persistence                             |
+| ------------------- | -------------------------------- | --------------------------------------- |
+| `lib/theme.ts`      | `useSyncExternalStore`           | `localStorage["praxis-theme"]`          |
+| `lib/focusStore.ts` | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
+| `lib/storage.ts`    | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
+| `auth/AuthContext`  | React context                    | server session cookie                   |
+
+The stores live outside React deliberately: the focus timer must keep running
+while the user navigates away from `/focus`, and the dock plus the full page read
+the same snapshot.
+
+## Notifications
+
+`NotificationCenter` listens for a `notify` `CustomEvent` on `window`:
+
+```ts
+window.dispatchEvent(
+  new CustomEvent("notify", {
+    detail: { title, description?, type: "success" | "error" | "info" },
+  })
+);
+```
+
+Toasts stack above the focus dock (400 vs 300) so they never collide.
+
+## Design layer
+
+CSS is imported once in `src/main.tsx` in a fixed order:
+
+1. `design/tokens.css` — palettes, radius, motion, semantic colours
+2. `design/typography.css` — font tokens and role classes
+3. `design/glass.css` — the `.glass` utility
+4. `design/stroke.css` — the `.stroke-count` countdown-outline utility
+5. `design/motion.css` — shared easing/keyframes
+6. `styles/globals.css` — reset and base elements
+7. `styles/page.css` — page scaffold, panel grid, bars, metrics
+
+Component and view stylesheets are imported by their own modules. See
+[design-system.md](design-system.md).
+
+Two legacy stylesheets (`src/styles/tokens.css`, `src/styles/typography.css`,
+`src/styles/utilities.css`, `src/styles/animations.css`) are not imported by
+`main.tsx` and are superseded by `src/design/`. They are safe to delete; see
+[contributing.md](contributing.md#known-gaps).
+
+## Sounds
+
+Two distinct systems:
+
+- **UI feedback** — four `.ogg` files in `src/assets/sfx/` (answer select,
+  question switch, bookmark, review, save) played through `<audio>` refs in
+  `PaperView`.
+- **Timer cues** — synthesised with WebAudio in `src/lib/timerSound.ts` (rising
+  pair on start, falling note on pause, three-note chime on finish). No asset to
+  decode, no extra request, and the preference persists under
+  `localStorage["praxis-timer-sound"]` (`on` / `off`), toggled in Settings.
+
+Autoplay restrictions are swallowed: a blocked `AudioContext.resume()` must
+never break the timer.

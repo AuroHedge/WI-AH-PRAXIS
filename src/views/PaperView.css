@@ -212,18 +212,12 @@
   outline-offset: 2px;
 }
 
+/* Answered. Amber used to mean "whole task done", which was a fourth state
+   nobody could read from a nine-pixel square — one colour per idea is enough. */
 .paper-view .q-dot.is-done {
   color: var(--accent);
   background: rgba(var(--accent-rgb), 0.2);
   border-color: rgba(var(--accent-rgb), 0.45);
-}
-
-/* A fully answered task group reads as OPRI amber — it is a finished unit,
-   not just one more answered dot. */
-.paper-view .q-dot.is-complete {
-  color: var(--opri-hover);
-  background: var(--opri-soft);
-  border-color: var(--opri-border);
 }
 
 .paper-view .q-dot-label {
@@ -240,16 +234,27 @@
   transform: translateY(-1px);
 }
 
+/* Bookmarked: a flag, not a dot. A corner pip was invisible at this size and
+   read as a rendering artefact. */
+.paper-view .q-dot.is-bookmarked {
+  padding-right: 11px;
+  border-color: var(--opri-border);
+}
+
 .paper-view .q-dot.is-bookmarked::after {
   content: "";
   position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
+  top: 0;
+  right: 4px;
+  width: 7px;
+  height: 10px;
   background: var(--opri);
-  box-shadow: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
+  pointer-events: none;
+}
+
+.paper-view .q-dot.is-bookmarked.is-active::after {
+  background: var(--on-accent);
 }
 
 .paper-view .q-nav-legend {
@@ -283,15 +288,11 @@
   background: var(--text);
 }
 
-.paper-view .legend-dot--complete {
+.paper-view .legend-mark {
+  width: 7px;
+  height: 10px;
   background: var(--opri);
-  border: 1px solid var(--opri-border);
-  height: 9px;
-}
-
-.paper-view .legend-dot--bookmark {
-  border-radius: 50%;
-  background: var(--opri);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
 }
 
 /* ------------------------------------------------------------
@@ -493,15 +494,20 @@
 
 .paper-view .bookmark-btn {
   flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 13px;
   border-radius: 11px;
   background: var(--sunken);
   border: 1px solid var(--panel-border);
-  color: var(--text-muted);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: 0.2s ease;
 }
@@ -515,11 +521,17 @@
   border-color: var(--opri-border);
 }
 
+/* Saved state is a filled amber chip, not a slightly different grey: the
+   difference has to survive a glance. */
 .paper-view .bookmark-btn.is-active {
-  color: var(--opri-hover);
-  border-color: var(--opri-border);
-  background: var(--opri-soft);
-  box-shadow: none;
+  color: var(--on-amber);
+  border-color: var(--opri);
+  background: var(--opri);
+  box-shadow: var(--glow-amber);
+}
+
+.paper-view .bookmark-btn.is-active svg {
+  stroke-width: 2.4;
 }
 
 .paper-view .question-body {
@@ -1695,6 +1707,16 @@
 
   .paper-view .question-title {
     font-size: 17px;
+  }
+
+  /* Narrow screens: keep the bookmark chip but drop its label, otherwise it
+     squeezes the question title into three words. */
+  .paper-view .bookmark-btn {
+    padding: 0 10px;
+  }
+
+  .paper-view .bookmark-btn-label {
+    display: none;
   }
 
   .paper-view .tf-block {

@@ -471,12 +471,6 @@ export default function PaperView() {
                     const done =
                       step.lead.type !== "none" && answeredInStep > 0;
 
-                    // Only a whole task page reads as "finished unit" in amber;
-                    // single answered questions keep the purple done state.
-                    const complete =
-                      step.questions.length > 1 &&
-                      answeredInStep === step.questions.length;
-
                     const bookmarked = bookmarks.includes(
                       `${sectionIdx}-${step.key}`
                     );
@@ -493,7 +487,6 @@ export default function PaperView() {
                           step.questions.length > 1 ? "is-group" : "",
                           active ? "is-active" : "",
                           done ? "is-done" : "",
-                          complete ? "is-complete" : "",
                           bookmarked ? "is-bookmarked" : "",
                         ]
                           .filter(Boolean)
@@ -521,10 +514,7 @@ export default function PaperView() {
             <i className="legend-dot legend-dot--active" /> текущий
           </span>
           <span>
-            <i className="legend-dot legend-dot--complete" /> задание
-          </span>
-          <span>
-            <i className="legend-dot legend-dot--bookmark" /> закладка
+            <i className="legend-mark" aria-hidden="true" /> закладка
           </span>
         </div>
       </aside>
@@ -599,14 +589,26 @@ export default function PaperView() {
                   bookmarks.includes(questionKey) ? "is-active" : ""
                 }`}
                 onClick={toggleBookmark}
-                aria-label="Добавить задание в закладки"
+                aria-label={
+                  bookmarks.includes(questionKey)
+                    ? "Убрать из закладок"
+                    : "Добавить задание в закладки"
+                }
                 aria-pressed={bookmarks.includes(questionKey)}
+                title={
+                  bookmarks.includes(questionKey)
+                    ? "В закладках"
+                    : "В закладки"
+                }
                 hidden={currentQuestion.type === "none"}
               >
                 <Bookmark
-                  size={18}
+                  size={15}
                   fill={bookmarks.includes(questionKey) ? "currentColor" : "none"}
                 />
+                <span className="bookmark-btn-label">
+                  {bookmarks.includes(questionKey) ? "В закладках" : "В закладки"}
+                </span>
               </button>
             </div>
 

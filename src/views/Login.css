@@ -281,6 +281,29 @@
   background: var(--opri);
 }
 
+/* Partner mark: the course is run with OPRI, so say so once, quietly. */
+.login-partner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.login-partner-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.login-partner img {
+  height: 19px;
+  width: auto;
+  opacity: 0.9;
+}
+
 @media (max-width: 860px) {
   .login-page {
     grid-template-columns: 1fr;

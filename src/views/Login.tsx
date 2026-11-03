@@ -10,6 +10,7 @@ import { getCombinedStats } from "../lib/paperStats";
 
 import logoDark from "../assets/praxis-logo-dark-theme.svg";
 import logoLight from "../assets/praxis-logo-light-theme.svg";
+import opriLogo from "../assets/opri site.svg";
 
 import "./Login.css";
 
@@ -32,8 +33,17 @@ export default function Login() {
     null
   );
 
-  const paper = papers[0];
-  const stats = getCombinedStats(paper);
+  const platform = papers.reduce(
+    (acc, entry) => {
+      const value = getCombinedStats(entry);
+
+      return {
+        total: acc.total + value.total,
+        sections: acc.sections + value.sections.length,
+      };
+    },
+    { total: 0, sections: 0 }
+  );
 
   // Public counters: nice to know how many people are using the thing. A
   // failure here is cosmetic, so it never blocks the form.
@@ -242,12 +252,12 @@ export default function Login() {
             </div>
 
             <div className="login-stat">
-              <dd>{stats.total}</dd>
-              <dt>заданий в варианте</dt>
+              <dd>{platform.total}</dd>
+              <dt>заданий на платформе</dt>
             </div>
 
             <div className="login-stat">
-              <dd>{stats.sections.length}</dd>
+              <dd>{platform.sections}</dd>
               <dt>разделов формата</dt>
             </div>
           </dl>
@@ -257,6 +267,11 @@ export default function Login() {
             <li>Полный вариант с таймером или отдельные разделы без него.</li>
             <li>Фокус-таймер и чек-лист на каждой странице.</li>
           </ul>
+
+          <div className="login-partner">
+            <span className="login-partner-label">при поддержке</span>
+            <img src={opriLogo} alt="OPRI" />
+          </div>
         </div>
       </aside>
     </div>

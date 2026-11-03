@@ -1,8 +1,26 @@
 # Praxis — тренажёр ВсОШ по английскому
 
-React + TypeScript + Vite frontend with a small bundled Node + SQLite backend.
-The backend serves the built SPA and the JSON API from one process, so a single
-Node runtime and one persistent volume are all you need to host it.
+Тренажёр олимпиадных вариантов по английскому: полный мок с таймером или
+отдельные разделы без него, с прогрессом, закладками и фокус-таймером за
+аккаунтом.
+
+Фронтенд — React 19 + TypeScript + Vite. Бэкенд — один процесс Node 22 на
+`node:sqlite`, который отдаёт и API, и собранное SPA. Отдельной СУБД и внешних
+сервисов нет: всё состояние — один файл SQLite на постоянном томе.
+
+---
+
+**Вся документация — в [`docs/`](docs/README.md).** Коротко по разделам:
+
+| Документ | О чём |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | как устроена система, поток запроса, карта каталогов |
+| [docs/frontend.md](docs/frontend.md) | роутинг, авторизация, сторы, рендер варианта |
+| [docs/backend.md](docs/backend.md) | справочник API, схема БД, безопасность |
+| [docs/content.md](docs/content.md) | формат вариантов и разметка промптов |
+| [docs/design-system.md](docs/design-system.md) | токены, типографика, темы, компоненты |
+| [docs/operations.md](docs/operations.md) | переменные окружения, деплой, бэкапы |
+| [docs/contributing.md](docs/contributing.md) | проверки, конвенции, известные пробелы |
 
 ## Что внутри
 
@@ -33,6 +51,9 @@ npm run dev:all        # Vite на :5173 + API на :8787
 npm run dev            # только фронтенд
 npm run dev:api        # только API
 ```
+
+На Windows `dev:all` падает, если путь к Node содержит пробелы — используйте
+запуск в двух терминалах.
 
 ## Продакшен
 
@@ -97,6 +118,8 @@ sqlite3 server/data/praxis.sqlite ".backup '/backup/praxis-$(date +%F).sqlite'"
 - Заголовки: CSP, `X-Content-Type-Options`, `Referrer-Policy`,
   `X-Frame-Options`, HSTS в проде.
 
+Подробнее — [docs/backend.md](docs/backend.md#security-model).
+
 ## Проверки
 
 ```bash
@@ -109,9 +132,13 @@ npm run build          # прод-сборка
 
 ```
 server/          API: http, sessions, scrypt, throttle, SQLite
+src/app/         роутер и общий layout
 src/auth/        провайдер и guard'ы входа
-src/lib/         api-клиент, синхронизация прогресса и фокуса
+src/content/     варианты (данные + типы)
+src/design/      токены, типографика, glass, stroke, motion
+src/lib/         api-клиент, синхронизация прогресса и фокуса, парсинг
 src/views/       страницы (Dashboard, Papers, PaperView, Focus, Settings, Login)
-src/components/  карточки, навигатор, фокус-док
+src/components/  карточки, навигатор, фокус-док, уведомления
 scripts/dev.mjs  запуск Vite и API одной командой
+docs/            документация системы
 ```

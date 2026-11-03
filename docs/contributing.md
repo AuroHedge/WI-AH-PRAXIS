@@ -1,0 +1,111 @@
+# Contributing
+
+## Checks
+
+Run all three before committing:
+
+```bash
+npx tsc -b        # types (includes content modules)
+npm run lint      # eslint
+npm run build     # tsc -b && vite build
+```
+
+`npm run build` is the real gate — it typechecks and bundles.
+
+Current lint state: **3 errors and 1 warning, all pre-existing.** They are:
+
+- `@typescript-eslint/no-explicit-any` in `src/types/paper.ts`
+  (`userAnswer: any`) and `src/types/attempt.ts`;
+- a `react-hooks/immutability` warning in
+  `src/components/Notifications/NotificationCenter.tsx`.
+
+`userAnswer` is genuinely polymorphic (string, number, boolean, array, object
+depending on `type`), so the `any` is deliberate; narrowing it is a nice cleanup
+but not required. Do not treat lint output as a build failure — `tsc -b` and
+`vite build` do not run eslint.
+
+## Conventions
+
+**TypeScript.** Strict mode. No `any` in new code — express the union instead.
+Prefer `type` over `interface` in `src/types/`, matching the existing files.
+
+**Comments.** The codebase explains *why*, not *what*. Comments that restate the
+code get deleted; comments that record a decision (why the debounce has a
+ceiling, why the login timing is equalised, why answers are not persisted) are
+worth keeping. Match that register.
+
+**Russian in the UI, English in the code.** Every user-facing string is Russian,
+including API error messages. Identifiers, comments and documentation are
+English.
+
+**CSS.** One stylesheet per component/view, imported from the component. Scope
+selectors under a root class. Take colours from tokens or
+`rgba(var(--fg-rgb), α)` — never hard-code a grey, never add a gradient to a
+rectangular module. See [design-system.md](design-system.md).
+
+**Formatting.** No Prettier config is committed; match the surrounding file. The
+existing style is 2 spaces, double quotes in TS, trailing commas where the
+formatter put them.
+
+## Adding a page
+
+1. `src/views/Name.tsx` + `src/views/Name.css`, importing the stylesheet.
+2. Use the shared scaffold: `<div className="app-page">` with
+   `<header className="app-page-head">` and a `.panel-grid` body.
+3. Register the route in `src/app/Router.tsx` inside the `RequireAuth` →
+   `Layout` branch.
+4. Add a sidebar entry in `src/layout/Sidebar/Sidebar.tsx` if it is a top-level
+   destination.
+
+## Adding a component
+
+`src/components/Name/Name.tsx` + `Name.css`. Keep it presentational; state that
+has to outlive the component belongs in `src/lib/`, not in the component.
+
+## State and persistence
+
+- Paper position/clock/bookmarks → `src/lib/storage.ts` only.
+- Focus timer/checklist → `src/lib/focusStore.ts` only.
+- Theme → `src/lib/theme.ts` only.
+
+Do not add a fourth persistence mechanism. Both stores follow the same pattern:
+synchronous in-memory cache for reads, local mirror for reload safety, debounced
+server write, `pagehide` flush, reset on logout. Copy that shape if you need a
+new synced value, and add a `notes` slot rather than a new table.
+
+## Git
+
+The default branch is `main`, and it tracks `origin/main`. Keep commits scoped:
+one change per commit, imperative subject line, body explaining the why when it
+is not obvious. Build and typecheck before committing.
+
+Do not commit `server/data/`, `.env`, or `dist/` — all are gitignored.
+
+## Known gaps
+
+These are real and documented so nobody rediscovers them as bugs:
+
+| Gap | Detail |
+| --- | --- |
+| Listening audio | Content uses `<audiofile>` markers; the renderer shows a placeholder card. No audio files ship. |
+| `/modules`, `/resources` | Stub pages. The routes and sidebar entries exist, the content does not. |
+| No review/results screen | Answers are never persisted, so there is nothing to score after the fact. `PaperResults.tsx` / `PaperReview.tsx` exist but are not routed. |
+| `src/exam/` | Six empty files (`bookmarks.ts`, `ExamContext.tsx`, `marking.ts`, `progress.ts`, `timer.ts`, `useExam.ts`) left over from an abandoned attempt layer. Safe to delete once nothing imports them — currently nothing does. |
+| Duplicate stylesheets | `src/styles/tokens.css`, `typography.css`, `utilities.css`, `animations.css` are superseded by `src/design/` and not imported by `main.tsx`. |
+| Unused assets | `src/assets/hero.png`, `praxis dark site.svg`, `praxis dark small site.svg`, `praxis light site.svg`, `praxis light small site.svg` are not referenced. |
+| Paper id mismatch | `municipal2025.ts` exports `id: "municipal-2024"`, so the route is `/paper/municipal-2024`. Changing it orphans saved progress rows. |
+| `oldmunic.ts` | An older variant, not in the content registry, so never rendered. |
+| Route param name | `/paper/:attemptId` actually receives the paper id. Renaming it is safe but touches the router and `PaperView`. |
+| Answers and switching | Because answers are in-memory, opening a section in practice and returning to the mock loses what you typed there. Position and clock survive. |
+
+## Where to start
+
+- **Content:** add a paper following [content.md](content.md). This needs no
+  backend or design work and immediately exercises the whole rendering pipeline.
+- **Audio:** replace `<audiofile>` with a real block in `questionPrompt.ts` and
+  `QuestionPrompt.tsx`, then add the files. Mind the CSP (`media-src 'self'`).
+- **Cleanup:** delete `src/exam/`, the four superseded stylesheets and the unused
+  assets listed above. Verify with `npx tsc -b`, `npm run lint` and
+  `npm run build`.
+- **Backend:** the API is small and self-contained; `server/index.js` is the whole
+  surface. Read [backend.md](backend.md) first.

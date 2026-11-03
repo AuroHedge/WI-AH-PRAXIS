@@ -1,0 +1,68 @@
+# Praxis — LMS documentation
+
+Praxis is a self-hosted training environment for the ВсОШ English olympiad. It
+serves past papers as exam-accurate mocks and as untimed section practice, and
+keeps a per-account position, clock, bookmarks and a focus timer.
+
+This directory is the reference for the whole system: how it is built, how the
+data model works, how to add a paper, and how to run it.
+
+## Read in this order
+
+| Document                            | What it covers                                                    |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| [architecture.md](architecture.md)  | Runtime shape, request flow, directory map, design decisions      |
+| [frontend.md](frontend.md)          | Routing, auth gate, state stores, the paper rendering pipeline    |
+| [backend.md](backend.md)            | HTTP API reference, SQLite schema, security model, throttling      |
+| [content.md](content.md)            | Paper/question data model and the prompt markup conventions       |
+| [design-system.md](design-system.md)| Colour tokens, typography, surfaces, theme switching               |
+| [operations.md](operations.md)      | Environment variables, deployment, backups, troubleshooting       |
+| [contributing.md](contributing.md)  | Checks, conventions, known gaps and where to start                |
+
+## In one paragraph
+
+The frontend is React 19 + TypeScript + Vite. The backend is a single Node 22
+process with `node:sqlite`, serving both `/api/*` and — in production — the built
+SPA from `dist/`. There is no separate database server and no external service:
+the whole state is one SQLite file on a mounted volume. Papers are typed
+TypeScript modules compiled into the bundle, so content changes ship with a
+deploy, and answers never leave the browser tab.
+
+## Requirements
+
+- Node.js ≥ 22.5 — `node:sqlite` is only available from that version. Node 22
+  prints an `ExperimentalWarning` for SQLite; it is expected.
+- npm.
+
+## Quick start
+
+```bash
+npm install
+npm run dev:all          # Vite on :5173, API on :8787
+```
+
+Open <http://localhost:5173>. Register an account; the app has no seeded users.
+
+```bash
+npm run build            # tsc -b && vite build
+npm start                # single process: API + dist/
+```
+
+On Windows, `dev:all` breaks if the Node path contains spaces. Run the two
+halves in separate terminals instead:
+
+```bash
+npm run dev:api          # API  on 127.0.0.1:8787
+npm run dev              # Vite on localhost:5173
+```
+
+## Status
+
+Working: authentication, timed mocks, untimed section practice, server-side
+progress sync (position, clock, bookmarks, answered counters), focus timer with
+checklist, notifications, themes, timer sound cues.
+
+Not finished: listening audio (placeholder `<audiofile>` markers in content),
+`/modules` and `/resources` are stub pages, and there is no end-of-paper review
+screen — answers are deliberately in-memory only. See
+[contributing.md](contributing.md#known-gaps).
