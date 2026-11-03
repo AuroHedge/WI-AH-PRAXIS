@@ -128,14 +128,43 @@ the same snapshot.
 `NotificationCenter` listens for a `notify` `CustomEvent` on `window`:
 
 ```ts
-window.dispatchEvent(
-  new CustomEvent("notify", {
-    detail: { title, description?, type: "success" | "error" | "info" },
-  })
-);
+notify({ title, description?, type, duration? });
 ```
 
+`notify()` from `src/lib/notify.ts` is the only dispatcher — never build the
+`CustomEvent` inline.
+
+**All copy lives in `src/content/notifications.ts`.** No call site carries a
+string of its own, so editing wording is a one-file job:
+
+| Export                 | Entry                | When |
+| ---------------------- | -------------------- | ---- |
+| `TIMER_NOTIFICATIONS`  | `tenMinutesLeft`     | 10 min left on the mock, if «Напоминание за 10 минут» is on |
+|                        | `timeUp`             | the mock clock reaches zero |
+| `FOCUS_NOTIFICATIONS`  | `sessionFinished(m)` | plain focus session ran out |
+|                        | `workFinished(m, long)` | Pomodoro work round ran out; `long` picks the long-break copy |
+|                        | `breakFinished`      | Pomodoro break ran out |
+| `ACCOUNT_NOTIFICATIONS`| `passwordChanged`    | password changed from Settings |
+
+`type` drives the icon and accent: `success` (green tick), `warning` (amber
+triangle), `danger` (red cross), `info` (neutral). Omit `duration` for the 5 s
+default. Entries that interpolate runtime values are functions; the rest are
+plain objects so the whole catalogue reads at a glance.
+
 Toasts stack above the focus dock (400 vs 300) so they never collide.
+
+## Copy protection
+
+`PaperView` calls `useCopyGuard()` (`src/lib/useCopyGuard.ts`). It cancels
+`copy`, `cut`, `dragstart` and `contextmenu` anywhere inside `.paper-view`, and
+`PaperView.css` sets `user-select: none` on the task card, navigator and header.
+
+Inputs, textareas and contenteditable elements are excluded in both layers — a
+student must be able to select and edit their own answer.
+
+This is a deterrent, not security: prompt text is still in the DOM and in the
+bundle. It stops select-all → paste into a chatbot, which is the realistic
+threat.
 
 ## Design layer
 

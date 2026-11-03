@@ -215,9 +215,22 @@ The exports carry a lot of empty canvas. Full logos are trimmed with
 dot of the "i" in praxis disappears — that exact regression happened once.
 
 The OPRI partner mark (`src/assets/opri site.svg`, amber, works on both themes)
-appears on the login screen only — Praxis is an OPRI project, and the mark is a
-credit, not a watermark on the paper header. Its canvas was trimmed to
-`viewBox="44 238 1196 242"` so it fills its box.
+appears as a credit, not a brand. It has exactly two placements:
+
+| Where                     | Class                 | Treatment |
+| ------------------------- | --------------------- | --------- |
+| Login screen              | `login-partner`       | full opacity, under «проект» |
+| Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
+| Behind the question card  | `question-watermark`  | 5% opacity, greyscaled, `pointer-events: none` |
+
+The card watermark is anchored to the **top** of the question card, not the
+bottom: a long reading passage would push a bottom-anchored mark out of any
+screenshot. It is decorative (`alt=""`, `aria-hidden`) and sits at `z-index: 0`
+under a `.question-card > :not(.question-watermark)` rule that lifts content
+back to `z-index: 1`.
+
+The mark's canvas was trimmed to `viewBox="44 238 1196 242"` so it fills its
+box.
 
 ## Motion
 

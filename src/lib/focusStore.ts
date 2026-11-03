@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 import { api } from "./api";
+import { notify } from "./notify";
+import { FOCUS_NOTIFICATIONS } from "../content/notifications";
 import { playFinish, playPause, playStart } from "./timerSound";
 
 /**
@@ -384,20 +386,13 @@ function finish() {
     emit(true);
     playFinish();
 
-    window.dispatchEvent(
-      new CustomEvent("notify", {
-        detail: {
-          title: wasWork
-            ? `Работа на ${finishedMinutes} минут закрыта`
-            : "Перерыв закончился",
-          description: wasWork
-            ? nextPhase === "break" && round === 0
-              ? "Длинный перерыв. Можно выдохнуть."
-              : "Короткий перерыв. Встаньте и разомнитесь."
-            : "Возвращаемся к работе.",
-          type: "success",
-        },
-      })
+    notify(
+      wasWork
+        ? FOCUS_NOTIFICATIONS.workFinished(
+            finishedMinutes,
+            nextPhase === "break" && round === 0
+          )
+        : FOCUS_NOTIFICATIONS.breakFinished
     );
 
     return;
@@ -419,15 +414,7 @@ function finish() {
 
   playFinish();
 
-  window.dispatchEvent(
-    new CustomEvent("notify", {
-      detail: {
-        title: `Сессия на ${finishedMinutes} минут закрыта`,
-        description: "Можно сделать короткий перерыв.",
-        type: "success",
-      },
-    })
-  );
+  notify(FOCUS_NOTIFICATIONS.sessionFinished(finishedMinutes));
 }
 
 function tick() {

@@ -8,6 +8,7 @@ import questionNavSound from "../assets/sfx/switch questions.ogg";
 import bookmarkSound from "../assets/sfx/bookmark.ogg";
 import reviewSound from "../assets/sfx/review.ogg";
 import exitSound from "../assets/sfx/save.ogg";
+import opriLogo from "../assets/opri site.svg";
 
 import "./PaperView.css";
 
@@ -18,8 +19,11 @@ import GroupedTask from "../components/QuestionRenderer/TaskGroup";
 
 import { isAnswered } from "../lib/questionState";
 import { getPrefs } from "../lib/prefs";
+import { notify } from "../lib/notify";
 import { playCue } from "../lib/uiSound";
+import { TIMER_NOTIFICATIONS } from "../content/notifications";
 import { loadProgress, saveProgress } from "../lib/storage";
+import { useCopyGuard } from "../lib/useCopyGuard";
 import {
   applyStepAnswer,
   buildSteps,
@@ -137,6 +141,8 @@ export default function PaperView() {
     }
   }, [sectionIndex, questionIndex]);
 
+  useCopyGuard();
+
   // ---------------- TIMER ----------------
 
   useEffect(() => {
@@ -156,29 +162,14 @@ export default function PaperView() {
       warningShown.current = true;
 
       if (getPrefs().warnBeforeEnd) {
-        window.dispatchEvent(
-          new CustomEvent("notify", {
-            detail: {
-              title: "Остаётся 10 минут. Тестирование не закроется.",
-              type: "warning",
-            },
-          })
-        );
+        notify(TIMER_NOTIFICATIONS.tenMinutesLeft);
       }
     }
 
     if (timeLeft === 0 && !timeUpShown.current) {
       timeUpShown.current = true;
 
-      window.dispatchEvent(
-        new CustomEvent("notify", {
-          detail: {
-            title: "Время вышло",
-            description: "Вы можете продолжить работу.",
-            type: "danger",
-          },
-        })
-      );
+      notify(TIMER_NOTIFICATIONS.timeUp);
     }
   }, [timeLeft, isPractice]);
 
@@ -574,6 +565,13 @@ export default function PaperView() {
           </div>
 
           <div className="paper-brand">
+            <img
+              className="paper-opri"
+              src={opriLogo}
+              alt="OPRI"
+              aria-hidden="true"
+            />
+
             {isPractice ? (
               <div className="timer timer--off" title="Таймер отключён">
                 <TimerOff size={14} aria-hidden="true" />
@@ -591,6 +589,16 @@ export default function PaperView() {
 
         <div key={stepKey} className="question-fade">
           <div className="glass question-card">
+            {/* Watermark: a very low-contrast OPRI mark behind the task, so a
+                screenshot of the paper still carries the source. Purely
+                decorative — hidden from assistive tech. */}
+            <img
+              className="question-watermark"
+              src={opriLogo}
+              alt=""
+              aria-hidden="true"
+            />
+
             <div className="question-header">
               <div className="question-heading">
                 <h1 className="question-title">

@@ -14,6 +14,31 @@
 }
 
 /* ------------------------------------------------------------
+   COPY PROTECTION
+
+   Task text must not be lifted into a chatbot, so the paper view
+   disables text selection. Answer fields opt back in, because a
+   student has to be able to edit what they typed. The matching
+   event guards live in `lib/useCopyGuard.ts`.
+   ------------------------------------------------------------ */
+
+.paper-view .question-card,
+.paper-view .q-nav-scroll,
+.paper-view .q-nav-head,
+.paper-view .paper-header-bar {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The student's own writing stays fully selectable. */
+.paper-view input,
+.paper-view textarea,
+.paper-view [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ------------------------------------------------------------
    QUESTION NAVIGATOR
    ------------------------------------------------------------ */
 
@@ -453,6 +478,47 @@
   background: var(--bg-elevated);
   border: 1px solid rgba(var(--fg-rgb), 0.075);
   box-shadow: none;
+}
+
+/* OPRI mark behind the question header: present enough to identify the source
+   of a screenshot, faint enough never to compete with the task. Anchored to the
+   top of the card so it is in frame on every task, not at the end of a long
+   passage. */
+.paper-view .question-watermark {
+  position: absolute;
+  top: 14px;
+  right: 84px;
+  width: clamp(140px, 21vw, 210px);
+  height: auto;
+  opacity: 0.05;
+  filter: grayscale(1);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+[data-theme="light"] .paper-view .question-watermark {
+  opacity: 0.075;
+  filter: grayscale(1) brightness(0.35);
+}
+
+.paper-view .question-card > :not(.question-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+/* Header mark: small, neutral, before the clock. */
+.paper-view .paper-opri {
+  height: 17px;
+  width: auto;
+  margin-right: 2px;
+  opacity: 0.55;
+  user-select: none;
+}
+
+[data-theme="light"] .paper-view .paper-opri {
+  opacity: 0.7;
+  filter: brightness(0.35);
 }
 
 .paper-view .question-header {

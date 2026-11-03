@@ -7,6 +7,7 @@ import type { ReadingSize } from "../lib/prefs";
 import { ApiError, api } from "../lib/api";
 import { playFinish } from "../lib/timerSound";
 import { notify } from "../lib/notify";
+import { ACCOUNT_NOTIFICATIONS } from "../content/notifications";
 
 import "./Settings.css";
 
@@ -194,11 +195,7 @@ function PasswordForm() {
       setNext("");
       setOpen(false);
 
-      notify({
-        title: "Пароль изменён",
-        description: "Остальные устройства вышли из аккаунта.",
-        type: "success",
-      });
+      notify(ACCOUNT_NOTIFICATIONS.passwordChanged);
     } catch (cause) {
       setError(
         cause instanceof ApiError ? cause.message : "Не удалось сменить пароль"
