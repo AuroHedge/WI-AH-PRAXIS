@@ -300,8 +300,11 @@ lookup, and expired rows are pruned periodically.
 **CSRF.** Three layers for state-changing requests:
 
 1. `SameSite=Strict` cookie — not sent cross-site.
-2. `Origin` must match `Host` (skipped when absent, which only affects non-browser
-   clients that carry no cookie).
+2. `Origin` must match `Host`, or be listed in `ALLOWED_ORIGINS` (skipped when
+   absent, which only affects non-browser clients that carry no cookie). The
+   allow-list exists for a split deployment — SPA on Vercel, API behind a proxy
+   on another host — where the browser's `Origin` is legitimately not this
+   server's `Host`. It is empty by default, so same-origin behaviour is strict.
 3. `X-Praxis-Request: 1` — a custom header a cross-origin HTML form cannot set,
    plus `Content-Type: application/json`, which forces a preflight.
 

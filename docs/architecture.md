@@ -2,21 +2,28 @@
 
 ## Shape of the system
 
-Two processes in development, one in production.
+Two processes in development; one in production, or a static host plus that one
+process when the frontend is on Vercel.
 
 ```
 dev
   Vite :5173  ──proxy /api──▶  Node API :8787 ──▶ server/data/praxis.sqlite
   (React SPA)
 
-prod
+prod, self-hosted
   Node API :8787 ──▶ dist/ (built SPA)
                  └─▶ server/data/praxis.sqlite
+
+prod, Vercel frontend + separate API host
+  Vercel (dist/ + api/[...path].js) ──/api/*──▶ Node API ──▶ praxis.sqlite
 ```
 
-In production the SPA and the API share an origin, so the session cookie needs
-no CORS dance and `SameSite=Strict` works as intended. There is no CDN and no
-cache layer in front of the API — every API response is `Cache-Control:
+In the self-hosted production shape the SPA and the API share an origin, so the
+session cookie needs no CORS dance and `SameSite=Strict` works as intended. The
+Vercel shape keeps that property by proxying `/api/*` through a Function, so the
+browser still sees one origin; the API itself needs `ALLOWED_ORIGINS` because it
+sees the Vercel host in `Origin` but its own host in `Host`. There is no CDN and
+no cache layer in front of the API — every API response is `Cache-Control:
 no-store`.
 
 ## Runtime pieces
@@ -28,6 +35,7 @@ no-store`.
 | API              | `node:http` + a hand-rolled router        | `server/index.js`                        |
 | Database         | `node:sqlite` (`DatabaseSync`), WAL mode  | `server/db.js`                           |
 | Auth             | scrypt + opaque session tokens            | `server/crypto.js`, `server/sessions.js` |
+| Analytics        | `@vercel/analytics`                       | `src/app/AnalyticsGate.tsx`, Vercel only  |
 | Icons            | `lucide-react`                            |                                          |
 | Styling          | Hand-written CSS with custom properties   | `src/design/`, no CSS framework           |
 
@@ -169,6 +177,7 @@ paper keeps its old ids in `legacyIds` so stored progress still resolves. See
 ## Directory map
 
 ```
+api/                    Vercel Function: /api/* proxy to the real server
 server/                 API (Node built-ins only)
   index.js              router, auth, progress/notes, static SPA
   config.js             env-driven config; no secrets read here
@@ -180,8 +189,9 @@ server/                 API (Node built-ins only)
   throttle.js           SQLite-backed failure throttle
   validate.js           username/password rules
 scripts/dev.mjs         run Vite + API together
+scripts/fix-lockfile-platforms.mjs  restore cross-platform optional bindings
 src/
-  app/                  Router, Layout, layout.css
+  app/                  Router, Layout, AnalyticsGate, layout.css
   auth/                 AuthProvider, AuthContext, RequireAuth
   components/           Notifications, PdfReader, BetaRibbon, LevelUp, cards
   content/              papers, resources, notifications, release metadata
@@ -193,6 +203,7 @@ src/
   types/                Paper, Question, attempt, pdf.js shims
   views/                one file + one stylesheet per page
 docs/                   this documentation
+vercel.json             Vercel build, SPA rewrite, security headers
 ```
 
 ## Design decisions worth knowing
@@ -202,6 +213,13 @@ deploy is "copy `dist/`, restart, keep the volume". No migrations service, no
 connection pool, no cold starts. The ceiling is a few thousand concurrent users
 on modest hardware; that is far above the realistic audience for an olympiad
 trainer, so the simplicity is a feature rather than a compromise.
+
+That is also why the API is not deployable to a serverless host: functions get a
+read-only filesystem plus a per-instance `/tmp`, so a SQLite file there loses
+every account on the next cold start. A Vercel deployment therefore serves the
+static SPA and proxies `/api/*` to a host with a real volume. `api/[...path].js`
+is a transparent forwarder — no business logic lives there, and the self-hosted
+build does not use it at all.
 
 **Session tokens, not JWTs.** The session is 32 random bytes in an `HttpOnly`
 cookie; the database stores only its SHA-256. That makes revocation trivial

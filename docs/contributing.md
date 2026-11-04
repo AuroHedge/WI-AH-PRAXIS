@@ -12,13 +12,23 @@ npm run build     # tsc -b && vite build
 
 `npm run build` is the real gate — it typechecks and bundles.
 
-Current lint state: **2 errors, all pre-existing** — `@typescript-eslint/no-explicit-any`
-in `src/types/paper.ts` (`userAnswer: any`) and `src/types/attempt.ts`.
+Lint is clean: `npm run lint` exits 0. Keep it that way. `userAnswer` in
+`src/types/paper.ts` is genuinely polymorphic (string, number, boolean, array or
+object depending on `type`), so it is typed as `unknown` and each renderer
+narrows it — never widen it to `any`.
 
-`userAnswer` is genuinely polymorphic (string, number, boolean, array, object
-depending on `type`), so the `any` is deliberate; narrowing it is a nice cleanup
-but not required. Do not treat lint output as a build failure — `tsc -b` and
-`vite build` do not run eslint.
+**Windows and the lockfile.** npm records native optional dependencies only for
+the platform it runs on, so a lockfile written on Windows has no Linux binaries
+and a Vercel/CI install breaks. After changing any dependency on Windows, run:
+
+```bash
+node scripts/fix-lockfile-platforms.mjs
+```
+
+and commit the result. The script restores every platform's optional bindings
+(and their dependencies) from the pins already in the lock. Never add a
+`@rolldown/binding-*` or `lightningcss-*` package to `package.json` — the
+packages that need them already declare them as optional dependencies.
 
 ## Conventions
 

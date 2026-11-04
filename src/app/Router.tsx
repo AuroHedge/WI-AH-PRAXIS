@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 
 import Layout from "./Layout";
+import AnalyticsGate from "./AnalyticsGate";
 
 import { AuthProvider } from "../auth/AuthContext";
 import RequireAuth from "../auth/RequireAuth";
@@ -63,6 +64,11 @@ export default function Router() {
             </Route>
           </Route>
         </Routes>
+
+        {/* Mounted at the router root, not inside Layout, so /login is measured
+            too — anonymous visitors land there first. Renders nothing off
+            Vercel. */}
+        <AnalyticsGate />
       </AuthProvider>
     </BrowserRouter>
   );

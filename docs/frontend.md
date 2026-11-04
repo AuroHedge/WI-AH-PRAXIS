@@ -15,7 +15,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/dashboard`                        | `Dashboard` | paper progress, focus widget, per-section progress |
 | `/modules`                          | `Modules`   | PDF library, read-only; files come from the server folder |
 | `/papers`                           | `Papers`    | full variant + section practice grid               |
-| `/paper/:attemptId`                 | `PaperView` | timed mock for the whole paper                     |
+| `/paper/:paperId`                   | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
 | `/review/:attemptId`                | `PaperReview` | re-read a finished run: given vs key, per section |
 | `/resources`                        | `Resources` | curated link library, group + kind filter          |
@@ -73,6 +73,12 @@ the mode word, amber while running, red in the last minute, pulsing in the last
 
 `App.tsx` is a one-line wrapper around `Layout` and is kept only so the entry
 point has a conventional name.
+
+`AnalyticsGate` is mounted in `Router`, not in `Layout`, because `/login` sits
+outside the shell and should still be measured. It renders `<Analytics />` only
+when the build came from Vercel (`__VERCEL__`, injected by `vite.config.ts`);
+self-hosted builds skip it so the app never requests a script that only Vercel's
+edge serves.
 
 ## Auth
 

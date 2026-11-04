@@ -172,7 +172,7 @@ export async function readJson(req) {
 /**
  * CSRF defence for state-changing calls:
  *  - the session cookie is SameSite=Strict, so it is not sent cross-site;
- *  - Origin must match the Host we are serving;
+ *  - Origin must match the Host we are serving, or an explicitly allowed host;
  *  - a custom header that cross-origin HTML forms cannot set;
  *  - JSON content type, which forces a preflight for cross-origin callers.
  * Only the last three are needed for requests that arrive without a cookie.
@@ -186,15 +186,20 @@ export function assertSameOrigin(req) {
     return;
   }
 
-  let host;
+  let parsed;
 
   try {
-    host = new URL(origin).host;
+    parsed = new URL(origin);
   } catch {
     throw new HttpError(403, "Недопустимый Origin");
   }
 
-  if (host !== req.headers.host) {
+  // A split deployment (SPA on Vercel, API behind a proxy elsewhere) sees a
+  // browser `Origin` that legitimately differs from this process's `Host`.
+  // Such hosts must be named in `ALLOWED_ORIGINS`; the default stays strict.
+  if (config.allowedOrigins.has(parsed.host.toLowerCase())) return;
+
+  if (parsed.host !== req.headers.host) {
     throw new HttpError(403, "Недопустимый Origin");
   }
 }

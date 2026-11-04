@@ -36,6 +36,21 @@ export const config = {
   /** Only trust X-Forwarded-For when explicitly behind a proxy. */
   trustProxy: process.env.TRUST_PROXY === "1",
 
+  /**
+   * Extra `Origin` hosts accepted by the CSRF check, comma separated.
+   *
+   * Only needed when the SPA is served from a different origin than this API
+   * and a proxy in front forwards the browser's `Origin` unchanged — for
+   * example Vercel serving `dist/` while `/api/*` is rewritten to another host.
+   * A same-origin deployment needs nothing here.
+   */
+  allowedOrigins: new Set(
+    String(process.env.ALLOWED_ORIGINS ?? "")
+      .split(",")
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean)
+  ),
+
   /** Set to 0 when running behind a proxy that already terminates TLS. */
   secureCookies:
     process.env.SECURE_COOKIES === "1" ||

@@ -81,21 +81,37 @@ npm start              # API + статика из dist/
 | `NODE_ENV`       | —                 | `production` включает раздачу `dist/` и HSTS.                 |
 | `SECURE_COOKIES` | `1` при проде     | Cookie только по HTTPS. Ставьте `0` только для локального HTTP. |
 | `TRUST_PROXY`    | `0`               | `1`, если перед сервером стоит доверенный прокси с `X-Forwarded-For`. |
-| `ADMIN_USERNAMES`| —                 | Список имён через запятую: при старте они получают роль `admin`. |
-| `MAX_PDF_BYTES`  | `41943040`        | Предельный размер PDF в библиотеке модулей (40 МиБ).          |
+| `ALLOWED_ORIGINS`| —                 | Origin-хосты через запятую, которым CSRF-проверка доверяет дополнительно. Нужно только при раздельном хостинге (SPA на Vercel, API отдельно). |
 
-### Роль разработчика
+### Vercel
 
-Библиотека модулей открыта на чтение всем вошедшим, а загружать и удалять PDF
-может только `admin`. Роль хранится в `users.role`; при старте сервер повышает
-до неё всех, кто перечислен в `ADMIN_USERNAMES`:
+`vercel.json` собирает `dist/` и отдаёт статику. **Сервер `server/` на Vercel
+жить не может:** у функций файловая система только для чтения, кроме `/tmp`,
+который свой у каждого инстанса и стирается при холодном старте, — аккаунты на
+SQLite исчезали бы через несколько минут. Поэтому:
 
-```bash
-ADMIN_USERNAMES=alice,bob npm start
-```
+- API держите на машине с постоянным диском (VPS, Fly, Railway, Render);
+- на проекте Vercel задайте `PRAXIS_API_ORIGIN` — публичный адрес этого API;
+- на хосте API задайте `ALLOWED_ORIGINS=<домен Vercel>` (без схемы) и
+  `TRUST_PROXY=1`.
 
-Повышение одностороннее: убрать имя из переменной недостаточно, чтобы снять
-роль, — это делается вручную в базе.
+`api/[...path].js` — прозрачный прокси, своей логики в нём нет. Браузер видит
+один origin, поэтому cookie `HttpOnly; SameSite=Strict` остаётся first-party.
+Без `PRAXIS_API_ORIGIN` функция отвечает `501` с `code: "api-not-configured"`.
+
+Аналитика (`@vercel/analytics`) подключена в `src/app/AnalyticsGate.tsx` и
+монтируется только в сборке с Vercel. Включите Web Analytics в панели проекта.
+
+Если после смены зависимостей на Windows сборка на Vercel падает с
+`EBADPLATFORM` или `Cannot find module '@rolldown/binding-linux-x64-gnu'`,
+запустите `node scripts/fix-lockfile-platforms.mjs` и закоммитьте
+`package-lock.json`: npm пишет в лок только бинарники той платформы, на которой
+запускался.
+
+### Библиотека модулей
+
+Загружать PDF через интерфейс нельзя и ролей нет: библиотека — это каталог
+`DATA_DIR/modules`, имя файла становится названием, подкаталог — тегом.
 
 ### TLS и прокси
 
@@ -150,6 +166,7 @@ npm run build          # прод-сборка
 ## Структура
 
 ```
+api/             Vercel-функция: прокси /api/* на настоящий сервер
 server/          API: http, sessions, scrypt, throttle, SQLite, модули
 src/app/         роутер и общий layout
 src/auth/        провайдер и guard'ы входа
@@ -159,5 +176,6 @@ src/lib/         api-клиент, синхронизация, XP и уровн�
 src/views/       страницы (Dashboard, Papers, PaperView, Focus, Modules, …)
 src/components/  карточки, навигатор, читалка PDF, beta-лента, level-up
 scripts/dev.mjs  запуск Vite и API одной командой
+scripts/fix-lockfile-platforms.mjs  бинарники всех платформ в package-lock
 docs/            документация системы
 ```

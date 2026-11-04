@@ -12,6 +12,7 @@ Copy `.env.example` to `.env`. Never commit `.env` (it is in `.gitignore`).
 | `NODE_ENV`       | —                | `production` enables `dist/` serving, HSTS and the production CSP. |
 | `SECURE_COOKIES` | `1` in production | Adds `Secure` to the session cookie. Set `0` only for local HTTP.  |
 | `TRUST_PROXY`    | `0`              | Trust `X-Forwarded-For`. Enable only behind a proxy you control.    |
+| `ALLOWED_ORIGINS`| —                | Comma-separated extra `Origin` hosts the CSRF check accepts. Only needed for a split deployment (SPA on Vercel, API elsewhere). |
 
 `secureCookies` defaults to on when `NODE_ENV=production`, so a local production
 smoke test over plain HTTP needs `SECURE_COOKIES=0` or the cookie is never stored.
@@ -75,6 +76,75 @@ NODE_ENV=production npm start
 One process serves `dist/` and `/api/*` on `HOST:PORT`. The SPA falls back to
 `index.html` for unknown extension-less paths, so client-side routing works on a
 hard reload.
+
+This is the only shape in which **login works**: the accounts, the sessions and
+the progress rows all live in `DATA_DIR/praxis.sqlite`, so the process needs a
+writable, persistent disk and a single long-lived instance.
+
+### Vercel (frontend only)
+
+`vercel.json` builds `dist/` and rewrites every non-API path to `index.html`.
+Two facts drive the configuration:
+
+1. **Vercel cannot host `server/`.** A Vercel Function has a read-only
+   filesystem apart from `/tmp`, which is per-instance and discarded on every
+   cold start. `node:sqlite` would open a database that disappears minutes
+   later, so registering an account would "work" and then the account would be
+   gone. Functions have no persistent volume on any plan; keep the API on a VPS,
+   Fly, Railway or Render with a real disk.
+2. **The native bindings have to be in the lockfile.** npm writes only the
+   optional binaries for the platform it runs on, so a lockfile generated on
+   Windows carries `@rolldown/binding-win32-x64-msvc` and no Linux counterpart.
+   `npm ci` on Vercel's Linux builder then either fails outright
+   (`EBADPLATFORM`) or installs no binding and breaks `vite build`. After any
+   dependency change on Windows, run:
+
+   ```bash
+   node scripts/fix-lockfile-platforms.mjs
+   ```
+
+   It restores every platform's optional package (and anything those packages
+   depend on) using the pins already in the lockfile. It is idempotent and
+   prints nothing when the lock is already complete. Never add a
+   platform-specific binding to `package.json` — the dependency that needs it
+   already declares it as an optional dependency.
+
+#### Pointing Vercel at a real API
+
+`api/[...path].js` is a thin proxy, not a second backend. Set these in the
+Vercel project:
+
+| Variable            | Value                                                        |
+| ------------------- | ------------------------------------------------------------ |
+| `PRAXIS_API_ORIGIN` | Public origin of the Node server, e.g. `https://api.praxis.example.com` |
+
+and these on the API host:
+
+```bash
+DATA_DIR=/var/lib/praxis          # persistent volume
+NODE_ENV=production
+TRUST_PROXY=1                     # the API sits behind Vercel's proxy
+ALLOWED_ORIGINS=praxis.vercel.app # the Vercel deployment host(s), no scheme
+```
+
+The browser only ever talks to the Vercel origin, so the `HttpOnly;
+SameSite=Strict` cookie stays first-party and no CORS headers are involved.
+`ALLOWED_ORIGINS` exists purely because the API sees the browser's `Origin`
+(`https://praxis.vercel.app`) while its own `Host` is the API host — without it
+every state-changing request fails with 403.
+
+With `PRAXIS_API_ORIGIN` unset the function answers `501` with
+`code: "api-not-configured"`; the app shows its normal "no connection" error
+instead of a blank page.
+
+### Analytics
+
+`@vercel/analytics` is mounted at the router root
+(`src/app/AnalyticsGate.tsx`) so `/login` is measured too. `vite.config.ts`
+bakes `__VERCEL__` in from the `VERCEL` environment variable and the component
+is skipped on self-hosted builds, where `/_vercel/insights/script.js` would only
+404 through the SPA fallback. Nothing to configure: enable Web Analytics for the
+project in the Vercel dashboard.
 
 ### TLS
 
@@ -154,7 +224,20 @@ is on — set `SECURE_COOKIES=0` or serve over HTTPS.
 **Every state-changing request returns 403.**
 Either the `Origin` host does not match `Host` (a proxy rewriting `Host`, or a
 different port), or the `X-Praxis-Request` header is missing. Only the frontend
-client and `curl` with the header set will pass.
+client and `curl` with the header set will pass. On a split deployment the
+browser's `Origin` is the SPA host while `Host` is the API host, so list the SPA
+host in `ALLOWED_ORIGINS`.
+
+**Vercel build: `EBADPLATFORM … @rolldown/binding-win32-x64-msvc`.**
+The lockfile was generated on Windows and pins a Windows-only native binary.
+Run `node scripts/fix-lockfile-platforms.mjs`, commit the updated
+`package-lock.json`, and never list `@rolldown/binding-*` in `package.json`.
+
+**Vercel build: `Cannot find module '@rolldown/binding-linux-x64-gnu'` or the
+same message for `lightningcss`.**
+Same cause, later symptom: the lockfile has the Windows entries but no Linux
+ones, so `npm ci` succeeds while installing no native binding. The fix is the
+same script.
 
 **`/api/stats` shows fewer answers than expected.**
 It sums `sectionAnswered` snapshots across progress rows. Answers themselves are
