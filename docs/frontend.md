@@ -239,6 +239,11 @@ on the dashboard is ambiguous — a Pomodoro work round and a plain 25-minute
 session look identical. See the `mode` / `phase` / `round` fields in
 `lib/focusStore.ts`.
 
+The `/focus` timer panel is amber in every part that belongs to it — the mode
+segmented control, the selected preset, the draining clock outline and the
+`Старт` button. Only the sidebar mirror stays purple-neutral: it is part of the
+rail, not of the timer module.
+
 ## Stores
 
 There is no Redux/Zustand. State is module-level stores plus context:

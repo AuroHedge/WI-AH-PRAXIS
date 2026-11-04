@@ -65,8 +65,13 @@ Two brand colours, and a module picks **one** of them rather than mixing:
 
 A module that mixes them reads as two modules. Concretely, the dashboard's
 `EduXpPanel` is purple in its bar, its rank name and its heading — it does not
-turn amber at high tiers. The paper view's `CheckPanel` is amber throughout,
-including its primary CTA, because it sits inside the amber paper sheet.
+turn amber at high tiers. The focus timer is an amber module end to end,
+including its `Старт` button: a purple CTA inside the amber panel looked like a
+second module stapled to the first. The paper view's `CheckPanel` is amber
+throughout, including its primary CTA, because it sits inside the amber paper
+sheet. The only intentional exception is the paper navigator, where bookmark
+flags stay amber while progress fills are purple — a flag is a marker, not the
+module's accent.
 
 Semantic colours (`--danger` red, `--success` green) are for verdicts and
 nothing else. During a timed paper the navigator deliberately does **not** use

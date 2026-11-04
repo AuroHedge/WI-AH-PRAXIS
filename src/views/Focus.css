@@ -223,16 +223,18 @@
   cursor: not-allowed;
 }
 
+/* The timer panel is an amber module, so its primary control is amber too.
+   A purple CTA inside it read as a second module stapled to the first. */
 .focus-btn--primary {
   flex: 1 1 auto;
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--opri);
+  border-color: var(--opri);
   color: var(--on-accent);
 }
 
 .focus-btn--primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--opri-hover);
+  border-color: var(--opri-hover);
   color: var(--on-accent);
 }
 
