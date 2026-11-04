@@ -1868,15 +1868,27 @@
 
 /* ------------------------------------------------------------
    PAUSE OVERLAY
+
+   Pausing must make the paper unreadable, not merely dim. A scrim alone left
+   the passage legible through 72% ink, so the questions could be read — and
+   answered — while the clock was frozen. The blur is the actual defence; the
+   scrim is only there to keep the pause card's contrast.
    ------------------------------------------------------------ */
 
 .paper-view .pause-overlay {
   position: fixed;
   inset: 0;
-  z-index: 999;
+  /* Below the release ribbon (500) but above the reader, the paper and the
+     notifications, so the label stays readable while everything else is
+     frosted. */
+  z-index: 490;
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Blur everything behind the card, including the paper sheet and the sticky
+     top bar. 18px is past the point where body text resolves into words. */
+  -webkit-backdrop-filter: blur(var(--scrim-blur)) saturate(0.9);
+  backdrop-filter: blur(var(--scrim-blur)) saturate(0.9);
   background: var(--scrim);
   animation: pauseFade 0.2s ease;
 }
@@ -1895,6 +1907,19 @@
   padding: 40px;
   border-radius: 22px;
   text-align: center;
+  /* The card itself must be opaque: it sits inside the blurred overlay, and a
+     translucent card would show the smeared page through its own text. */
+  background: var(--bg-elevated);
+  border: 1px solid var(--opri-border);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+}
+
+/* Reduced motion still gets the legibility guarantee — the blur is not
+   decoration here, so it stays; only the fade is dropped. */
+@media (prefers-reduced-motion: reduce) {
+  .paper-view .pause-overlay {
+    animation: none;
+  }
 }
 
 .paper-view .pause-card h1 {
@@ -1916,12 +1941,12 @@
    translucent fill plus the blur is what keeps the mark reading through a
    control without hard artwork edges running under its letters.
 
-   The fill is light — just under a quarter of the elevated surface — because a
+   The fill is light — about a fifth of the elevated surface — because a
    heavier one made the mark vanish under every control and turned the paper
    back into a grid of opaque boxes. The blur is what keeps the letters legible;
-   the fill only has to stop the artwork from touching them. 0.24 is a step back
-   up from the thinnest value tried (0.2), where the hairline border started
-   reading as a hole in the card rather than an edge.
+   the fill only has to stop the artwork from touching them. Walked 0.55 → 0.34
+   → 0.26 → 0.2 → 0.24 → 0.21: 0.2 made the hairline border read as a hole, and
+   0.24 went a touch too far the other way, so the fill sits between them.
 
    Listed once, late, so it wins over the per-control rules above without them
    having to repeat the same three declarations.
@@ -1939,7 +1964,7 @@
 .paper-view .transformation-row,
 .paper-view .correction-row,
 .paper-view .qp-bank {
-  background: rgba(var(--elevated-rgb), 0.24);
+  background: rgba(var(--elevated-rgb), 0.21);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
   backdrop-filter: blur(10px) saturate(1.15);
 }

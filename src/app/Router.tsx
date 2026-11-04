@@ -19,8 +19,8 @@ import Settings from "../views/Settings.tsx";
 import Focus from "../views/Focus.tsx";
 import Login from "../views/Login.tsx";
 import PaperView from "../views/PaperView";
+import PaperReview from "../views/PaperReview";
 import NotFound from "../views/NotFound";
-// import Review from "../views/Review";
 
 /**
  * Remount the paper whenever the route points somewhere else, so a practice
@@ -55,7 +55,7 @@ export default function Router() {
                 path="/practice/:paperId/:sectionId"
                 element={<PaperRoute />}
               />
-              {/*<Route path="/review/:attemptId" element={<Review />} /> */}
+              <Route path="/review/:attemptId" element={<PaperReview />} />
               <Route path="/resources" element={<Resources />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/focus" element={<Focus />} />

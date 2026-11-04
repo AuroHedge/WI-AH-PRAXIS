@@ -11,7 +11,11 @@ import type { NotifyType } from "../lib/notify";
  *   success — green tick     warning — amber triangle
  *   danger  — red cross      info    — neutral dot
  *
- * `duration` is milliseconds on screen. Omit it to use the 5 s default.
+ * `duration` is milliseconds on screen. Omit it to use the 6.5 s default.
+ *
+ * Per-notification durations override the default when a card genuinely needs
+ * more or less reading time; they were raised with the default so the whole
+ * system got longer, rather than only the cards that never set one.
  */
 
 export type NotificationCopy = {
@@ -28,7 +32,7 @@ export const TIMER_NOTIFICATIONS = {
   tenMinutesLeft: {
     title: "Остаётся 10 минут. Тестирование не закроется.",
     type: "warning",
-    duration: 6000,
+    duration: 7500,
   },
 
   /** Fires once, when the mock's clock reaches zero. The run is checked. */
@@ -36,7 +40,7 @@ export const TIMER_NOTIFICATIONS = {
     title: "Время вышло",
     description: "Вариант проверен, ключи открыты.",
     type: "danger",
-    duration: 7000,
+    duration: 8500,
   },
 } as const satisfies Record<string, NotificationCopy>;
 

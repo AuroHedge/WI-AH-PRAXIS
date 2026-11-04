@@ -78,12 +78,12 @@ export const XP_BASE = 2000;
 /**
  * How much longer each level is than the one before it.
  *
- * 1.3 means every rung costs 30% more than the last: 2 000, then 2 600 more,
- * then 3 380 more, and so on. That is the whole "progressively harder" rule —
+ * 1.2 means every rung costs 20% more than the last: 2 000, then 2 400 more,
+ * then 2 880 more, and so on. That is the whole "progressively harder" rule —
  * a constant gap would make level 1 and level 10 the same effort, which is
  * exactly what a linear formula (`x·1000/5`) would have done.
  */
-const XP_GROWTH = 1.3;
+const XP_GROWTH = 1.2;
 
 /**
  * Cumulative XP needed to *reach* a level.
@@ -93,8 +93,8 @@ const XP_GROWTH = 1.3;
  *
  *   `threshold(n) = XP_BASE · (growth^k − 1) / (growth − 1)` where `k = n − 1`.
  *
- * In practice: level 2 ≈ 2 000 XP, level 3 ≈ 4 600, level 4 ≈ 8 000, level 5
- * ≈ 12 400, level 6 ≈ 18 100, level 7 ≈ 25 500, level 8 ≈ 35 200. The ladder is
+ * In practice: level 2 = 2 000 XP, level 3 = 4 400, level 4 = 7 280, level 5
+ * = 10 736, level 6 = 14 883, level 7 = 19 860, level 8 = 25 832. The ladder is
  * still unbounded — the formula always has a next rung — so there is no "max
  * level" to run out of.
  */
@@ -174,9 +174,9 @@ export function titleFor(level: number): string {
 /**
  * Visual band used by the sidebar. Five bands is enough to make progress
  * visible without inventing a colour per level. The bands sit lower than the
- * old linear ladder allowed: with the geometric curve level 7 costs ≈ 25 500 XP
- * — most of a term of work — so the top band has to start well before the last
- * named title or nobody would ever see it.
+ * original linear ladder allowed: with the geometric curve level 6 costs
+ * ≈ 14 900 XP — most of a term of work — so the top band has to start well
+ * before the last named title or nobody would ever see it.
  */
 export function levelTier(level: number): 1 | 2 | 3 | 4 | 5 {
   if (level >= 6) return 5;

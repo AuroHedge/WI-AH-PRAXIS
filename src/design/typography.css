@@ -9,6 +9,7 @@
                   buttons, numeric chrome (latin only)
    Manrope    — the Cyrillic half of the display stack
    DM Mono    — timer and tabular counters
+   Cormorant Garamond — the rank name on the dashboard, italic 600 only
    --------------------------------------------- */
 
 :root {
@@ -21,6 +22,11 @@
      glyphs, so Manrope's latin file is never even downloaded. */
   --font-display: "Space Grotesk", "Manrope", system-ui, -apple-system, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* One job: the Latin rank name in the EduXP panel. A high-contrast serif read
+     as inscribed rather than built, which is the point of a rank. Italic 600 is
+     the only cut downloaded, so this token implies the style; anything else set
+     in it falls back to a system serif, not to the display face. */
+  --font-rank: "Cormorant Garamond", "Times New Roman", Georgia, serif;
 }
 
 html {

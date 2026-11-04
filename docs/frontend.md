@@ -17,6 +17,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/papers`                           | `Papers`    | full variant + section practice grid               |
 | `/paper/:attemptId`                 | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
+| `/review/:attemptId`                | `PaperReview` | re-read a finished run: given vs key, per section |
 | `/resources`                        | `Resources` | curated link library, group + kind filter          |
 | `/focus`                            | `Focus`     | full-page focus timer and checklist                |
 | `/settings`                         | `Settings`  | appearance, reading size, sounds, password, account |
@@ -299,22 +300,23 @@ The ladder is lifetime and unbounded: `xpForLevel(n)` is a formula, not a table,
 so there is always a next rung. Titles come from `titleFor()` — eight named
 tiers, then the top tier is numbered (`Laureatus II`, `Laureatus III` …).
 
-The **curve is geometric, not linear**: each level costs 30% more than the one
+The **curve is geometric, not linear**: each level costs 20% more than the one
 before, starting at `XP_BASE = 2000` for level 2.
 
 ```
-threshold(n) = 2000 · (1.3^(n−1) − 1) / 0.3
+threshold(n) = 2000 · (1.2^(n−1) − 1) / 0.2
 ```
 
 | Level | Cumulative XP | Gap |
 | ----: | ------------: | --: |
 | 2     | 2 000         | 2 000 |
-| 3     | 4 600         | 2 600 |
-| 4     | 7 980         | 3 380 |
-| 5     | 12 374        | 4 394 |
-| 6     | 18 086        | 5 712 |
-| 7     | 25 512        | 7 426 |
-| 8     | 35 166        | 9 654 |
+| 3     | 4 400         | 2 400 |
+| 4     | 7 280         | 2 880 |
+| 5     | 10 736        | 3 456 |
+| 6     | 14 883        | 4 147 |
+| 7     | 19 860        | 4 977 |
+| 8     | 25 832        | 5 972 |
+| 9     | 32 998        | 7 166 |
 
 A linear rule (`level × 1000 / 5`) would have made every level the same effort,
 so level 10 would cost no more than level 2 — the opposite of "progressively
@@ -450,9 +452,9 @@ string of its own, so editing wording is a one-file job:
 |                         | `unchanged(total, title)`       | a check that paid nothing |
 
 `type` drives the icon and accent: `success` (green tick), `warning` (amber
-triangle), `danger` (red cross), `info` (neutral). Omit `duration` for the 5 s
-default. Entries that interpolate runtime values are functions; the rest are
-plain objects so the whole catalogue reads at a glance.
+triangle), `danger` (red cross), `info` (neutral). Omit `duration` for the
+**6.5 s** default. Entries that interpolate runtime values are functions; the
+rest are plain objects so the whole catalogue reads at a glance.
 
 `notify()` also takes two optional fields:
 
@@ -543,9 +545,28 @@ A row stores the numbers the UI needs plus a clipped per-question outcome
   max to take.
 - **Deleting** a row removes it from both copies and re-syncs.
 
-`lib/reviewStore.ts` holds the *current* review only — the id of the attempt
-being looked at. It is in memory: a reload returns to the paper, not to a stale
-key view.
+### Re-reading a run — `/review/:attemptId`
+
+History rows are links, not static text. Clicking one opens `views/PaperReview`,
+which replays the stored strings: every question in the run, the answer that was
+committed, and the key, grouped by section. It **reads the row, it does not
+re-grade** — re-grading would compare today's answers with today's key, but the
+page exists to show what was actually typed on the day, and the row is the only
+witness to that.
+
+Questions are matched back to content by `id` so the prompt can be re-read. That
+prompt sits behind a `<details>` disclosure: a mock is ~74 tasks and several share
+a long passage, so expanding them all would push the answers — the reason the
+page exists — off the screen. A row whose id no longer exists in the content
+still renders from its stored strings rather than disappearing from the record.
+The page has a **only mistakes** filter, which is the reason most students open
+it. Delete stays outside the link on the history row, so opening a review and
+deleting a run cannot be the same click.
+
+`lib/reviewStore.ts` is a different thing: it holds the *current* review only —
+the id of the attempt a live `PaperView` is showing keys for. It is in memory, so
+a reload returns to the paper rather than to a stale key view. `/review/*` does
+not use it; that page is driven by the URL alone.
 
 ## Copy protection
 

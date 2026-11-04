@@ -22,12 +22,17 @@
  * The name is a separate, human label chosen per release line — one word, read
  * as a codename rather than a feature list. It is not derived from the number,
  * because the two answer different questions: the number says how compatible a
- * release is, the name makes it easy to talk about ("the Aurora beta"). The name
+ * release is, the name makes it easy to talk about ("the Alfa beta"). The name
  * changes when the release's character changes, not on every bump.
  *
  *   0.4  Aurora  — liquid glass on the dashboard, folder-driven module library
- *   0.5  (next)  — the rescaled ladder: geometric thresholds, a clock in the
- *                  PDF reader, «сессия» as the plain timer's name
+ *   0.5  Alfa    — the rescaled ladder, a clock in the PDF reader, and answer
+ *                  review from the attempt history
+ *
+ * The codename is spelled **Alfa**, not "Alpha", and it is deliberate: Alfa is
+ * the ICAO/NATO spelling of the letter, the same register as the Greek `β` in
+ * the ribbon mark. It also keeps the name sorted next to the `α` it stands for
+ * rather than collapsing into the ordinary English word.
  *
  * Deliberately no build number: the commit hash already identifies an exact
  * build, and a fourth number nobody reads is one more thing to bump and forget.
@@ -38,7 +43,7 @@ export const RELEASE = {
   channel: "closed beta test",
 
   /** The release's own name, shown beside the channel. */
-  version: "Aurora 0.5",
+  version: "Alfa 0.5",
 
   /** Greek letter used as the ribbon's mark. */
   greek: "β",

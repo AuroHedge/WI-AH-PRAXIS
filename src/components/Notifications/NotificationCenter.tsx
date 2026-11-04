@@ -62,7 +62,7 @@ export default function NotificationCenter() {
 
                 type: detail.type ?? "info",
 
-                duration: detail.duration ?? 5000,
+                duration: detail.duration ?? 6500,
 
                 confetti: detail.confetti ?? false,
 

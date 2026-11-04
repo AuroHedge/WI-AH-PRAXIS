@@ -106,13 +106,17 @@
   min-width: 0;
 }
 
-/* Latin rank name. Display face, because it is a label rather than a value. */
+/* Latin rank name. A serif here and nowhere else in the product: the rung is
+   the one label that is a rank rather than a reading, so it gets the inscribed
+   voice. Cormorant only ships italic 600, and this is the only place it is
+   asked for — see `--font-rank`. */
 .eduxp-title {
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 500;
+  font-family: var(--font-rank);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 30px;
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.005em;
   color: var(--text);
 }
 
@@ -224,7 +228,7 @@
   }
 
   .eduxp-title {
-    font-size: 23px;
+    font-size: 25px;
   }
 
   .eduxp-stats {
@@ -256,7 +260,7 @@
   }
 
   .eduxp-title {
-    font-size: 19px;
+    font-size: 21px;
   }
 
   .eduxp-stat-value {

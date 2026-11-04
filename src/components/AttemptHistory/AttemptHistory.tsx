@@ -1,4 +1,5 @@
-import { Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronRight, Trash2 } from "lucide-react";
 
 import type { Attempt } from "../../lib/attemptStore";
 import { deleteAttempt } from "../../lib/attemptStore";
@@ -16,6 +17,11 @@ type Props = {
  * The mock and the practice runs are rendered as two separate lists by the
  * caller, because a timed paper and a section drilled without a clock are not
  * comparable and a single merged table invites the wrong reading.
+ *
+ * Each row links to `/review/:attemptId`, where the stored per-question answers
+ * and keys are shown again. The row is a link rather than a button so it can be
+ * opened in a new tab and read alongside notes, and the delete control sits
+ * outside the link so it cannot be triggered by opening the review.
  */
 export default function AttemptHistory({ attempts, empty }: Props) {
   if (attempts.length === 0) {
@@ -51,22 +57,34 @@ export default function AttemptHistory({ attempts, empty }: Props) {
 
         return (
           <li key={attempt.id} className={`attempt-row${isBest ? " is-best" : ""}`}>
-            <span className="attempt-index">
-              {String(attempts.length - index).padStart(2, "0")}
-            </span>
-
-            <span className="attempt-when">{when(attempt.finishedAt)}</span>
-
-            <span className="attempt-score">
-              <span className="attempt-percent">{percent}%</span>
-              <span className="attempt-fraction">
-                {attempt.correct}/{attempt.graded}
+            <Link
+              className="attempt-open"
+              to={`/review/${attempt.id}`}
+              title="Посмотреть разбор"
+            >
+              <span className="attempt-index">
+                {String(attempts.length - index).padStart(2, "0")}
               </span>
-            </span>
 
-            <span className="attempt-spent">{spent(attempt.spentSec)}</span>
+              <span className="attempt-when">{when(attempt.finishedAt)}</span>
 
-            <span className="attempt-xp">+{attempt.xp} XP</span>
+              <span className="attempt-score">
+                <span className="attempt-percent">{percent}%</span>
+                <span className="attempt-fraction">
+                  {attempt.correct}/{attempt.graded}
+                </span>
+              </span>
+
+              <span className="attempt-spent">{spent(attempt.spentSec)}</span>
+
+              <span className="attempt-xp">+{attempt.xp} XP</span>
+
+              <ChevronRight
+                className="attempt-chevron"
+                size={13}
+                aria-hidden="true"
+              />
+            </Link>
 
             <button
               type="button"

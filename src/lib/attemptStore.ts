@@ -37,7 +37,12 @@ const MAX_BYTES = 28 * 1024;
 
 /** A single question's outcome, enough to rebuild the review. */
 export type AttemptResult = {
-  /** Question id, e.g. "2.7". Unique within a paper. */
+  /**
+   * Question id, e.g. "2.7". Unique **within its section**, not within the
+   * paper — every section numbers its own tasks from `1.1`. Anything that maps
+   * a result back to content must therefore walk sections in order rather than
+   * building one id → question map for the whole paper.
+   */
   id: string;
   /** `true`/`false` for a gradeable question, `null` when there is no key. */
   correct: boolean | null;
@@ -70,6 +75,18 @@ export type Attempt = {
   /** XP this run paid. Stored so the history can show its value. */
   xp: number;
   results: AttemptResult[];
+  /**
+   * How the flat `results` list was partitioned when the run was checked, as
+   * `[sectionId, gradeableCount]` pairs in paper order.
+   *
+   * Needed because question ids are only unique within a section, and because a
+   * review must keep working after the content gains or loses tasks: replaying
+   * the list positionally against *today's* paper would drift the moment an
+   * author inserts a question. Four short ids cost almost nothing in the note
+   * slot; older rows simply lack the field and fall back to the positional
+   * replay.
+   */
+  layout?: Array<{ id: string; count: number }>;
 };
 
 type Persisted = { attempts: Attempt[] };
@@ -109,6 +126,21 @@ function sanitize(value: unknown): Attempt[] {
     })
     .map((row) => ({
       ...row,
+      ...(Array.isArray(row.layout)
+        ? {
+            layout: row.layout
+              .filter(
+                (entry) =>
+                  entry &&
+                  typeof entry.id === "string" &&
+                  typeof entry.count === "number"
+              )
+              .map((entry) => ({
+                id: entry.id,
+                count: Math.max(0, Math.trunc(entry.count)),
+              })),
+          }
+        : {}),
       results: row.results
         .filter((result) => result && typeof result.id === "string")
         .map((result) => ({

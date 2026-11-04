@@ -1,0 +1,454 @@
+/* ------------------------------------------------------------
+   ATTEMPT REVIEW
+
+   A read-only re-read of a finished run. Flat like the rest of
+   the interface: the only colour on a row is the verdict, because
+   that is the one thing the eye is here to find.
+
+   Prompt text is behind a disclosure. A mock is ~74 tasks and
+   several share a long passage, so expanding every one up front
+   would push the answers — the actual reason for the page — off
+   the screen.
+   ------------------------------------------------------------ */
+
+.review-page {
+  max-width: 900px;
+}
+
+.review-head {
+  align-items: flex-start;
+}
+
+.review-head-main {
+  min-width: 0;
+}
+
+.review-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--fast) ease;
+}
+
+.review-back:hover {
+  color: var(--accent-hover);
+}
+
+.review-sub {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.review-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.review-percent {
+  font-family: var(--font-mono);
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--opri-hover);
+  font-variant-numeric: tabular-nums;
+}
+
+.review-fraction {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.review-missing {
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---------- toolbar ---------- */
+
+.review-toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.review-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel-bg);
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background var(--fast) ease, border-color var(--fast) ease,
+    color var(--fast) ease;
+}
+
+.review-toggle:hover {
+  border-color: rgba(var(--danger-rgb), 0.45);
+  color: var(--text);
+}
+
+.review-toggle.is-on {
+  border-color: rgba(var(--danger-rgb), 0.5);
+  background: rgba(var(--danger-rgb), 0.12);
+  color: var(--danger);
+}
+
+.review-toggle-count {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+/* ---------- sections ---------- */
+
+.review-section {
+  margin-bottom: 26px;
+}
+
+.review-section-head {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row is a card rather than a table line: each one carries its own prompt,
+   and a passage can be several paragraphs once opened. */
+.review-row {
+  padding: 13px 15px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-m);
+  background: var(--panel-bg);
+}
+
+.review-row.is-wrong {
+  border-color: rgba(var(--danger-rgb), 0.3);
+}
+
+.review-row-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.review-id {
+  min-width: 26px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.review-verdict {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.review-row.is-correct .review-verdict {
+  background: rgba(var(--success-rgb), 0.15);
+  color: var(--success);
+}
+
+.review-row.is-wrong .review-verdict {
+  background: rgba(var(--danger-rgb), 0.15);
+  color: var(--danger);
+}
+
+.review-verdict-none {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.review-title {
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- given vs key ---------- */
+
+.review-answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(var(--fg-rgb), 0.07);
+}
+
+.review-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.review-answer-label {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.review-answer-given,
+.review-answer-key {
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.review-answer-given {
+  color: var(--text-secondary);
+}
+
+.review-row.is-wrong .review-answer-given {
+  color: var(--danger);
+}
+
+.review-answer-key {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.review-row.is-wrong .review-answer-key {
+  color: var(--success);
+}
+
+.review-answer-arrow {
+  margin-top: 14px;
+  color: var(--text-muted);
+  opacity: 0.5;
+}
+
+/* ---------- task text ---------- */
+
+.review-task {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(var(--fg-rgb), 0.07);
+}
+
+.review-task-toggle {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: color var(--fast) ease;
+}
+
+.review-task-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.review-task-toggle::before {
+  content: "+";
+  display: inline-block;
+  width: 14px;
+  font-family: var(--font-mono);
+}
+
+.review-task[open] .review-task-toggle::before {
+  content: "−";
+}
+
+.review-task-toggle:hover {
+  color: var(--accent-hover);
+}
+
+/* The stored prompt is a record, not a task: quieter and a size down from the
+   paper. The block styles in PaperView.css are scoped to `.paper-view`, so the
+   handful of kinds this page can meet are restated here rather than pulling the
+   whole exam stylesheet along — a review must never inherit the paper's opaque
+   surfaces or its print layout. */
+.review-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(var(--fg-rgb), 0.028);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  overflow-wrap: break-word;
+}
+
+.review-prompt .qp-paragraph,
+.review-prompt .qp-item,
+.review-prompt .qp-note {
+  margin: 0;
+}
+
+.review-prompt .qp-instruction {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 2px solid var(--opri);
+  border-radius: 0 8px 8px 0;
+  background: var(--opri-soft);
+  font-size: 12px;
+}
+
+.review-prompt .qp-heading {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.review-prompt .qp-subheading {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.review-prompt .qp-note {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.review-prompt .qp-example-label {
+  margin-right: 2px;
+  font-family: var(--font-display);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--opri-hover);
+}
+
+.review-prompt .qp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.review-prompt .qp-list li::marker {
+  color: var(--opri-hover);
+}
+
+.review-prompt .qp-bank {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--sunken);
+}
+
+.review-prompt .qp-bank-item {
+  display: flex;
+  gap: 9px;
+}
+
+.review-prompt .qp-bank-letter {
+  flex: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--opri-hover);
+}
+
+.review-prompt .qp-rule {
+  height: 0;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.review-prompt em {
+  font-style: italic;
+  color: var(--text);
+}
+
+.review-prompt .qp-audio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px dashed var(--opri-border);
+  border-radius: 10px;
+  background: var(--opri-soft);
+  font-size: 11.5px;
+}
+
+.review-prompt .qp-audio svg {
+  flex: 0 0 auto;
+  color: var(--opri-hover);
+}
+
+.review-prompt .qp-audio div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.review-prompt .qp-audio span {
+  color: var(--text-muted);
+}
+
+@media (max-width: 640px) {
+  .review-answers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .review-answer-arrow {
+    display: none;
+  }
+
+  .review-score {
+    align-items: flex-start;
+  }
+
+  .review-head {
+    flex-direction: column;
+    gap: 12px;
+  }
+}

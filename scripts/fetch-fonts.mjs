@@ -35,6 +35,15 @@ const FAMILIES = [
   // same register, is variable, and covers cyrillic.
   { family: "Manrope", weights: [400, 500, 600, 700], slug: "manrope" },
   { family: "DM Mono", weights: [400, 500], slug: "dm-mono" },
+  // The rank name on the dashboard only. A high-contrast serif is the one
+  // voice in the product that is meant to look inscribed rather than built;
+  // italic 600 is the only cut used, so it is the only one downloaded.
+  {
+    family: "Cormorant Garamond",
+    weights: [600],
+    italics: true,
+    slug: "cormorant-garamond",
+  },
 ];
 
 /** `/* subset *\/ @font-face { … }` blocks, in the order Google emits them. */
@@ -45,11 +54,12 @@ function parse(css) {
   for (const match of css.matchAll(re)) {
     const [, subset, body] = match;
     const weight = Number(/font-weight:\s*(\d+)/.exec(body)?.[1]);
+    const style = /font-style:\s*(italic|normal)/.exec(body)?.[1] ?? "normal";
     const range = /unicode-range:\s*([^;]+);/.exec(body)?.[1]?.trim();
     const src = /url\((https:[^)]+\.woff2)\)/.exec(body)?.[1];
 
     if (weight && range && src && SUBSETS.has(subset)) {
-      out.push({ subset, weight, range, src });
+      out.push({ subset, weight, style, range, src });
     }
   }
 
@@ -62,11 +72,15 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const faces = [];
 
-for (const { family, weights, slug } of FAMILIES) {
+for (const { family, weights, italics = false, slug } of FAMILIES) {
   const query = family.replace(/ /g, "+");
-  const url = `https://fonts.googleapis.com/css2?family=${query}:wght@${weights.join(
-    ";"
-  )}&display=swap`;
+  // `ital,wght@1,600` asks for the italic cut; a normal-only family uses the
+  // shorter `wght@…` form Google prefers.
+  const axes = italics
+    ? `ital,wght@${weights.map((weight) => `1,${weight}`).join(";")}`
+    : `wght@${weights.join(";")}`;
+
+  const url = `https://fonts.googleapis.com/css2?family=${query}:${axes}&display=swap`;
 
   const response = await fetch(url, { headers: { "User-Agent": UA } });
 
@@ -76,11 +90,15 @@ for (const { family, weights, slug } of FAMILIES) {
 
   if (parsed.length === 0) throw new Error(`${family}: no @font-face parsed`);
 
-  /** subset -> weight -> downloaded bytes */
+  /** subset -> style -> weight -> downloaded bytes */
   const bySubset = new Map();
 
   for (const face of parsed) {
     if (!bySubset.has(face.subset)) bySubset.set(face.subset, new Map());
+
+    const byStyle = bySubset.get(face.subset);
+
+    if (!byStyle.has(face.style)) byStyle.set(face.style, new Map());
 
     const font = await fetch(face.src, { headers: { "User-Agent": UA } });
 
@@ -88,34 +106,44 @@ for (const { family, weights, slug } of FAMILIES) {
 
     const bytes = Buffer.from(await font.arrayBuffer());
 
-    bySubset.get(face.subset).set(face.weight, { bytes, range: face.range });
+    byStyle.get(face.style).set(face.weight, { bytes, range: face.range });
   }
 
-  for (const [subset, entries] of bySubset) {
-    const weightsInSubset = [...entries.keys()].sort((a, b) => a - b);
-    const hashes = new Set([...entries.values()].map((entry) => sha(entry.bytes)));
-    const variable = hashes.size === 1;
+  for (const [subset, byStyle] of bySubset) {
+    for (const [style, entries] of byStyle) {
+      const weightsInSubset = [...entries.keys()].sort((a, b) => a - b);
+      const hashes = new Set(
+        [...entries.values()].map((entry) => sha(entry.bytes))
+      );
+      // One identical file per weight means a variable font. A *single* weight
+      // is trivially "identical", so it is not evidence of a variable cut — it
+      // is just one static file, and labelling it `600-600` reads as a range.
+      const variable = weightsInSubset.length > 1 && hashes.size === 1;
 
-    // One file per (subset, weight) when static, one per subset when variable.
-    const groups = variable
-      ? [[weightsInSubset, [...entries.values()][0]]]
-      : weightsInSubset.map((weight) => [[weight], entries.get(weight)]);
+      const styleSuffix = style === "italic" ? "-italic" : "";
 
-    for (const [groupWeights, entry] of groups) {
-      const [min, max] = [groupWeights[0], groupWeights[groupWeights.length - 1]];
-      const suffix = variable ? `${min}-${max}` : `${min}`;
-      const file = `${slug}-${subset}-${suffix}.woff2`;
-      const target = path.join(OUT, file);
+      // One file per (subset, weight) when static, one per subset when variable.
+      const groups = variable
+        ? [[weightsInSubset, [...entries.values()][0]]]
+        : weightsInSubset.map((weight) => [[weight], entries.get(weight)]);
 
-      if (!fs.existsSync(target)) fs.writeFileSync(target, entry.bytes);
+      for (const [groupWeights, entry] of groups) {
+        const [min, max] = [groupWeights[0], groupWeights[groupWeights.length - 1]];
+        const suffix = variable ? `${min}-${max}` : `${min}`;
+        const file = `${slug}-${subset}${styleSuffix}-${suffix}.woff2`;
+        const target = path.join(OUT, file);
 
-      faces.push({
-        family,
-        subset,
-        weight: variable ? `${min} ${max}` : `${min}`,
-        range: entry.range,
-        file,
-      });
+        if (!fs.existsSync(target)) fs.writeFileSync(target, entry.bytes);
+
+        faces.push({
+          family,
+          subset,
+          style,
+          weight: variable ? `${min} ${max}` : `${min}`,
+          range: entry.range,
+          file,
+        });
+      }
     }
   }
 
@@ -136,9 +164,9 @@ const header = `/* ------------------------------------------------------------
 
 const rules = faces
   .map(
-    ({ family, weight, range, file }) => `@font-face {
+    ({ family, style, weight, range, file }) => `@font-face {
   font-family: "${family}";
-  font-style: normal;
+  font-style: ${style};
   font-weight: ${weight};
   font-display: swap;
   src: url("../assets/fonts/${file}") format("woff2");

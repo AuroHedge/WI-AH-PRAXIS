@@ -5,6 +5,13 @@
    page. Fixed rather than in the flow so nothing sticky can cover
    it, and the shell reserves its height with `--ribbon-h` so the
    sidebar and the page start below it.
+
+   Glass: the strip is translucent and blurs whatever scrolls under
+   it. That is deliberate and unusual for a bar — it is the one
+   element that is always over content, so the blur is what keeps
+   the page feeling continuous behind the label instead of being
+   sliced by a solid strip. The alpha lives in tokens.css with the
+   palettes; only the blur and the highlight are here.
    ------------------------------------------------------------ */
 
 /* `--ribbon-h` and the two palettes live in `design/tokens.css` with the other
@@ -23,6 +30,12 @@
   padding: 0 14px;
   border-bottom: 1px solid var(--ribbon-line);
   background: var(--ribbon-bg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  /* A hairline of light along the top edge, the same specular detail the
+     notification cards and the EduXP panel use to read as glass rather than as
+     a tinted rectangle. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   color: var(--ribbon-fg);
   font-family: var(--font-display);
   font-size: 11px;

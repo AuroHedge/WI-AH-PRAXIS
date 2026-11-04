@@ -270,6 +270,16 @@
   overflow-x: auto;
 }
 
+/* Auto margins on the cross axis centre a page that is *narrower* than the
+   column (any zoom below fit-width) while collapsing to zero when it is wider,
+   which is exactly the behaviour needed: zooming out centres, zooming in stays
+   scrollable from its left edge instead of pushing the first page off-screen.
+   `align-items: flex-start` alone pinned every zoom level to the left rail. */
+.pdf-pages:not(.is-fit) .pdf-page {
+  margin-left: auto;
+  margin-right: auto;
+}
+
 /* ---------- one page ---------- */
 
 .pdf-page {

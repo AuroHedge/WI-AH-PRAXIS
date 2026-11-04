@@ -112,26 +112,33 @@ white just smudges.
 --radius-s: 10px; --radius-m: 14px; --radius-l: 18px; --radius-xl: 24px;
 --fast: .18s;     --normal: .28s;    --slow: .45s;
 --shadow-soft: 0 10px 30px rgba(0,0,0,.25);   /* dark */
---scrim: rgba(10, 9, 14, .72);                /* dark; light uses a softer ink */
+--scrim: rgba(10, 9, 14, .55);                /* dark; below any full-page modal */
+--scrim-blur: 18px;                           /* the pause overlay's frost, 20px in light */
 --ribbon-h: 30px;                             /* beta ribbon, see below */
 ```
 
 ### Beta ribbon
 
 A single fixed strip across the top of every page — including `/login` and the
-paper view — reads `β closed beta test | (Aurora 0.5)`. It is a status label, not
+paper view — reads `β closed beta test | (Alfa 0.5)`. It is a status label, not
 brand chrome, so it gets its own green palette rather than a brand token:
 
-| Token              | Dark      | Light     |
-| ------------------ | --------- | --------- |
-| `--ribbon-bg`      | `#163a26` | `#d8f5e2` |
-| `--ribbon-fg`      | `#b8f2cd` | `#0f5132` |
-| `--ribbon-line`    | mint @ 34% | green @ 20% |
-| `--ribbon-mark-bg` | mint @ 14% | green @ 9%  |
+| Token              | Dark                  | Light                    |
+| ------------------ | --------------------- | ------------------------ |
+| `--ribbon-bg`      | `#163a26` @ 68%       | `#d8f5e2` @ 74%          |
+| `--ribbon-fg`      | `#b8f2cd`             | `#0f5132`                |
+| `--ribbon-line`    | mint @ 34%            | green @ 20%              |
+| `--ribbon-mark-bg` | mint @ 14%            | green @ 9%               |
 
 All five live in `tokens.css` alongside `--ribbon-h`, because shell padding and
 every sticky surface read them; keeping them in the component stylesheet would
 make layout depend on which CSS chunk happened to load.
+
+The strip is **glass**: the fill is translucent and the component adds
+`blur(14px) saturate(1.4)` plus a hairline white highlight along the top edge.
+It is the one element that is always over content, so the blur keeps the page
+feeling continuous behind the label instead of being sliced by a solid bar. The
+alpha belongs in `tokens.css` with the two palettes; the blur does not.
 
 The ribbon is `position: fixed; top: 0; z-index: 500` and the shell reserves its
 height (`--ribbon-h`). **Nothing sticky may use `top: 0`** — offset it by
@@ -150,10 +157,20 @@ blocks themselves live in `src/design/fonts.css` and the woff2 files in
 | `--font-ui`    | Inter          | body copy, prompts, answers, form fields        |
 | `--font-display` | Space Grotesk → Manrope | headings, nav, buttons, panel titles, UI chrome |
 | `--font-mono`  | DM Mono        | timers and tabular counters **only**             |
+| `--font-rank`  | Cormorant Garamond (italic 600) | the Latin rank name in the EduXP panel **only** |
 
 The DM Mono restriction is real: it is the "instrument" face, and using it for
 anything but clocks and counters makes the interface read like a dashboard demo.
 Numeric chrome uses `font-variant-numeric: tabular-nums` so digits do not jitter.
+
+`--font-rank` is the one serif in the product and it has exactly one job: the
+rank word (`Tiro`, `Peritus`, …) under the level number on the dashboard. A rank
+is a title rather than a reading, so it gets an inscribed voice; setting anything
+else in Cormorant would dissolve the contrast that makes the rank feel earned.
+Only the italic 600 cut is downloaded (three subsets, ≈57 KB), added to
+`scripts/fetch-fonts.mjs` with `italics: true` so the generator keeps producing
+it. The token's fallback is a **system serif**, not the display face — a missing
+webfont should lose the voice, not silently borrow the wrong one.
 
 ### Self-hosted fonts
 
@@ -209,23 +226,38 @@ Two documented exceptions, where translucency earns its keep:
 A third, narrower case: **answer controls inside a task** (`.mcq-option`,
 `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
 `.transformation-row`, `.correction-row`, `.qp-bank`) are liquid glass —
-`rgba(var(--elevated-rgb), 0.24)` plus `blur(10px) saturate(1.15)`. The reason is
+`rgba(var(--elevated-rgb), 0.21)` plus `blur(10px) saturate(1.15)`. The reason is
 the watermark: a solid control punches an opaque hole through the OPRI mark
-behind it, so the controls let it read through. The fill has been walked down
-three times on purpose — `0.55`, then `0.34`, then `0.26`, then `0.2` — and back
-up one notch to `0.24`, because at `0.2` the hairline border around an otherwise
-transparent row read as a hole in the card instead of a control. Legibility is
-held by the blur, not the fill. This applies only inside `.paper-view`; it is
+behind it, so the controls let it read through. The fill has been walked on
+purpose — `0.55`, `0.34`, `0.26`, `0.2`, back up to `0.24`, and now `0.21`,
+because at `0.2` the hairline border around an otherwise transparent row read as
+a hole in the card, and `0.24` was a touch too opaque over the mark. Legibility
+is held by the blur, not the fill. This applies only inside `.paper-view`; it is
 not a general "make inputs glassy" rule.
 
-A fourth exception, and the only **module** that is glass rather than flat: the
-**EduXP panel on the dashboard** (`.panel.eduxp-panel`). It uses
-`rgba(var(--opri-rgb), 0.11)` plus `blur(22px) saturate(1.35)`, a hairline
-top highlight and one soft amber radial in the corner behind the content. A flat
-amber fill at that size read as a very large label; the glass gives the ladder
-depth without introducing a second colour, since the glow is the same amber at
-low alpha. It is scoped to this panel — every other rectangular module stays
-solid.
+A fourth exception: the **two amber dashboard panels** — the **EduXP panel**
+(`.panel.eduxp-panel`) and the **focus timer** (`.dash-focus.panel`). Both use an
+`rgba(var(--opri-rgb), 0.11)` fill, a hairline top highlight, one soft amber
+radial in a corner behind the content, and `blur()` + `saturate()`. EduXP takes
+`blur(22px) saturate(1.35)`, the smaller focus card `blur(18px) saturate(1.3)`,
+because the two sit in the same column and a translucent block above a flat one
+read as a rendering bug rather than as a choice. A flat amber fill at that size
+read as a very large label; the glass gives both depth without introducing a
+second colour, since the glow is the same amber at low alpha. These two are the
+only glass *modules*; every other rectangular module stays solid, and the paper
+and section cards on the same page stay purple.
+
+### The pause frost
+
+`Pause` on a timed paper freezes the clock, so the page must become unreadable at
+the same moment. The overlay is `backdrop-filter: blur(var(--scrim-blur))
+saturate(0.9)` over `--scrim`; the dim alone left passages legible through the
+ink and the paper could still be read while the clock stood still. The blur is
+the defence, not the dim, so it stays even under `prefers-reduced-motion` — only
+the fade is dropped there. The pause card itself is opaque, or the smeared page
+would show through its own text. The overlay sits at `z-index: 490`: above the
+reader, the paper and the notification stack, but **below the release ribbon**
+(500), which must stay readable everywhere.
 
 ### Glows
 

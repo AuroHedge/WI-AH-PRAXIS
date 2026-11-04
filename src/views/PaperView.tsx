@@ -412,6 +412,12 @@ export default function PaperView() {
       total: results.length,
       xp: award.gained,
       results,
+      layout: sections.map((section) => ({
+        id: section.id,
+        count: section.questions.filter(
+          (question) => question.type !== "none"
+        ).length,
+      })),
     });
 
     setReview({ attemptId });
