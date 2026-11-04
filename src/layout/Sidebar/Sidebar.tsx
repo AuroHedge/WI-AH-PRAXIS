@@ -22,9 +22,8 @@ import logoLight from "../../assets/praxis-logo-light-theme.svg";
 import logoLightCompact from "../../assets/praxis-logo-light-theme-compact.svg";
 
 import { useAuth } from "../../auth/context";
-import { levelTier } from "../../lib/levels";
-import { useLevels } from "../../lib/levelStore";
-import { useTheme } from "../../lib/theme";
+import { levelTier, EDUXP_NAME } from "../../lib/levels";
+import { useLevels } from "../../lib/levelStore";import { useTheme } from "../../lib/theme";
 import { playCue } from "../../lib/uiSound";
 
 import SidebarTimer from "./SidebarTimer";
@@ -162,7 +161,7 @@ export default function Sidebar() {
           className={`sidebar-user tier-${levelTier(progress.level)}`}
           title={
             user
-              ? `${user.username} · ${progress.title} · ${progress.xp} XP`
+              ? `${user.username} · ${EDUXP_NAME} · ${progress.title} · ${progress.xp} XP`
               : undefined
           }
         >

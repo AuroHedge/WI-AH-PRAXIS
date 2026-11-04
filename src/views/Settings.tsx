@@ -5,6 +5,7 @@ import { useTheme } from "../lib/theme";
 import { setPref, usePrefs } from "../lib/prefs";
 import type { ReadingSize } from "../lib/prefs";
 import { ApiError, api } from "../lib/api";
+import { PASSWORD_HINT, checkPassword } from "../lib/password";
 import { playFinish } from "../lib/timerSound";
 import { notify } from "../lib/notify";
 import { ACCOUNT_NOTIFICATIONS } from "../content/notifications";
@@ -186,6 +187,14 @@ function PasswordForm() {
     if (busy) return;
 
     setError(null);
+
+    const problem = checkPassword(next);
+
+    if (problem) {
+      setError(problem);
+      return;
+    }
+
     setBusy(true);
 
     try {
@@ -229,6 +238,7 @@ function PasswordForm() {
           maxLength={200}
           required
         />
+        <span className="settings-hint">{PASSWORD_HINT}</span>
       </label>
 
       {error ? (

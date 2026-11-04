@@ -1,0 +1,129 @@
+/* ------------------------------------------------------------
+   ATTEMPT HISTORY
+   A ruled table, not a set of cards: the point is comparing
+   runs down a column.
+   ------------------------------------------------------------ */
+
+.attempt-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attempt-row {
+  display: grid;
+  grid-template-columns: 34px 92px minmax(0, 1fr) auto auto 26px;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 4px;
+  border-top: 1px solid rgba(var(--fg-rgb), 0.07);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.attempt-row:first-child {
+  border-top: 0;
+}
+
+.attempt-index {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.attempt-when {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.attempt-score {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.attempt-percent {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.attempt-fraction {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* The best run in the list is marked by colour alone — no badge, no ribbon. */
+.attempt-row.is-best .attempt-percent {
+  color: var(--opri-hover);
+}
+
+.attempt-spent {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.attempt-xp {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--opri-hover);
+  white-space: nowrap;
+}
+
+.attempt-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.attempt-row:hover .attempt-remove,
+.attempt-remove:focus-visible {
+  opacity: 1;
+}
+
+.attempt-remove:hover {
+  background: rgba(var(--danger-rgb), 0.12);
+  color: var(--danger);
+}
+
+.attempt-empty {
+  margin: 0;
+  padding: 14px 0 2px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  .attempt-row {
+    grid-template-columns: 30px minmax(0, 1fr) auto 26px;
+    gap: 10px;
+  }
+
+  /* Timestamp and duration fold into the score line on narrow screens. */
+  .attempt-when,
+  .attempt-spent {
+    display: none;
+  }
+
+  .attempt-remove {
+    opacity: 1;
+  }
+}

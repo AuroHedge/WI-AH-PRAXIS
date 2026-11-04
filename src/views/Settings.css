@@ -260,6 +260,15 @@
   transition: border-color 0.16s ease;
 }
 
+/* The rule under the field, not a second label: smaller and quieter than the
+   field name above it. */
+.settings-hint {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .settings-field input:focus {
   border-color: var(--accent-border);
 }

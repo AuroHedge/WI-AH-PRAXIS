@@ -1,18 +1,16 @@
 import type { Question, PaperSection } from "../types/paper";
-import type { QuestionStep } from "./taskSteps";
 
 import { isAnswered } from "./questionState";
-import { isLetterChoice } from "./letterChoice";
 
 /**
- * Answer checking for the level ladder.
+ * Answer checking.
  *
  * Every graded question carries its key in the content (`correctAnswer` /
- * `correctHighlights`), so correctness is knowable the moment an answer is
- * committed — no results screen and no persisted answers are needed.
+ * `correctHighlights`), which is what makes the end-of-run check possible: the
+ * whole paper can be graded at once, honestly, without persisting answers.
  *
- * Nothing here reports back to the student. The paper stays an exam: a level
- * that rose visibly on a correct click would be an answer key.
+ * Nothing here reports back to the student while the paper is open. Keys are
+ * surfaced only by `components/CheckPanel`, after the run is checked.
  */
 
 /** Case, spacing and trailing punctuation are noise, not wrong answers. */
@@ -73,65 +71,13 @@ export function isCorrect(question: Question): boolean | undefined {
   }
 }
 
-/**
- * Does this question commit one character at a time?
- *
- * Letter-choice questions are typed as `short` but answered by clicking a
- * radio, which never blurs — they must be graded on the click, not on blur.
- */
-export function isTextEntry(question: Question) {
-  if (question.type === "long") return true;
-  if (question.type !== "short") return false;
-
-  return !isLetterChoice(question);
-}
-
 export type GradedAnswer = {
   /** `paperId:questionId` — stable across runs, unique within one. */
   key: string;
   correct: boolean;
 };
 
-/**
- * The questions a just-committed answer touched, with their correctness.
- *
- * `applyStepAnswer` writes the value into the cloned section; this reads the
- * same value back out without touching state, so an award never happens inside
- * a state updater (which React may run twice).
- */
-export function gradeStep(
-  paperId: string,
-  step: QuestionStep,
-  value: unknown
-): GradedAnswer[] {
-  const grouped = step.questions.length > 1;
-  const answers =
-    grouped && value && typeof value === "object"
-      ? (value as Record<string, unknown>)
-      : null;
-
-  const graded: GradedAnswer[] = [];
-
-  step.questions.forEach((question) => {
-    if (question.type === "none") return;
-
-    const userAnswer = answers ? answers[question.id] : value;
-    const probe = { ...question, userAnswer } as Question;
-
-    if (!isAnswered(probe)) return;
-
-    const correct = isCorrect(probe);
-
-    graded.push({
-      key: `${paperId}:${question.id}`,
-      correct: correct === true,
-    });
-  });
-
-  return graded;
-}
-
-/** Every answered question in a section, used when a run is left. */
+/** Every answered question in one section, with its verdict. */
 export function gradeSection(
   paperId: string,
   section: PaperSection

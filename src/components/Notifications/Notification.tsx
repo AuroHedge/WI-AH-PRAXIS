@@ -1,55 +1,7 @@
-import notiSound from "../../assets/sfx/notification.ogg"
+import { useEffect, useMemo, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 
-
-/*
-export default function PaperView() {
-  const clickRef = useRef<HTMLAudioElement | null>(null);
-  const nextRef = useRef<HTMLAudioElement | null>(null);
-  const bookmarkRef = useRef<HTMLAudioElement | null>(null);
-
-  const playSound = (ref: React.RefObject<HTMLAudioElement | null>) => {
-    const audio = ref.current;
-    if (!audio) return;
-    audio.currentTime = 0;
-    audio.play();
-  };
-
-  const setAnswer = (value: any) => {
-    playSound(clickRef);
-    setPaperState((prev) => {
-      const updated = structuredClone(prev);
-      updated.sections[sectionIndex].questions[questionIndex].userAnswer = value;
-      return updated;
-    });
-  };
-
-  function goNext() {
-    playSound(nextRef);
-    // your existing goNext logic...
-  }
-
-  const toggleBookmark = () => {
-    playSound(bookmarkRef);
-    setBookmarks((prev) => {
-      if (prev.includes(questionKey)) {
-        return prev.filter((k) => k !== questionKey);
-      }
-      return [...prev, questionKey];
-    });
-  };
-
-  return (
-    <>
-      <audio ref={clickRef} src={clickSound} preload="auto" />
-      <audio ref={nextRef} src={nextSound} preload="auto" />
-      <audio ref={bookmarkRef} src={bookmarkSound} preload="auto" />
-    </>
-  );
-}
-*/
-
-
-import { useEffect, useState, useRef } from "react";
+import notiSound from "../../assets/sfx/notification.ogg";
 
 import {
     CheckCircle2,
@@ -57,6 +9,8 @@ import {
     XCircle,
     Info,
 } from "lucide-react";
+
+import { playCue } from "../../lib/uiSound";
 
 export type NotificationType =
     | "success"
@@ -66,7 +20,7 @@ export type NotificationType =
 
 export interface NotificationData {
 
-    id: number;
+    id: string;
 
     title: string;
 
@@ -76,11 +30,54 @@ export interface NotificationData {
 
     duration: number;
 
+    /** Renders the confetti burst. Only XP awards set this. */
+    confetti?: boolean;
+
+    /** Bumped when a keyed toast is replaced; restarts the timer. */
+    seq?: number;
+
     onRemove: () => void;
 
 }
 
-import { playCue } from "../../lib/uiSound";
+/** Piece count is fixed so the burst reads the same on every award. */
+const CONFETTI_PIECES = 72;
+
+const CONFETTI_COLOURS = [
+    "var(--accent)",
+    "var(--accent-hover)",
+    "var(--opri)",
+    "var(--opri-hover)",
+    "var(--success)",
+    "rgba(var(--fg-rgb), 0.75)",
+];
+
+/**
+ * Pre-computed trajectories.
+ *
+ * A full-screen fall: each piece gets a column, a delay and a drift, all derived
+ * from its index. Deterministic on purpose — a random burst on every award would
+ * make the toast jitter between captures — but spread wide enough that the whole
+ * viewport fills, not just the corner the card lives in.
+ */
+function confettiPieces() {
+    return Array.from({ length: CONFETTI_PIECES }, (_, index) => {
+        const column = (index * 61) % 100;
+        const drift = ((index * 37) % 160) - 80;
+
+        return {
+            id: index,
+            left: column + ((index % 3) - 1) * 0.8,
+            drift,
+            rotate: 420 + ((index * 53) % 720),
+            delay: (index % 11) * 55,
+            duration: 2100 + ((index * 29) % 900),
+            width: 5 + (index % 4),
+            height: 9 + (index % 6),
+            colour: CONFETTI_COLOURS[index % CONFETTI_COLOURS.length],
+        };
+    });
+}
 
 export default function Notification({
 
@@ -92,6 +89,8 @@ export default function Notification({
 
     duration,
 
+    confetti = false,
+
     onRemove,
 
 }: NotificationData) {
@@ -100,11 +99,16 @@ export default function Notification({
 
     const [visible, setVisible] = useState(true);
 
+    const pieces = useMemo(() => confettiPieces(), []);
+
+    // A keyed toast that is replaced remounts (the centre keys on `seq`), so
+    // this effect only ever runs for a fresh card. Nothing sets state here
+    // before the hide callback.
     useEffect(() => {
 
         playCue(notificationRef)
 
-        const timer = setTimeout(() => {
+        const hide = setTimeout(() => {
 
             setVisible(false);
 
@@ -112,9 +116,9 @@ export default function Notification({
 
         }, duration);
 
-        return () => clearTimeout(timer);
+        return () => clearTimeout(hide);
 
-    }, []);
+    }, [duration, onRemove]);
 
     let Icon = Info;
 
@@ -136,8 +140,42 @@ export default function Notification({
 
     return (
 
+        <>
+
+        {/* Portalled to <body>: the card clips its own overflow, and a burst that
+            filled the screen from inside a 330px box would just be clipped.
+
+            `translate` moves each piece from above the viewport to below it; the
+            drift and spin are per-piece custom properties. */}
+
+        {confetti &&
+            createPortal(
+                <div className="confetti-layer" aria-hidden="true">
+
+                    {pieces.map((piece) => (
+
+                        <i
+                            key={piece.id}
+                            style={{
+                                ["--x" as string]: `${piece.left}%`,
+                                ["--drift" as string]: `${piece.drift}px`,
+                                ["--rot" as string]: `${piece.rotate}deg`,
+                                ["--delay" as string]: `${piece.delay}ms`,
+                                ["--dur" as string]: `${piece.duration}ms`,
+                                width: `${piece.width}px`,
+                                height: `${piece.height}px`,
+                                background: piece.colour,
+                            }}
+                        />
+
+                    ))}
+
+                </div>,
+                document.body
+            )}
+
         <div
-            className={`notification ${type} ${
+            className={`notification ${type} ${confetti ? "has-confetti" : ""} ${
                 visible ? "show" : "hide"
             }`}
         >
@@ -181,6 +219,8 @@ export default function Notification({
         <audio ref={notificationRef} src={notiSound} preload="auto" />
 
         </div>
+
+        </>
 
     );
 

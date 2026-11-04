@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { api } from "./api";
 import { awardFocusMinutes } from "./levelStore";
+import { announceXp } from "./xpAnnounce";
 import { notify } from "./notify";
 import { FOCUS_NOTIFICATIONS } from "../content/notifications";
 import { playFinish, playPause, playStart } from "./timerSound";
@@ -402,9 +403,6 @@ function finishNow(finishedMinutes: number) {
 
     if (autoStart) ensureTicker();
 
-    // A completed work round is study time; a break is not.
-    if (wasWork) awardFocusMinutes(finishedMinutes);
-
     emit(true);
     playFinish();
 
@@ -416,6 +414,9 @@ function finishNow(finishedMinutes: number) {
           )
         : FOCUS_NOTIFICATIONS.breakFinished
     );
+
+    // A completed work round is study time and pays XP; a break is not.
+    if (wasWork) announceXp(awardFocusMinutes(finishedMinutes));
 
     return;
   }
@@ -434,7 +435,7 @@ function finishNow(finishedMinutes: number) {
   // The finished session is worth persisting.
   emit(true);
 
-  awardFocusMinutes(finishedMinutes);
+  announceXp(awardFocusMinutes(finishedMinutes));
 
   playFinish();
 

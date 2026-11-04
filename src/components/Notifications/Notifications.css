@@ -71,12 +71,76 @@
   box-shadow: var(--shadow-float), 0 0 26px rgba(var(--accent-rgb), 0.2);
 }
 
+/* An award is amber across the card; the confetti does the celebrating, so the
+   card only needs to agree with it. */
+.notification.has-confetti {
+  border-color: rgba(var(--opri-rgb), 0.5);
+  box-shadow: var(--shadow-float), 0 0 30px rgba(var(--opri-rgb), 0.26);
+}
+
 .notification.show {
   animation: notificationIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .notification.hide {
   animation: notificationOut 0.24s ease forwards;
+}
+
+/* ===========================
+   CONFETTI
+
+   An XP award is the one moment the interface is allowed to celebrate, so this
+   is the only burst in the app. It lives in a portal on <body> so it can cover
+   the whole viewport: the card clips its own overflow, and a screen-wide fall
+   starting inside a 330px box would be cut off at the edge.
+
+   Every piece is the same animation driven by its own custom properties —
+   column, drift, spin, delay, duration — so the fall reads as one system
+   instead of seventy-two exceptions.
+   =========================== */
+
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 450;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti-layer i {
+  position: absolute;
+  top: 0;
+  left: var(--x, 50%);
+  display: block;
+  border-radius: 1px;
+  opacity: 0;
+  animation: confettiFall var(--dur, 2400ms) cubic-bezier(0.25, 0.6, 0.4, 1)
+    forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+@keyframes confettiFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0) rotate(0deg);
+  }
+  8% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 0px), 108vh, 0)
+      rotate(var(--rot, 540deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti-layer {
+    display: none;
+  }
 }
 
 /* ===========================

@@ -16,13 +16,32 @@ interface NotifyEvent {
 
     duration?: number;
 
+    confetti?: boolean;
+
+    key?: string;
+
 }
 
+/**
+ * Bottom-right stack.
+ *
+ * Keyed toasts replace each other: an XP award updates the card that is
+ * already there, so a finished run reads as one number rather than a queue.
+ * Replacing bumps `seq`, which remounts the card and restarts its life.
+ */
 export default function NotificationCenter() {
 
     const [notifications, setNotifications] = useState<NotificationData[]>([]);
 
     useEffect(() => {
+
+        function remove(id: string) {
+
+            setNotifications((prev) =>
+                prev.filter((n) => n.id !== id)
+            );
+
+        }
 
         function handleNotify(event: Event) {
 
@@ -31,27 +50,41 @@ export default function NotificationCenter() {
 
             const detail = custom.detail;
 
-            const id = Date.now() + Math.random();
+            const id = detail.key ?? String(Date.now() + Math.random());
 
-            setNotifications((prev) => [
+            const entry: NotificationData = {
 
-                ...prev,
+                id,
 
-                {
-                    id,
+                title: detail.title,
 
-                    title: detail.title,
+                description: detail.description,
 
-                    description: detail.description,
+                type: detail.type ?? "info",
 
-                    type: detail.type ?? "info",
+                duration: detail.duration ?? 5000,
 
-                    duration: detail.duration ?? 5000,
+                confetti: detail.confetti ?? false,
 
-                    onRemove: () => removeNotification(id),
-                },
+                seq: 0,
 
-            ]);
+                onRemove: () => remove(id),
+
+            };
+
+            setNotifications((prev) => {
+
+                const existing = prev.findIndex((item) => item.id === id);
+
+                if (existing === -1) return [...prev, entry];
+
+                const next = [...prev];
+
+                next[existing] = { ...entry, seq: (prev[existing].seq ?? 0) + 1 };
+
+                return next;
+
+            });
 
         }
 
@@ -71,14 +104,6 @@ export default function NotificationCenter() {
 
     }, []);
 
-    function removeNotification(id: number) {
-
-        setNotifications((prev) =>
-            prev.filter((n) => n.id !== id)
-        );
-
-    }
-
     return (
 
         <div className="notification-center">
@@ -86,7 +111,7 @@ export default function NotificationCenter() {
             {notifications.map((notification) => (
 
                 <Notification
-                    key={notification.id}
+                    key={`${notification.id}/${notification.seq ?? 0}`}
                     {...notification}
                 />
 

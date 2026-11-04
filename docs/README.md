@@ -60,9 +60,10 @@ npm run dev              # Vite on localhost:5173
 
 Working: authentication, timed mocks, untimed section practice, server-side
 progress sync (position, clock, bookmarks, answered counters), focus timer with
-checklist, curated resource library, notifications, themes, timer sound cues.
+checklist, Praxis EduXP ladder with per-run checking and attempt history,
+curated resource library, notifications with confetti, themes, timer sound cues.
 
 Not finished: listening audio (placeholder `<audiofile>` markers in content),
-`/modules` is a stub page, and there is no end-of-paper review screen — answers
-are deliberately in-memory only. See
-[contributing.md](contributing.md#known-gaps).
+`/modules` is a stub page. Answers are deliberately in-memory until the run is
+checked; after checking the keys are revealed and only the summary and the
+attempt history persist. See [contributing.md](contributing.md#known-gaps).

@@ -11,8 +11,12 @@
  *     ladder without punishing practice that goes wrong.
  *   - The ladder never ends. Thresholds come from a formula, not a table, so a
  *     lifetime of practice always has a next rung to reach. Beyond the named
- *     tiers the last title is kept and numbered («Наставник II» …).
+ *     tiers the last title is kept and numbered (Mentor II …).
  *   - Nothing here reads storage or the network.
+ *
+ * The ladder is branded «Praxis EduXP». Titles are Latin on purpose: they are
+ * ranks, not prose, and one alphabet keeps the chip, the badge and the docs
+ * agreeing with each other.
  */
 
 /** Raw, persisted counters a level is computed from. */
@@ -64,7 +68,7 @@ export type LevelProgress = {
  *   `threshold(n) = 240·k + 60·k·(k−1)` where `k = n − 1`.
  *
  * Calibration against the only content that exists today (74 tasks): one
- * flawless run through the paper lands at level 6 «Эксперт», a realistic run
+ * flawless run through the paper lands at level 6 «Expert», a realistic run
  * with gaps lands at level 5, and answering everything wrong stops at level 2.
  */
 export function xpForLevel(level: number): number {
@@ -73,16 +77,19 @@ export function xpForLevel(level: number): number {
   return 240 * k + 60 * k * (k - 1);
 }
 
+/** Brand name for the ladder, used wherever the score is explained. */
+export const EDUXP_NAME = "Praxis EduXP";
+
 /** Named tiers. Past the end, the last name is numbered instead of invented. */
 const TITLES = [
-  "Новичок",
-  "Ученик",
-  "Практикант",
-  "Знаток",
-  "Опытный",
-  "Эксперт",
-  "Мастер",
-  "Наставник",
+  "Novice",
+  "Student",
+  "Practitioner",
+  "Adept",
+  "Seasoned",
+  "Expert",
+  "Master",
+  "Mentor",
 ] as const;
 
 const ROMAN: ReadonlyArray<readonly [number, string]> = [
@@ -121,9 +128,9 @@ export function titleFor(level: number): string {
 
   if (safe <= TITLES.length) return TITLES[safe - 1];
 
-  // Level 9 is «Наставник II», level 10 «Наставник III», and so on. Past the
-  // point a numeral still reads, fall back to plain digits rather than growing
-  // an unreadable run of glyphs.
+  // Level 9 is "Mentor II", level 10 "Mentor III", and so on. Past the point a
+  // numeral still reads, fall back to plain digits rather than growing an
+  // unreadable run of glyphs.
   const step = safe - TITLES.length + 1;
 
   return `${TITLES[TITLES.length - 1]} ${step > 39 ? step : roman(step)}`;

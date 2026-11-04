@@ -21,6 +21,14 @@ export function notify(detail: {
   duration?: number;
   /** Deliver even in quiet mode. Only the paper's own messages set this. */
   force?: boolean;
+  /** Burst of confetti over the card — reserved for an XP award. */
+  confetti?: boolean;
+  /**
+   * Stable key. Re-notifying the same key replaces the card already on screen
+   * instead of stacking a second one; a run of awards should read as one
+   * rising number, not as a pile of toasts.
+   */
+  key?: string;
 }) {
   if (!detail.force && isQuiet()) return;
 
@@ -31,6 +39,8 @@ export function notify(detail: {
         description: detail.description,
         type: detail.type,
         duration: detail.duration,
+        confetti: detail.confetti,
+        key: detail.key,
       },
     })
   );

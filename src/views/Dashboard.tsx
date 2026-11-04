@@ -7,7 +7,7 @@ import { getCombinedStats } from "../lib/paperStats";
 import { loadProgress } from "../lib/storage";
 import { formatClock, useFocus } from "../lib/focusStore";
 
-import LevelBadge from "../components/LevelBadge/LevelBadge";
+import EduXpPanel from "../components/EduXpPanel/EduXpPanel";
 
 import "./Dashboard.css";
 
@@ -70,7 +70,6 @@ export default function Dashboard() {
         <h1>{greeting()}</h1>
 
         <div className="app-page-head-side">
-          <LevelBadge />
           <div className="app-page-meta">{today}</div>
         </div>
       </header>
@@ -105,7 +104,7 @@ export default function Dashboard() {
             </div>
 
             <div
-              className="bar bar--amber"
+              className="bar"
               role="progressbar"
               aria-label="Прогресс по варианту"
               aria-valuemin={0}
@@ -141,6 +140,20 @@ export default function Dashboard() {
             </Link>
           </div>
 
+          <div className="dash-focus-mode">
+            <span className="dash-focus-mode-chip">
+              {focus.mode === "pomodoro" ? "помидоро" : "обычный"}
+            </span>
+
+            <span className="dash-focus-mode-note">
+              {focus.mode === "pomodoro"
+                ? focus.phase === "work"
+                  ? `работа · раунд ${focus.round + 1}`
+                  : "перерыв"
+                : `сессия ${focus.minutes} мин`}
+            </span>
+          </div>
+
           <span
             className={`dash-focus-time${
               focus.remaining > 0 && focus.remaining <= 60 ? " is-low" : ""
@@ -165,11 +178,11 @@ export default function Dashboard() {
                 : "Продолжить"}
             </button>
 
-            <span className="dash-focus-meta">
-              {todaySessions.length > 0
-                ? `сегодня ${todaySessions.length} · ${todayMinutes} мин`
-                : `сессия ${focus.minutes} мин`}
-            </span>
+            {todaySessions.length > 0 ? (
+              <span className="dash-focus-meta">
+                сегодня {todaySessions.length} · {todayMinutes} мин
+              </span>
+            ) : null}
           </div>
         </section>
 
@@ -208,6 +221,10 @@ export default function Dashboard() {
             ))}
           </ul>
         </section>
+
+        {/* EDUXP ---------------------------------------------------- */}
+
+        <EduXpPanel />
       </div>
     </div>
   );

@@ -100,19 +100,34 @@ Nothing important lives in a React component's local state alone.
   `GET/PUT /api/notes/level` with a `localStorage["praxis-level-v1"]` mirror, the
   same pair the focus timer uses. Three counters: `answered` (unbounded),
   `solved` (mastered task keys, lifetime-once), `focusMinutes`. Merges take the
-  max per counter, because counters only ever go up.
+  max per counter, because counters only ever go up. XP is paid by `awardRun()`,
+  called once when an attempt is **checked** — never while answers are being
+  made — and guarded by an in-memory `paidRuns` set so a second check of the same
+  run pays nothing.
+- **`attemptStore.ts`** — the checked-run log, backed by
+  `GET/PUT /api/notes/attempts` plus a `localStorage["praxis-attempts-v1"]`
+  mirror. Unlike the counters, attempts are discrete events, so hydration unions
+  by `id` rather than taking a max. Capped at 10 mock + 20 practice rows and then
+  trimmed to fit 28 KB, because the server slot is 32 KB.
+- **`reviewStore.ts`** — the id of the attempt currently being reviewed. Tiny,
+  in memory, and deliberately not persisted: a reload should return to the paper,
+  not to a stale key view.
 - **`levels.ts`** — pure maths, no state: `xpFrom()` applies the mixed
   coefficient and `levelProgress()` resolves XP to `{ level, title, xpToNext,
   progress }`. The ladder is a formula (`xpForLevel`) rather than a table, so it
-  is unbounded; titles are eight named tiers and then numbered. `grading.ts`
-  checks answers against the key already in the content — silently, since
-  showing correctness mid-paper would leak the key.
+  is unbounded; titles are eight named tiers (Latin: `Novice` … `Mentor`) and
+  then numbered. `grading.ts` checks answers against the key already in the
+  content — silently, since showing correctness mid-paper would leak the key.
+- **`password.ts`** — pure: `PASSWORD_MIN` / `PASSWORD_MAX`, the UI hint, and
+  `checkPassword()`. It mirrors `server/validate.js` so a form can reject a weak
+  password before the round trip; the server remains the authority.
 - **`theme.ts`** — module-level store read through `useSyncExternalStore`, so
   any component can read the theme without prop drilling.
 
-All three account stores re-hydrate on login and are cleared on logout
-(`resetProgressCache`, `resetFocusCache`, `resetLevelCache`), because the local
-mirror belongs to the account that was signed in.
+All account stores re-hydrate on login and are cleared on logout
+(`resetProgressCache`, `resetFocusCache`, `resetLevelCache`,
+`resetAttemptCache`), because the local mirror belongs to the account that was
+signed in.
 
 ## Answers are not persisted
 
@@ -122,10 +137,18 @@ persisted is a snapshot of how many questions were answered per section
 (`sectionAnswered: number[]`), which is enough for dashboard progress without
 storing the answers themselves.
 
+The one exception is the **checked** run: pressing «Проверить» writes an
+`Attempt` row into `attemptStore` (counts plus a clipped per-question outcome,
+answers truncated to 120 characters). That is a record of a finished run, not a
+draft — before the check, nothing about the answers leaves the tab.
+
 This decision shapes several things:
 
-- there is no end-of-paper review screen (nothing to review from);
-- re-opening a paper starts with blank answers but the same position and clock;
+- there is no end-of-paper review screen for an *unchecked* run;
+- checking is a one-way door: keys appear, the surface goes `inert`, and the only
+  way on is «Ещё раз», which starts a genuinely fresh run (`restartRun()`);
+- re-opening a paper before checking starts with blank answers but the same
+  position and clock;
 - `getCombinedStats()` merges the timed mock and every practice slot by taking
   the larger answered count per section, so practice runs still move the
   dashboard forward.

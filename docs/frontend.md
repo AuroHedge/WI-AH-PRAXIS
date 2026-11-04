@@ -102,16 +102,72 @@ per type — a `long` answer needs more than five characters, an `error-highligh
 needs at least one highlight, and so on. Both the dashboard counters and the
 navigator dots use it.
 
+**Navigator.** Three progress states, drawn as coloured glows so the rail reads
+at a glance: red `is-empty` (nothing answered), amber `is-partial`, green
+`is-done`. The current step is a filled purple dot. These are **progress only,
+never correctness** — a green/red verdict here would leak the answer key during
+a timed paper. A step whose questions are all `type: "none"` (the Writing task)
+cannot be answered, so it stays neutral rather than red. Bookmarks are an amber
+corner flag on top of whatever state the dot is in. The legend under the rail
+lists all five: пусто / частично / отвечено / текущий / закладка.
+
 **Bookmarks.** Keys are `` `${sectionIndex}-${step.key}` `` and live in
 `PaperProgress.bookmarks` on the server. In the navigator a bookmark renders as
 an amber corner flag, not a dot, so it cannot be confused with the answered
-state; in the question header it is a labelled chip ("В закладки" / "В
-закладках") that turns solid amber when set.
+state; in the question header it is an icon-only button that turns solid amber
+when set.
 
 **Clock.** `PaperView` keeps `timeLeft` in seconds and saves it with the
 progress row. A ten-minute warning and a time-up notification fire once each
 (`warningShown`, `timeUpShown` refs). Practice runs have no clock at all
-(`timer--off` chip).
+(`timer--off` chip). A restored clock of exactly `0` is *not* treated as a live
+paper: it is a finished run, so the check runs instead of the countdown.
+
+**Checking is a one-way door.** «Проверить» grades the whole run at once:
+`gradeSection()` per section, `awardRun(runId, graded)` pays the XP,
+`recordAttempt()` writes the history row, `setReview({ attemptId })` flips the
+view. From then on the answer surface is `inert`, the keys are visible under
+each task, and the only way forward is «Ещё раз» — `restartRun()`, which resets
+the paper **in place** with a fresh `runId`, `startedAt`, clock, bookmarks and
+answers. There is no "continue anyway": once the keys are on screen the run is
+no longer an exam.
+
+An **empty run is not an attempt**. If nothing was answered, `checkRun()` stores
+nothing and pays nothing; the manual button is disabled for that state, and the
+clock path bails out the same way.
+
+### Result strip
+
+`CheckPanel` (`components/CheckPanel`) is the whole-run summary, and it is
+**pinned above the test header**, not below each task. Scores belong with the
+paper header, where the student already looks for section and time.
+
+`paper-top` wraps `CheckPanel` and `.paper-header-bar` in one `position: sticky;
+top: 0` glass sheet, so the score stays on screen while the student walks the
+keys. The strip itself is two lines: percent + fraction + EduXP award + actions,
+then a muted facts line (scope, answered/total, wrong count, time, attempt
+number). It is a summary, not a report — the `AnswerKey` under each task carries
+the per-question detail, and a second mistakes table would be the same data
+twice.
+
+### Watermark
+
+The OPRI mark is a `::before` on `.question-card` using the logo SVG as a
+**mask**, so it is sized and positioned relative to the card and can never slide
+out of a short task. The card gets `isolation: isolate` and the pseudo sits at
+`z-index: -1`: it paints above the card's own background but below every
+descendant, however deeply nested. (The previous `<img>` + `position: sticky`
+escaped short cards and drifted on scroll; a per-child `z-index` fix failed
+because `.answer-surface` is `display: contents`.)
+
+Answer controls are **liquid glass** — `.mcq-option`, `.mcq-letter`,
+`.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
+`.transformation-row`, `.correction-row`, `.qp-bank` — using a translucent
+elevated fill plus `backdrop-filter: blur(10px)`. The mark therefore stays
+visible *through* the controls instead of being curtained off, and the blur
+keeps the text crisp. Selected states keep the blur rather than switching to an
+opaque fill.
+
 
 ## Focus timer
 
@@ -142,29 +198,45 @@ corner belongs to the toast stack alone.
 Last-minute states match the `/focus` clock: `.is-low` (≤60 s) turns the
 digits red, `.is-critical` (≤30 s) pulses them, with a reduced-motion fallback.
 
+The dashboard's **Фокус** module reads the same store and always shows the
+**mode**, not just the clock: a chip reading `помидоро` or `обычный`, plus a
+status line (`работа · раунд N` / `перерыв` / `сессия N мин`). Without it, 25:00
+on the dashboard is ambiguous — a Pomodoro work round and a plain 25-minute
+session look identical. See the `mode` / `phase` / `round` fields in
+`lib/focusStore.ts`.
+
 ## Stores
 
-There is no Redux/Zustand. Three module-level stores plus context:
+There is no Redux/Zustand. State is module-level stores plus context:
 
-| Store               | Mechanism                        | Persistence                             |
-| ------------------- | -------------------------------- | --------------------------------------- |
-| `lib/theme.ts`      | `useSyncExternalStore`           | `localStorage["praxis-theme"]`          |
-| `lib/prefs.ts`      | `useSyncExternalStore`           | `localStorage["praxis-reading"]`, `praxis-ui-sound`, `praxis-timer-sound`, `praxis-warn-10` |
-| `lib/focusStore.ts` | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
-| `lib/levelStore.ts` | `useSyncExternalStore`           | `localStorage["praxis-level-v1"]` + `notes/level` |
-| `lib/levels.ts`     | pure functions, no state         | none — XP maths and the ladder only      |
-| `lib/storage.ts`    | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
-| `auth/AuthContext`  | React context                    | server session cookie                   |
+| Store                 | Mechanism                        | Persistence                             |
+| --------------------- | -------------------------------- | --------------------------------------- |
+| `lib/theme.ts`        | `useSyncExternalStore`           | `localStorage["praxis-theme"]`          |
+| `lib/prefs.ts`        | `useSyncExternalStore`           | `localStorage["praxis-reading"]`, `praxis-ui-sound`, `praxis-timer-sound`, `praxis-warn-10` |
+| `lib/focusStore.ts`   | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
+| `lib/levelStore.ts`   | `useSyncExternalStore`           | `localStorage["praxis-level-v1"]` + `notes/level` |
+| `lib/attemptStore.ts` | `useSyncExternalStore`           | `localStorage["praxis-attempts-v1"]` + `notes/attempts` |
+| `lib/levels.ts`       | pure functions, no state         | none — XP maths and the ladder only      |
+| `lib/grading.ts`      | pure functions, no state         | none — grades one question against its key |
+| `lib/storage.ts`      | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
+| `lib/reviewStore.ts`  | tiny `useSyncExternalStore`      | none — the current review, in memory     |
+| `auth/AuthContext`    | React context                    | server session cookie                   |
 
 The stores live outside React deliberately: the focus timer must keep running
 while the user navigates away from `/focus`, and `SidebarTimer` reads the same
 snapshot.
 
-## Levels
+## Levels — Praxis EduXP
 
 The ladder is lifetime and unbounded: `xpForLevel(n)` is a formula, not a table,
 so there is always a next rung. Titles come from `titleFor()` — eight named
-tiers, then the top tier is numbered («Наставник II», «Наставник III» …).
+tiers, then the top tier is numbered (`Mentor II`, `Mentor III` …).
+
+**Titles are Latin.** They are ranks, not prose, and one alphabet keeps the
+dashboard panel, the sidebar chip, the toast and these docs agreeing. The names
+are `Novice`, `Student`, `Practitioner`, `Adept`, `Seasoned`, `Expert`, `Master`,
+`Mentor`. `EDUXP_NAME` (`"Praxis EduXP"`) is the brand string used wherever the
+score is labelled.
 
 XP is a **mixed coefficient** (`XP_WEIGHTS` in `lib/levels.ts`), not a click
 counter:
@@ -176,25 +248,27 @@ counter:
 | Focus minute       | 1       | A trickle; five hours at the timer must not outrank one run through the paper |
 
 Calibration against the 74 tasks that exist today: a flawless run lands at
-level 6 «Эксперт», a realistic run at level 5, answering everything wrong at
+level 6 `Expert`, a realistic run at level 5, answering everything wrong at
 level 2.
 
-Awards happen through `lib/levelStore.ts` only:
+Awards happen through `lib/levelStore.ts` only, and **only when the run is
+completed**:
 
-- `awardAnswers(graded)` — committed answers. Deduped **per run** via an
-  in-memory set, so toggling one option back and forth earns once. A reload is
-  a new run, so re-practising legitimately counts again.
+- `awardRun(runId, graded)` — the single answer-awarding path. It runs when the
+  student presses «Проверить», never while the paper is open. Every graded
+  answer counts toward `answered`; each correct one is added to `solved`. An
+  in-memory `paidRuns` set keyed on the run id makes a second check of the same
+  run pay nothing — but `restartRun()` mints a fresh id, so re-practising is
+  real work and pays again.
 - `awardFocusMinutes(minutes)` — completed **work** sessions only. Pomodoro
   breaks are not study time.
 
 Correctness is checked by `lib/grading.ts` against the key that already ships in
 the content (`correctAnswer` / `correctHighlights`); the 74-task paper has 73
 keys, the Writing task has none and is effort-only. **Nothing is shown back to
-the student** — a level that rose visibly on a correct click would be an answer
-key. Text answers are graded on blur rather than per keystroke, otherwise typing
-`something` would pass through `so` and mark a `so` key solved. Letter-choice
-tasks are `short` questions drawn as radios, so `isTextEntry()` routes them back
-to the click path — a radio never blurs.
+the student until «Проверить»** — a level that rose on a correct click, or a
+green navigator dot, would be an answer key sitting on screen during a timed
+paper.
 
 Counters are three numbers plus a key list: `answered`, `solved`, `focusMinutes`.
 Answers themselves stay in memory. `solved` is a set of mastered task keys, so
@@ -202,11 +276,16 @@ the accuracy bonus is lifetime-once per task; `answered` is unbounded, which is
 what makes the ladder a lifetime one. The note payload is capped at 1000 solved
 keys (~25 KB, against the server's 32 KB slot) — far above today's content.
 
-The level surfaces in two places and nowhere else: `LevelBadge` in the dashboard
-header, and a name effect on the sidebar account row. `levelTier()` maps a level
-to one of five bands; the username shifts colour and gains a halo at the top
-band, and the rung is a small mono chip. The `data-theme` override keeps the
-light-mode halo tight rather than smudged, matching the token rationale.
+The level surfaces in three places and nowhere else: the `EduXpPanel` on the
+dashboard, an amber-tinted toast when an award lands, and the sidebar account
+row. `levelTier()` maps a level to one of five bands for the **sidebar name
+effect only**; the username shifts colour and gains a halo at the top band.
+
+The dashboard panel is **one colour** — purple throughout, bar, rank name and
+number alike. It deliberately does *not* repaint itself amber at high tiers: a
+module that mixes brand colours reads as two modules, and rank is already
+carried by the number and the name. See
+[design-system.md](design-system.md#colour-rules).
 
 ## Notifications
 
@@ -222,23 +301,51 @@ notify({ title, description?, type, duration? });
 **All copy lives in `src/content/notifications.ts`.** No call site carries a
 string of its own, so editing wording is a one-file job:
 
-| Export                 | Entry                | When |
-| ---------------------- | -------------------- | ---- |
-| `TIMER_NOTIFICATIONS`  | `tenMinutesLeft`     | 10 min left on the mock, if «Напоминание за 10 минут» is on |
-|                        | `timeUp`             | the mock clock reaches zero |
-| `FOCUS_NOTIFICATIONS`  | `sessionFinished(m)` | plain focus session ran out |
-|                        | `workFinished(m, long)` | Pomodoro work round ran out; `long` picks the long-break copy |
-|                        | `breakFinished`      | Pomodoro break ran out |
-| `ACCOUNT_NOTIFICATIONS`| `passwordChanged`    | password changed from Settings |
+| Export                  | Entry                | When |
+| ----------------------- | -------------------- | ---- |
+| `TIMER_NOTIFICATIONS`   | `tenMinutesLeft`     | 10 min left on the mock, if «Напоминание за 10 минут» is on |
+|                         | `timeUp`             | the mock clock reaches zero |
+| `FOCUS_NOTIFICATIONS`   | `sessionFinished(m)` | plain focus session ran out |
+|                         | `workFinished(m, long)` | Pomodoro work round ran out; `long` picks the long-break copy |
+|                         | `breakFinished`      | Pomodoro break ran out |
+| `ACCOUNT_NOTIFICATIONS` | `passwordChanged`    | password changed from Settings |
+| `XP_NOTIFICATIONS`      | `awarded(gained, total, title)` | any XP payout (see below) |
+|                         | `unchanged(total, title)`       | a check that paid nothing |
 
 `type` drives the icon and accent: `success` (green tick), `warning` (amber
 triangle), `danger` (red cross), `info` (neutral). Omit `duration` for the 5 s
 default. Entries that interpolate runtime values are functions; the rest are
 plain objects so the whole catalogue reads at a glance.
 
+`notify()` also takes two optional fields:
+
+- `key` — toasts with the same key **replace** each other instead of stacking.
+  An award re-reads the same card, so a finished run shows one number rather
+  than a queue.
+- `confetti` — fires the celebration burst (see below).
+
 Toasts sit in the **bottom-right** and stack upward (`flex-direction: column`,
 so the newest lands closest to the corner). Nothing else occupies that corner —
 see [Focus timer](#focus-timer).
+
+### XP awards
+
+`announceXp()` (`src/lib/xpAnnounce.ts`) is the only place an award is
+announced. **Every XP payout fires a confetti notification** — never call it
+quietly — and it passes `force: true` so an award earned by checking a timed
+paper is not swallowed by quiet mode.
+
+### Confetti
+
+One burst, one place: `Notification.tsx` portals a `.confetti-layer` to
+`document.body`, fixed `inset: 0`, `z-index: 450`, 72 deterministic pieces
+falling from above the viewport to below it with per-piece `--x / --drift /
+--rot / --delay / --dur`. The portal is not decoration — the toast card clips
+its own overflow, so a burst rendered inside it would be cut off at the corner.
+
+Durations are 2100–3000 ms: long enough to read as a celebration, short enough
+not to get in the way of the score the student is about to look at. The layer is
+hidden entirely under `prefers-reduced-motion: reduce`.
 
 ### Quiet mode
 
@@ -246,18 +353,51 @@ see [Focus timer](#focus-timer).
 the lifetime of a **timed** paper (`isPractice` exempt), and both `notify()` and
 the timer cues (`lib/timerSound.ts`) drop everything while it is on. A Pomodoro
 left running in another tab must not announce a break over a mock. The paper's
-own messages — the 10-minute warning and time-up — pass `force: true` to opt
-back in.
+own messages — the 10-minute warning, time-up and the check award — pass
+`force: true` to opt back in.
 
 `finish()` in `focusStore` also carries a re-entrancy guard: a backgrounded
 ticker can wake after the deadline was already handled, and without the flag the
 same session produced two toasts and two finish cues.
 
+## Attempt history
+
+`lib/attemptStore.ts` keeps a per-account log of checked runs and feeds the two
+tables on `/papers` (`components/AttemptHistory`).
+
+A row stores the numbers the UI needs plus a clipped per-question outcome
+(`results`, each `given`/`key` truncated to 120 characters):
+
+```
+{ id, paperId, scope: "mock" | "practice", sectionId?, label,
+  startedAt, finishedAt, spentSec, graded, correct, answered, total, xp,
+  results: [{ id, correct: boolean | null, given, key? }] }
+```
+
+- **Mock and practice never merge.** A timed paper and one drilled section are
+  not comparable, so `useAttempts(paperId, sectionId)` returns them as two lists
+  and the page renders two tables. `is-best` marks exactly one row, and only
+  when there are at least two attempts to compare.
+- **Caps and budget.** `MAX_MOCK = 10`, `MAX_PRACTICE = 20`; on top of that
+  `trimToBudget()` drops the oldest rows until `JSON.stringify({ attempts })` is
+  ≤ 28 KB, because the server note slot is 32 KB and failing at the server after
+  a run the student just worked for is not acceptable.
+- **Storage.** `localStorage["praxis-attempts-v1"]` for an instant paint, plus
+  the `notes/attempts` slot so history follows the account. Hydration unions by
+  `id` — attempts are discrete events, so unlike the level counters there is no
+  max to take.
+- **Deleting** a row removes it from both copies and re-syncs.
+
+`lib/reviewStore.ts` holds the *current* review only — the id of the attempt
+being looked at. It is in memory: a reload returns to the paper, not to a stale
+key view.
+
 ## Copy protection
 
 `PaperView` calls `useCopyGuard()` (`src/lib/useCopyGuard.ts`). It cancels
 `copy`, `cut`, `dragstart` and `contextmenu` anywhere inside `.paper-view`, and
-`PaperView.css` sets `user-select: none` on the task card, navigator and header.
+`PaperView.css` sets `user-select: none` on the task card, the sticky top sheet
+(header + result strip) and the navigator.
 
 Inputs, textareas and contenteditable elements are excluded in both layers — a
 student must be able to select and edit their own answer.
@@ -329,3 +469,24 @@ These are **device** preferences and deliberately do not sync to the account —
 the same student may want big text on a laptop and no sounds on a shared
 machine. `public/theme-boot.js` reads `praxis-reading` alongside `praxis-theme`
 so a reload does not flash the wrong size.
+
+## Password rules
+
+`src/lib/password.ts` is the single source of the account password policy, and
+it is shared by the two forms that set a password — register mode on `/login`
+and «Сменить пароль» in `/settings`:
+
+```ts
+PASSWORD_MIN = 10;  PASSWORD_MAX = 200;
+PASSWORD_HINT = "Не короче 10 символов, буквы и цифра";
+checkPassword(value) → string | null   // message, or null when valid
+```
+
+It **mirrors `server/validate.js`** (length window, at least one letter and one
+digit). The client copy exists so the student is told before the round-trip; it
+is not a security boundary, and if the server rule changes both sides must.
+
+Both forms render `PASSWORD_HINT` directly under the field, so the rule is
+visible *before* typing. On submit, `checkPassword()` runs first and its message
+goes into the form's normal error slot — no round trip to learn that a password
+is too short.

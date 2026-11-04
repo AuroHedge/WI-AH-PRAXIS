@@ -84,6 +84,14 @@
   color: var(--text-muted);
 }
 
+/* The password rule, stated once under the field. Muted, not alarming: it is a
+   requirement, not an error. */
+.login-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .login-input-wrap {
   display: flex;
   align-items: center;

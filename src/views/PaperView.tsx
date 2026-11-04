@@ -25,9 +25,15 @@ import { TIMER_NOTIFICATIONS } from "../content/notifications";
 import { loadProgress, saveProgress } from "../lib/storage";
 import { useCopyGuard } from "../lib/useCopyGuard";
 import { setQuiet } from "../lib/quiet";
-import { gradeSection, gradeStep, isTextEntry } from "../lib/grading";
-import type { GradedAnswer } from "../lib/grading";
-import { awardAnswers, pauseLevelDisplay, resetRunCounters, resumeLevelDisplay } from "../lib/levelStore";
+import { gradeSection } from "../lib/grading";
+import { awardRun } from "../lib/levelStore";
+import { collectResults } from "../lib/answerReview";
+import { recordAttempt } from "../lib/attemptStore";
+import { announceXp } from "../lib/xpAnnounce";
+import { setReview, useReview } from "../lib/reviewStore";
+import CheckPanel from "../components/CheckPanel/CheckPanel";
+import AnswerKey from "../components/CheckPanel/AnswerKey";
+
 import {
   applyStepAnswer,
   buildSteps,
@@ -100,10 +106,22 @@ export default function PaperView() {
   const [bookmarks, setBookmarks] = useState<string[]>(saved?.bookmarks ?? []);
   const warningShown = useRef(false);
   const timeUpShown = useRef(false);
-  const [timeLeft, setTimeLeft] = useState(
+  /**
+   * Wall clock the run began, used for the "spent" figure in history. Seeded in
+   * the run-start effect rather than here: reading the clock during render is
+   * impure and React would rightly complain.
+   */
+  const startedAt = useRef(0);
+  const [timeLeft, setTimeLeft] = useState(() => {
     // Practice runs have no clock; keep the stored value neutral.
-    isPractice ? 0 : saved?.timeLeft ?? paper.duration * 60
-  );
+    if (isPractice) return 0;
+
+    // A saved clock at zero is a spent paper, not a resumable one: keeping it
+    // would check the run the instant it opens.
+    const stored = saved?.timeLeft ?? 0;
+
+    return stored > 0 ? stored : paper.duration * 60;
+  });
 
   const currentSection = paperState.sections[sectionIndex];
   const currentQuestion = currentSection.questions[questionIndex];
@@ -148,46 +166,51 @@ export default function PaperView() {
   useCopyGuard();
 
   /**
-   * Latest verdict for each text field whose edits have not been settled yet.
-   * Declared up here because the run-reset effect below clears it.
+   * A checked run is read-only: the keys are on screen, so editing an answer
+   * would mean nothing. Declared before the timer effect because the clock
+   * stops with the exam.
    */
-  const pendingText = useRef<GradedAnswer[]>([]);
+  const review = useReview();
+  const reviewing = review !== null;
 
-  // A paper open is a new run: answers were never persisted, so re-answering
-  // this time is genuinely new work. Without this, a second practice run in the
-  // same tab would earn nothing.
+  // A paper open is a new run. Answers were never persisted, so re-answering
+  // this time is genuinely new work; the run id is what the level store uses to
+  // pay once, on check.
+  const runId = useRef("");
+
   useEffect(() => {
-    resetRunCounters();
-    pendingText.current = [];
+    const now = Date.now();
+
+    runId.current = `run-${now}`;
+    startedAt.current = now;
+    setReview(null);
   }, [storageId]);
 
   // A timed paper outranks every background cue: no Pomodoro toast, no finish
-  // chime while the student is mid-mock. The flag is cleared on unmount, so
-  // leaving the paper restores normal behaviour. The level badge is frozen on
-  // the same lifecycle, because a bar that moves on a right answer is a key.
+  // chime while the student is mid-mock. Quiet also mutes the XP award itself,
+  // so checking the paper lifts it first — the award is the paper's own
+  // message, not background chatter. The flag is restored on unmount.
   useEffect(() => {
     if (isPractice) return;
 
     const previous = setQuiet(true);
-    pauseLevelDisplay();
 
     return () => {
       setQuiet(previous);
-      resumeLevelDisplay();
     };
   }, [isPractice]);
 
   // ---------------- TIMER ----------------
 
   useEffect(() => {
-    if (paused || isPractice) return;
+    if (paused || isPractice || reviewing) return;
 
     const timer = setInterval(() => {
       setTimeLeft((value) => (value <= 0 ? 0 : value - 1));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [paused, isPractice]);
+  }, [paused, isPractice, reviewing]);
 
   useEffect(() => {
     if (isPractice) return;
@@ -198,12 +221,6 @@ export default function PaperView() {
       if (getPrefs().warnBeforeEnd) {
         notify({ ...TIMER_NOTIFICATIONS.tenMinutesLeft, force: true });
       }
-    }
-
-    if (timeLeft === 0 && !timeUpShown.current) {
-      timeUpShown.current = true;
-
-      notify({ ...TIMER_NOTIFICATIONS.timeUp, force: true });
     }
   }, [timeLeft, isPractice]);
 
@@ -245,27 +262,11 @@ export default function PaperView() {
   };
 
   /**
-   * Answers arrive one keystroke at a time for text fields, so grading on every
-   * change would be a disaster: typing "something" passes through "so" and
-   * would mark a `so` key solved. Text-entry answers are graded on blur
-   * instead; anything committed by a click is already settled.
-   *
-   * The graded result is stashed at input time rather than re-read from state
-   * on blur: a blur can land in the same tick as the last keystroke, before
-   * React has committed the new answer, and re-reading state would then grade
-   * the previous value.
+   * Every input path early-returns while the review is up (see `review` above):
+   * a checked run is read-only.
    */
-  const settleTextAnswers = () => {
-    if (pendingText.current.length === 0) return;
-
-    const graded = pendingText.current;
-    pendingText.current = [];
-
-    awardAnswers(graded);
-  };
-
   const setAnswer = (value: unknown) => {
-    const currentStepForAnswer = currentStep;
+    if (reviewing) return;
 
     setPaperState((prev) => {
       const updated = structuredClone(prev);
@@ -280,24 +281,6 @@ export default function PaperView() {
 
       return updated;
     });
-
-    // Grading happens here, not inside the updater: React may run an updater
-    // twice, and awarding XP twice would drift the ladder.
-    if (!currentStepForAnswer) return;
-
-    const graded = gradeStep(paper.id, currentStepForAnswer, value);
-    const textEntry = currentStepForAnswer.questions.every(isTextEntry);
-
-    if (textEntry) {
-      // Keep only the latest verdict per question; see the note above.
-      const latest = new Map(pendingText.current.map((a) => [a.key, a]));
-      graded.forEach((answer) => latest.set(answer.key, answer));
-
-      pendingText.current = Array.from(latest.values());
-      return;
-    }
-
-    awardAnswers(graded);
   };
 
   // ---------------- BOOKMARKS ----------------
@@ -316,30 +299,136 @@ export default function PaperView() {
 
   // ---------------- PROGRESS ----------------
 
-  /** Live copy of the paper, so the unmount award sees the final answers. */
-  const latestPaper = useRef(paperState);
+  /**
+   * Check the run: grade every section, store the attempt, pay the XP.
+   *
+   * This is the one place XP is earned from the paper, and it takes a
+   * deliberate click. Nothing pays while answers are being made, so there is no
+   * bar to watch and no key to infer from it — and the keys appear here, at the
+   * moment the paper stops being an exam.
+   */
+  const checkRun = (reason: "manual" | "time") => {
+    if (reviewing) return;
 
-  useEffect(() => {
-    latestPaper.current = paperState;
-  }, [paperState]);
+    const sections = paperState.sections;
+
+    const results = sections.flatMap((section) => collectResults(section));
+    const graded = sections.flatMap((section) =>
+      gradeSection(paper.id, section)
+    );
+
+    const gradedCount = results.filter((row) => row.correct !== null).length;
+    const correct = results.filter((row) => row.correct === true).length;
+    const answered = sections
+      .flatMap((section) => section.questions)
+      .filter((question) => isAnswered(question)).length;
+
+    // Nothing answered means nothing to report: an empty run should not take a
+    // row in the history, and the manual button is disabled for exactly this
+    // case. The clock path is the one that can still reach here, so guard both.
+    if (answered === 0) {
+      if (reason === "time") notify({ ...TIMER_NOTIFICATIONS.timeUp, force: true });
+
+      setReview(null);
+      return;
+    }
+
+    const now = Date.now();
+
+    const spentSec = isPractice
+      ? Math.max(0, Math.round((now - startedAt.current) / 1000))
+      : Math.max(0, paper.duration * 60 - timeLeft);
+
+    const attemptId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `a-${now}`;
+
+    const award = awardRun(runId.current, graded);
+
+    recordAttempt({
+      id: attemptId,
+      paperId: paper.id,
+      scope: isPractice ? "practice" : "mock",
+      ...(isPractice && practiceSection ? { sectionId: practiceSection.id } : {}),
+      label: isPractice ? practiceSection?.title ?? "Раздел" : paperState.title,
+      startedAt: startedAt.current || now,
+      finishedAt: now,
+      spentSec,
+      graded: gradedCount,
+      correct,
+      answered,
+      total: results.length,
+      xp: award.gained,
+      results,
+    });
+
+    setReview({ attemptId });
+
+    // A finished mock hands the clock back: the paper is no longer being sat.
+    setPaused(false);
+
+    announceXp(award, { force: true });
+
+    if (reason === "time") notify({ ...TIMER_NOTIFICATIONS.timeUp, force: true });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   /**
-   * Credit whatever is on the page when the run ends.
+   * Start over with a clean paper.
    *
-   * Answers committed before this point already paid as they were made; this
-   * catches anything left unsettled (a text field edited and then abandoned by
-   * closing the tab) and any step restored from a saved position.
-   * `awardAnswers` dedupes, so nothing is credited twice.
+   * Checking is final for a run — keys are on screen — so "ещё раз" has to be a
+   * genuinely new run: fresh state, fresh clock, fresh run id for the XP guard.
+   */
+  const restartRun = () => {
+    const now = Date.now();
+    const fresh = isPractice ? 0 : paper.duration * 60;
+
+    setPaperState(structuredClone(activePaper));
+    setSectionIndex(0);
+    setQuestionIndex(0);
+    setPaused(false);
+    setBookmarks([]);
+    setTimeLeft(fresh);
+    warningShown.current = false;
+    timeUpShown.current = false;
+    runId.current = `run-${now}`;
+    startedAt.current = now;
+    setReview(null);
+
+    saveProgress(storageId, {
+      sectionIndex: 0,
+      questionIndex: 0,
+      timeLeft: fresh,
+      bookmarks: [],
+      answered: 0,
+      total: activePaper.sections.reduce(
+        (sum, section) =>
+          sum +
+          section.questions.filter((question) => question.type !== "none").length,
+        0
+      ),
+      sectionAnswered: [],
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  /**
+   * The clock running out ends the mock: it checks the run and reveals the
+   * keys. Declared after `checkRun` so the effect closes over a function that
+   * already exists — the previous order meant a lint-level temporal dead zone.
    */
   useEffect(() => {
-    return () => {
-      awardAnswers(
-        latestPaper.current.sections.flatMap((section) =>
-          gradeSection(paper.id, section)
-        )
-      );
-    };
-  }, [paper.id]);
+    if (isPractice || timeLeft !== 0 || timeUpShown.current) return;
+
+    timeUpShown.current = true;
+    checkRun("time");
+    // `checkRun` is deliberately not a dependency: it closes over the paper at
+    // the moment of checking, and re-running the effect would re-check.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeLeft, isPractice]);
 
   const totalQuestions = useMemo(
     () =>
@@ -447,16 +536,12 @@ export default function PaperView() {
   function goTo(section: number, question: number) {
     playCue(navRef);
 
-    settleTextAnswers();
-
     setSectionIndex(section);
     setQuestionIndex(question);
   }
 
   function goNext() {
     playCue(navRef);
-
-    settleTextAnswers();
 
     if (stepIndex < steps.length - 1) {
       const next = steps[stepIndex + 1];
@@ -470,13 +555,12 @@ export default function PaperView() {
       return;
     }
 
-    navigate("/papers");
+    // The paper has no page after the last one; "Дальше" stops there. Checking
+    // is its own button, so reaching the end never scores a run by accident.
   }
 
   function goBack() {
     playCue(navRef);
-
-    settleTextAnswers();
 
     if (stepIndex > 0) {
       const previous = steps[stepIndex - 1];
@@ -498,8 +582,6 @@ export default function PaperView() {
   function saveAndExit() {
     playCue(exitRef);
 
-    settleTextAnswers();
-
     const counts = snapshotCounts();
 
     saveProgress(storageId, {
@@ -514,10 +596,6 @@ export default function PaperView() {
 
     setTimeout(() => navigate("/papers"), 120);
   }
-
-  const isLastQuestion =
-    sectionIndex === paperState.sections.length - 1 &&
-    stepIndex === steps.length - 1;
 
   const timeColour =
     timeLeft === 0
@@ -594,8 +672,19 @@ export default function PaperView() {
                       isAnswered(question)
                     ).length;
 
-                    const done =
-                      step.lead.type !== "none" && answeredInStep > 0;
+                    const stepTotal = step.questions.filter(
+                      (question) => question.type !== "none"
+                    ).length;
+
+                    // Three states, no correctness: the navigator is a heads-up
+                    // display, and a green/red verdict here would be an answer
+                    // key sitting in the sidebar during a timed paper.
+                    const progressState =
+                      stepTotal === 0 || answeredInStep === 0
+                        ? "is-empty"
+                        : answeredInStep >= stepTotal
+                          ? "is-done"
+                          : "is-partial";
 
                     const bookmarked = bookmarks.includes(
                       `${sectionIdx}-${step.key}`
@@ -612,7 +701,7 @@ export default function PaperView() {
                           "q-dot",
                           step.questions.length > 1 ? "is-group" : "",
                           active ? "is-active" : "",
-                          done ? "is-done" : "",
+                          progressState,
                           bookmarked ? "is-bookmarked" : "",
                         ]
                           .filter(Boolean)
@@ -634,6 +723,12 @@ export default function PaperView() {
 
         <div className="q-nav-legend">
           <span>
+            <i className="legend-dot legend-dot--empty" /> пусто
+          </span>
+          <span>
+            <i className="legend-dot legend-dot--partial" /> частично
+          </span>
+          <span>
             <i className="legend-dot legend-dot--done" /> отвечено
           </span>
           <span>
@@ -648,56 +743,61 @@ export default function PaperView() {
       {/* MAIN */}
 
       <main className="paper-content">
-        {/* HEADER */}
+        {/* STICKY TOP — the checked result and the test header ride together,
+            so the score stays on screen while the student walks the keys. */}
 
-        <div className="paper-header-bar">
-          <div className="paper-counter">
-            <span className="paper-counter-section">
-              {currentSection.title}
-            </span>
-            <span className="paper-counter-id">
-              Задание {currentStep?.rangeLabel ?? currentQuestion.id}
-            </span>
-          </div>
+        <div className="paper-top">
+          {reviewing && <CheckPanel onRestart={restartRun} />}
 
-          <div className="paper-progress">
-            <div
-              className="progress-bar"
-              role="progressbar"
-              aria-label="Прогресс по разделу"
-              aria-valuemin={0}
-              aria-valuemax={sectionTotal}
-              aria-valuenow={sectionAnswered}
-            >
-              <div
-                className="progress-fill"
-                style={{ width: `${sectionProgress}%` }}
-              />
+          <div className="paper-header-bar">
+            <div className="paper-counter">
+              <span className="paper-counter-section">
+                {currentSection.title}
+              </span>
+              <span className="paper-counter-id">
+                Задание {currentStep?.rangeLabel ?? currentQuestion.id}
+              </span>
             </div>
 
-            <span className="progress-text">
-              {sectionAnswered}/{sectionTotal}
-            </span>
-          </div>
-
-          <div className="paper-brand">
-            <img
-              className="paper-opri"
-              src={opriLogo}
-              alt="OPRI"
-              aria-hidden="true"
-            />
-
-            {isPractice ? (
-              <div className="timer timer--off" title="Таймер отключён">
-                <TimerOff size={14} aria-hidden="true" />
-                без таймера
+            <div className="paper-progress">
+              <div
+                className="progress-bar"
+                role="progressbar"
+                aria-label="Прогресс по разделу"
+                aria-valuemin={0}
+                aria-valuemax={sectionTotal}
+                aria-valuenow={sectionAnswered}
+              >
+                <div
+                  className="progress-fill"
+                  style={{ width: `${sectionProgress}%` }}
+                />
               </div>
-            ) : (
-              <div className="timer" style={{ color: timeColour }}>
-                {formatTime(timeLeft)}
-              </div>
-            )}
+
+              <span className="progress-text">
+                {sectionAnswered}/{sectionTotal}
+              </span>
+            </div>
+
+            <div className="paper-brand">
+              <img
+                className="paper-opri"
+                src={opriLogo}
+                alt="OPRI"
+                aria-hidden="true"
+              />
+
+              {isPractice ? (
+                <div className="timer timer--off" title="Таймер отключён">
+                  <TimerOff size={14} aria-hidden="true" />
+                  без таймера
+                </div>
+              ) : (
+                <div className="timer" style={{ color: timeColour }}>
+                  {formatTime(timeLeft)}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -705,16 +805,6 @@ export default function PaperView() {
 
         <div key={stepKey} className="question-fade">
           <div className="glass question-card">
-            {/* Watermark: a very low-contrast OPRI mark behind the task, so a
-                screenshot of the paper still carries the source. Purely
-                decorative — hidden from assistive tech. */}
-            <img
-              className="question-watermark"
-              src={opriLogo}
-              alt=""
-              aria-hidden="true"
-            />
-
             <div className="question-header">
               <div className="question-heading">
                 <h1 className="question-title">
@@ -753,7 +843,7 @@ export default function PaperView() {
               onFocusCapture={activateAnswer}
               onClickCapture={activateAnswer}
               onPointerDownCapture={activateAnswer}
-              onBlurCapture={settleTextAnswers}
+              inert={reviewing}
             >
               {grouped ? (
                 <GroupedTask
@@ -767,6 +857,8 @@ export default function PaperView() {
                 />
               )}
             </div>
+
+            {reviewing && <AnswerKey questions={currentStep.questions} />}
           </div>
         </div>
 
@@ -777,7 +869,7 @@ export default function PaperView() {
             ← Назад
           </button>
 
-          {!isPractice && (
+          {!isPractice && !reviewing && (
             <button
               type="button"
               className="control-btn secondary"
@@ -787,21 +879,43 @@ export default function PaperView() {
             </button>
           )}
 
-          <button
-            type="button"
-            className="control-btn secondary"
-            onClick={saveAndExit}
-          >
-            {isPractice ? "К списку" : "Сохранить и выйти"}
-          </button>
+          {!reviewing && (
+            <>
+              <button
+                type="button"
+                className="control-btn secondary"
+                onClick={saveAndExit}
+              >
+                {isPractice ? "К списку" : "Сохранить и выйти"}
+              </button>
 
-          <button type="button" className="control-btn primary" onClick={goNext}>
-            {isLastQuestion
-              ? isPractice
-                ? "Закончить раздел"
-                : "Закончить"
-              : "Дальше →"}
-          </button>
+              <button
+                type="button"
+                className="control-btn primary"
+                onClick={goNext}
+                disabled={
+                  sectionIndex === paperState.sections.length - 1 &&
+                  stepIndex === steps.length - 1
+                }
+              >
+                Дальше →
+              </button>
+
+              <button
+                type="button"
+                className="control-btn control-btn--check"
+                onClick={() => checkRun("manual")}
+                disabled={answeredCount === 0}
+                title={
+                  answeredCount === 0
+                    ? "Сначала ответьте хотя бы на одно задание"
+                    : "Проверить работу и открыть ключи"
+                }
+              >
+                Проверить
+              </button>
+            </>
+          )}
         </div>
       </main>
 

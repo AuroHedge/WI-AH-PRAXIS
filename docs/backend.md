@@ -42,7 +42,9 @@ same-origin and `HttpOnly`.
 
 Username: 3–32 chars, `[a-zA-Z0-9._-]`, unique case-insensitively. Password:
 10–200 code points, at least one letter and one digit, not in the common-password
-list.
+list. The frontend repeats the length and character-class rules from
+`src/lib/password.ts` so the form can reject early — `server/validate.js` stays
+the authority and the two must be changed together.
 
 Rate limited per IP and per username key (8 failures / 15 min → lockout).
 
@@ -125,8 +127,8 @@ serialisation (`413` above that).
 
 ### Notes (authenticated)
 
-A tiny key/value slot used by the focus store. Same shape as progress, higher
-ceiling.
+A tiny key/value slot shared by the client stores. Same shape as progress,
+higher ceiling.
 
 #### `GET /api/notes/:slot`
 
@@ -142,8 +144,13 @@ Missing slot → `{ "data": null, "updatedAt": 0 }` with `200`.
 { "data": { … } }
 ```
 
-`204`. Slot must match the id pattern above. Ceiling: **32 KiB**. The only slot
-in use is `focus` (timer state + checklist).
+`204`. Slot must match the id pattern above. Ceiling: **32 KiB**. Slots in use:
+
+| Slot       | Owner            | Contents |
+| ---------- | ---------------- | -------- |
+| `focus`    | `focusStore.ts`  | timer mode/phase/round, remaining seconds, checklist |
+| `level`    | `levelStore.ts`  | `answered`, `solved[]`, `focusMinutes` |
+| `attempts` | `attemptStore.ts`| the checked-run log, trimmed client-side to ≤ 28 KiB so it stays under the ceiling |
 
 ### Errors
 

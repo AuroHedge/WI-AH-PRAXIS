@@ -31,10 +31,10 @@ export const TIMER_NOTIFICATIONS = {
     duration: 6000,
   },
 
-  /** Fires once, when the mock's clock reaches zero. */
+  /** Fires once, when the mock's clock reaches zero. The run is checked. */
   timeUp: {
     title: "Время вышло",
-    description: "Вы можете продолжить работу.",
+    description: "Вариант проверен, ключи открыты.",
     type: "danger",
     duration: 7000,
   },
@@ -46,7 +46,7 @@ export const FOCUS_NOTIFICATIONS = {
   /** Plain timer: the single session ran out. */
   sessionFinished: (minutes: number): NotificationCopy => ({
     title: `Сессия на ${minutes} минут закрыта`,
-    description: "Можно сделать короткий перерыв.",
+    description: "Сессия записана в историю.",
     type: "success",
   }),
 
@@ -61,7 +61,7 @@ export const FOCUS_NOTIFICATIONS = {
   /** Pomodoro: a break ran out; the work clock is waiting to be started. */
   breakFinished: {
     title: "Перерыв закончился",
-    description: "Можно продолжать работу.",
+    description: "Рабочий таймер ждёт запуска.",
     type: "info",
   },
 } as const;
@@ -75,3 +75,28 @@ export const ACCOUNT_NOTIFICATIONS = {
     type: "success",
   },
 } as const satisfies Record<string, NotificationCopy>;
+
+/* --------------------------------------------------------------------- XP */
+
+export const XP_NOTIFICATIONS = {
+  /**
+   * Every award is announced, because XP no longer trickles in per answer: it
+   * is paid once, when a run is checked. `key` keeps a run's award to a single
+   * card even if two awards land in the same tick.
+   */
+  awarded: (gained: number, total: number, title: string): NotificationCopy => ({
+    title: `+${gained} XP · Praxis EduXP`,
+    description: `Всего ${total} XP · ${title}`,
+    type: "success",
+    duration: 4200,
+  }),
+
+  /** A finished run that added no new XP (a repeat of an already-paid run). */
+  unchanged: (total: number, title: string): NotificationCopy => ({
+    title: "XP не изменился",
+    description: `Всего ${total} XP · ${title}`,
+    type: "info",
+    duration: 4000,
+  }),
+} as const;
+

@@ -12,12 +12,8 @@ npm run build     # tsc -b && vite build
 
 `npm run build` is the real gate — it typechecks and bundles.
 
-Current lint state: **3 errors and 1 warning, all pre-existing.** They are:
-
-- `@typescript-eslint/no-explicit-any` in `src/types/paper.ts`
-  (`userAnswer: any`) and `src/types/attempt.ts`;
-- a `react-hooks/immutability` warning in
-  `src/components/Notifications/NotificationCenter.tsx`.
+Current lint state: **2 errors, all pre-existing** — `@typescript-eslint/no-explicit-any`
+in `src/types/paper.ts` (`userAnswer: any`) and `src/types/attempt.ts`.
 
 `userAnswer` is genuinely polymorphic (string, number, boolean, array, object
 depending on `type`), so the `any` is deliberate; narrowing it is a nice cleanup
@@ -67,8 +63,11 @@ has to outlive the component belongs in `src/lib/`, not in the component.
 - Paper position/clock/bookmarks → `src/lib/storage.ts` only.
 - Focus timer/checklist → `src/lib/focusStore.ts` only.
 - Theme → `src/lib/theme.ts` only.
+- Level counters → `src/lib/levelStore.ts` only.
+- Checked attempts → `src/lib/attemptStore.ts` only.
+- Interface preferences → `src/lib/prefs.ts` only.
 
-Do not add a fourth persistence mechanism. Both stores follow the same pattern:
+Do not add another persistence mechanism. Every store follows the same pattern:
 synchronous in-memory cache for reads, local mirror for reload safety, debounced
 server write, `pagehide` flush, reset on logout. Copy that shape if you need a
 new synced value, and add a `notes` slot rather than a new table.
@@ -89,14 +88,18 @@ These are real and documented so nobody rediscovers them as bugs:
 | --- | --- |
 | Listening audio | Content uses `<audiofile>` markers; the renderer shows a placeholder card. No audio files ship. |
 | `/modules` | Stub page. The route and sidebar entry exist, the content does not. |
-| No review/results screen | Answers are never persisted, so there is nothing to score after the fact. `PaperResults.tsx` / `PaperReview.tsx` exist but are not routed. |
+| Answer keys live in the bundle | Checking is client-side against `correctAnswer` / `correctHighlights`, so a determined student can read the key out of `dist/`. This is a trainer, not a proctored exam. |
+| No cross-device answer draft | Answers are in memory until «Проверить», so a reload mid-paper returns with the clock but blank answers. |
 | `src/exam/` | Six empty files (`bookmarks.ts`, `ExamContext.tsx`, `marking.ts`, `progress.ts`, `timer.ts`, `useExam.ts`) left over from an abandoned attempt layer. Safe to delete once nothing imports them — currently nothing does. |
+| `PaperResults.tsx` / `PaperReview.tsx` / `PaperAttempt.tsx` | Old results screens, not routed. `CheckPanel` + `AnswerKey` replaced them. |
 | Duplicate stylesheets | `src/styles/tokens.css`, `typography.css`, `utilities.css`, `animations.css` are superseded by `src/design/` and not imported by `main.tsx`. |
 | Unused assets | `src/assets/hero.png`, `praxis dark site.svg`, `praxis dark small site.svg`, `praxis light site.svg`, `praxis light small site.svg` are not referenced. |
 | Paper id mismatch | `municipal2025.ts` exports `id: "municipal-2024"`, so the route is `/paper/municipal-2024`. Changing it orphans saved progress rows. |
 | `oldmunic.ts` | An older variant, not in the content registry, so never rendered. |
 | Route param name | `/paper/:attemptId` actually receives the paper id. Renaming it is safe but touches the router and `PaperView`. |
-| Answers and switching | Because answers are in-memory, opening a section in practice and returning to the mock loses what you typed there. Position and clock survive. |
+| Answers and switching | Opening a section in practice and returning to the mock loses what you typed there. Position and clock survive. |
+| No CI | `build` and `lint` are local habits, not a pipeline. |
+| Mock clock is relative | `timeLeft` is stored as remaining seconds rather than an absolute deadline, so a backgrounded tab loses the seconds it was asleep. The focus timer does better; the paper clock should follow it. |
 
 ## Where to start
 

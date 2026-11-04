@@ -1,0 +1,149 @@
+/* ------------------------------------------------------------
+   CHECK PANEL
+   The checked run, pinned above the paper.
+
+   Two lines: the numbers and the actions, then the supporting
+   facts. It is a summary strip, not a report — the keys under each
+   task carry the detail, and a second table of the same mistakes
+   would be the same data twice.
+   ------------------------------------------------------------ */
+
+.check-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 0 11px;
+  border-bottom: 1px solid var(--opri-border);
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+}
+
+.check-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.check-percent {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.check-fraction {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--opri-hover);
+}
+
+/* The action pair is pushed to the right edge so the numbers keep the left. */
+.check-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.check-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--opri);
+  background: var(--opri);
+  color: var(--on-amber);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.check-cta:hover {
+  background: var(--opri-hover);
+  border-color: var(--opri-hover);
+}
+
+.check-cta--ghost {
+  border-color: var(--opri-border);
+  background: transparent;
+  color: var(--opri-hover);
+}
+
+.check-cta--ghost:hover {
+  background: rgba(var(--opri-rgb), 0.1);
+  border-color: var(--opri);
+  color: var(--opri-hover);
+}
+
+/* Facts are separated by a middot rule rather than by boxes: four short
+   numbers do not need four borders. */
+.check-facts {
+  display: flex;
+  align-items: center;
+  gap: 4px 0;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.check-facts > span {
+  white-space: nowrap;
+}
+
+.check-facts > span + span::before {
+  content: "·";
+  margin: 0 9px;
+  color: var(--opri-border);
+}
+
+.check-xp {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  padding-left: 20px;
+  border-left: 1px solid var(--opri-border);
+}
+
+.check-xp-name {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--opri-hover);
+}
+
+.check-xp-value {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .check-xp {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .check-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .check-cta {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

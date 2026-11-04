@@ -87,15 +87,6 @@ function sanitize(value: Partial<LevelSnapshot> | null): LevelSnapshot {
 let state: LevelSnapshot = sanitize(readPersisted());
 const listeners = new Set<() => void>();
 
-/**
- * Keys already counted during this page view.
- *
- * In memory on purpose: a reload is a new practice run, so answering the same
- * task again legitimately counts again. Within a run it does not, which is what
- * stops a student from farming the bar by toggling one option back and forth.
- */
-let countedThisRun = new Set<string>();
-
 function persist() {
   try {
     localStorage.setItem(
@@ -199,7 +190,7 @@ export async function hydrateLevels() {
 
 export function resetLevelCache() {
   state = freshState();
-  countedThisRun = new Set();
+  paidRuns = new Set();
   resync = false;
 
   if (syncTimer) {
@@ -219,47 +210,54 @@ export function resetLevelCache() {
 function emit() {
   persist();
   scheduleSync();
-
-  // While a timed paper is open the counters still advance, but the badge stays
-  // still: a bar that jumps on a right answer is an answer key. See
-  // `pauseLevelDisplay`.
-  if (publishPaused) return;
-
   listeners.forEach((listener) => listener());
 }
 
 /* ------------------------------------------------------------- awarding */
 
 /**
- * Start a fresh run.
+ * Run ids that already paid.
  *
- * Called when a paper is opened: answers live in memory and are gone on
- * reload, so reopening a paper is a new run and re-answering the same tasks
- * counts again. Within one run, toggling an option back and forth does not.
+ * In memory on purpose. A finished attempt is stored in the history and can
+ * only be re-read there, so the only realistic double-pay is checking the same
+ * mounted paper twice — exactly what this set catches.
  */
-export function resetRunCounters() {
-  countedThisRun = new Set();
-}
+let paidRuns = new Set<string>();
+
+export type Award = {
+  xp: number;
+  /** XP this action paid. `0` when the run had already been paid. */
+  gained: number;
+  /** Newly mastered tasks in this award. */
+  solved: number;
+  /** Answers newly counted in this award. */
+  answered: number;
+};
 
 /**
- * Record committed answers.
+ * Close a run: record every answer it holds and pay its XP.
  *
- * Monotone within a run: a task that was answered wrong and then fixed pays
- * accuracy once, and flipping it back to wrong takes nothing away. The
- * correctness bonus is lifetime-once per task, which is why `solved` is a set.
+ * This is the only answer-awarding path. It runs when an attempt is checked —
+ * the mock's «Проверить» and the practice section's «Закончить» — never during
+ * the paper. `paid` is keyed on the run id so a second check of the same run
+ * pays nothing, while a fresh run pays again: re-practising is real work.
  */
-export function awardAnswers(graded: GradedAnswer[]) {
-  if (graded.length === 0) return;
+export function awardRun(
+  runId: string,
+  graded: GradedAnswer[]
+): Award {
+  if (graded.length === 0 || paidRuns.has(runId)) {
+    return { xp: currentXp(), gained: 0, solved: 0, answered: 0 };
+  }
 
-  let answered = state.answered;
+  paidRuns.add(runId);
+
+  const before = currentXp();
+
   const solved = new Set(state.solved);
+  const solvedBefore = solved.size;
 
   graded.forEach(({ key, correct }) => {
-    if (!countedThisRun.has(key)) {
-      countedThisRun.add(key);
-      answered += 1;
-    }
-
     if (correct) solved.add(key);
   });
 
@@ -271,19 +269,48 @@ export function awardAnswers(graded: GradedAnswer[]) {
         // the ceiling is sized far above today's content.
         Array.from(solved).slice(-MAX_SOLVED);
 
-  if (answered === state.answered && nextSolved === state.solved) return;
+  state = {
+    answered: state.answered + graded.length,
+    solved: nextSolved,
+    focusMinutes: state.focusMinutes,
+  };
 
-  state = { ...state, answered, solved: nextSolved };
+  const after = currentXp();
+
   emit();
+
+  return {
+    xp: after,
+    gained: after - before,
+    solved: nextSolved.length - solvedBefore,
+    answered: graded.length,
+  };
+}
+
+function currentXp() {
+  return xpFrom({
+    answered: state.answered,
+    correct: state.solved.length,
+    focusMinutes: state.focusMinutes,
+  });
 }
 
 /** Credit completed work-session minutes. Breaks are not study time. */
-export function awardFocusMinutes(minutes: number) {
+export function awardFocusMinutes(minutes: number): Award {
   const safe = Math.max(0, Math.floor(minutes));
-  if (safe === 0) return;
+
+  if (safe === 0) {
+    return { xp: currentXp(), gained: 0, solved: 0, answered: 0 };
+  }
+
+  const before = currentXp();
 
   state = { ...state, focusMinutes: state.focusMinutes + safe };
   emit();
+
+  const after = currentXp();
+
+  return { xp: after, gained: after - before, solved: 0, answered: 0 };
 }
 
 /* --------------------------------------------------------------- hooks */
@@ -313,27 +340,4 @@ export function useLevels() {
       })
     ),
   };
-}
-
-/* ------------------------------------------------- frozen display */
-
-/**
- * Keep the badge still while a timed paper is open.
- *
- * Both surfaces are visible during an exam, and a bar that jumps further on a
- * right answer than a wrong one is an answer key: watch the bar, learn the
- * verdict. Counters are still recorded and persisted — they are simply not
- * published to the UI until the paper closes.
- */
-let publishPaused = false;
-
-export function pauseLevelDisplay() {
-  publishPaused = true;
-}
-
-export function resumeLevelDisplay() {
-  if (!publishPaused) return;
-
-  publishPaused = false;
-  listeners.forEach((listener) => listener());
 }

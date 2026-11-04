@@ -1,0 +1,85 @@
+/* ------------------------------------------------------------
+   ANSWER KEY
+   Sits under a checked task. No border, no tint: the verdict
+   colour on the given answer is the whole signal.
+   ------------------------------------------------------------ */
+
+.answer-key {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--fg-rgb), 0.1);
+}
+
+.answer-key-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.answer-key-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-key-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 4px 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.answer-key-id {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.answer-key-given {
+  min-width: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.answer-key-value {
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.answer-key-row.is-wrong .answer-key-given {
+  color: var(--danger);
+}
+
+.answer-key-row.is-wrong .answer-key-value {
+  color: var(--success);
+}
+
+.answer-key-row.is-correct .answer-key-given {
+  color: var(--text-secondary);
+}
+
+.answer-key-row.is-correct .answer-key-value {
+  color: var(--success);
+}
+
+@media (max-width: 640px) {
+  .answer-key-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .answer-key-value {
+    grid-column: 2;
+  }
+}

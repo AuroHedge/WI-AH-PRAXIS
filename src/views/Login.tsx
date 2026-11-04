@@ -5,6 +5,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole, User } from "lucide-react";
 import { useAuth } from "../auth/context";
 import { useTheme } from "../lib/theme";
 import { ApiError, api } from "../lib/api";
+import { PASSWORD_HINT, checkPassword } from "../lib/password";
 import { papers } from "../content";
 import { getCombinedStats } from "../lib/paperStats";
 
@@ -81,6 +82,17 @@ export default function Login() {
     if (mode === "register" && password !== confirm) {
       setError("Пароли не совпадают");
       return;
+    }
+
+    // Checked here rather than after the round trip: the rules are fixed, so
+    // the answer does not need a request to become known.
+    if (mode === "register") {
+      const problem = checkPassword(password);
+
+      if (problem) {
+        setError(problem);
+        return;
+      }
     }
 
     setBusy(true);
@@ -192,6 +204,10 @@ export default function Login() {
                   {reveal ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </span>
+
+              {mode === "register" ? (
+                <span className="login-hint">{PASSWORD_HINT}</span>
+              ) : null}
             </label>
 
             {mode === "register" ? (

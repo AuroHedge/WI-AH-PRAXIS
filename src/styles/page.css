@@ -126,7 +126,7 @@
 }
 
 .panel-title--accent {
-  color: var(--opri-hover);
+  color: var(--accent-hover);
 }
 
 .panel-link {

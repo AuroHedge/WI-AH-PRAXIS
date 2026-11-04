@@ -51,7 +51,26 @@ that way flips automatically. Hairlines, hover fills, inert borders and inert
 text all follow this pattern.
 
 `--elevated-rgb` exists specifically for surfaces that need translucency over
-content — the sticky paper header and notification toasts.
+content — the sticky paper top sheet, notification toasts and the glass answer
+controls.
+
+### Colour rules
+
+Two brand colours, and a module picks **one** of them rather than mixing:
+
+- **Purple** (`--accent`) is the app's primary: CTAs, active navigation, the
+  dashboard's EduXP module, the current questions, progress bars.
+- **Amber** (`--opri`) is secondary: the paper's own chrome (header rule, timer,
+  check/result strip), bookmarks, the focus timer.
+
+A module that mixes them reads as two modules. Concretely, the dashboard's
+`EduXpPanel` is purple in its bar, its rank name and its heading — it does not
+turn amber at high tiers. The paper view's `CheckPanel` is amber throughout,
+including its primary CTA, because it sits inside the amber paper sheet.
+
+Semantic colours (`--danger` red, `--success` green) are for verdicts and
+nothing else, and they must never appear during a timed paper: the navigator
+uses them for *progress*, not correctness.
 
 ### Semantic
 
@@ -71,8 +90,9 @@ content — the sticky paper header and notification toasts.
 ```
 
 Used sparingly: the sidebar active pill, the saved-bookmark chip, notification
-variants. Light mode uses a downward shadow rather than a blurred halo, because
-a blurred glow on white just smudges.
+variants, the sticky paper top sheet, and the navigator dot glows. Light mode
+uses a downward shadow rather than a blurred halo, because a blurred glow on
+white just smudges.
 
 ### Other tokens
 
@@ -143,11 +163,20 @@ backdrop blur, no drop shadows on cards.
 
 Two documented exceptions, where translucency earns its keep:
 
-1. **Sticky paper header** (`.paper-view .paper-header-bar`) — floats over long
-   scrolling passages, so it uses `rgba(var(--elevated-rgb), …)` +
-   `backdrop-filter: blur() saturate()` and a soft glow.
+1. **Sticky paper top sheet** (`.paper-view .paper-top`) — the test header plus
+   the checked-result strip, floating over long scrolling passages, so it uses
+   `rgba(var(--elevated-rgb), …)` + `backdrop-filter: blur() saturate()` and a
+   soft amber glow.
 2. **Notifications** (`.notification`) — stack over arbitrary page content, so
    they use the same recipe plus a per-variant tinted border and halo.
+
+A third, narrower case: **answer controls inside a task** (`.mcq-option`,
+`.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
+`.transformation-row`, `.correction-row`, `.qp-bank`) are liquid glass —
+translucent elevated fill plus `blur(10px)`. The reason is the watermark: a
+solid control punches an opaque hole through the OPRI mark behind it, so the
+controls let it read through softly instead. This applies only inside
+`.paper-view`; it is not a general "make inputs glassy" rule.
 
 ### Glows
 
@@ -201,9 +230,10 @@ shape of the container *is* the progress bar.
   offsets.
 - `src/layout/Sidebar/Sidebar.css` — the rail, collapsed mode, active pill.
 
-Z-index order is fixed: page content < notifications (400). No floating widget
-lives above the page any more — the focus countdown moved into the browser tab
-title, see [frontend.md](frontend.md#focus-timer).
+Z-index order is fixed: page content < sticky paper top sheet (12) <
+notifications (400) < confetti layer (450). No floating widget lives above the
+page any more — the focus countdown sits in the sidebar rail, see
+[frontend.md](frontend.md#focus-timer).
 
 ## Theme switching
 
@@ -259,36 +289,31 @@ appears as a credit, not a brand. It has exactly three placements:
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Over the question card    | `question-watermark`  | 17% opacity (16% light), greyscale, `pointer-events: none` |
+| Inside the question card  | `.question-card::before` | mask of the mark, ~6% of `--text`, centred |
 
-The card watermark is **sticky, not absolute**. An absolutely positioned mark is
-pinned to one spot inside the card, so on a long reading passage it leaves the
-viewport the moment you scroll and appears in none of the later screenshots —
-which defeats the point. `position: sticky; top: 50vh` plus
-`transform: translateY(-50%)` parks its centre in the middle of the viewport for
-as long as any part of the card is visible; `align-self: center` does the same
-horizontally. Its `margin-bottom` is negative by exactly its own rendered height
-(`width / 4.94`, the artwork's aspect ratio) plus the card's 18px flex gap, so
-it occupies no layout space.
+The card watermark is a **mask on a pseudo-element**, not an `<img>`. The
+pseudo covers the card exactly (`inset: 0`), so the mark is sized and positioned
+relative to the card and can never slide out of a short task or leak past the
+card's edge on a long one — both of which the old `position: sticky` `<img>`
+did. `mask-size: min(var(--mark-w), 84%) auto` keeps it inside the padding even
+on a narrow phone, and `--mark-w: clamp(300px, 40vw, 620px)` keeps it legible on
+a wide display (a fixed pixel width made it a postage stamp).
 
-Size is driven by one variable on the card, `--mark-w: clamp(300px, 40vw,
-620px)`, because the mark and the negative margin must agree. A fixed pixel
-width was the earlier bug: it was legible on a laptop and a postage stamp on a
-wide display.
+Layering is the subtle part. The card sets `isolation: isolate` and the pseudo
+sits at `z-index: -1`: inside its own stacking context, a negative-index child
+paints above the element's background but **below every descendant**. That is
+the only reliable way to keep the mark under the content, because
+`.answer-surface` is `display: contents` and therefore untouchable by a
+`> *` z-index rule.
 
-It is **greyscale, and brightened before it is faded**. The source artwork is
-amber, which sits at roughly mid-luminance; a plain `grayscale(1)` therefore
-produced a mid-grey that disappeared into both the dark card and the white one.
-The dark theme applies `grayscale(1) brightness(2.4)` at 17% opacity to lift the
-mark above the surface; the light theme inverts the direction with
-`grayscale(1) brightness(0.45)` at 16%, so it reads as ink rather than haze.
+Colour comes from `background-color: var(--text)` at ~5.8% opacity, so the theme
+supplies the ink: white on the dark card, near-black on the white one. The
+source artwork is amber and its canvas was trimmed to `viewBox="44 238 1196
+242"` so it fills the mask box.
 
-It is decorative (`alt=""`, `aria-hidden`) and sits at `z-index: 0` under a
-`.question-card > :not(.question-watermark)` rule that lifts content back to
-`z-index: 1`.
-
-The mark's canvas was trimmed to `viewBox="44 238 1196 242"` so it fills its
-box.
+Answer controls over the mark are liquid glass (see
+[Surfaces](#surfaces)): a translucent fill would be pointless if the controls
+themselves were opaque.
 
 ## Motion
 

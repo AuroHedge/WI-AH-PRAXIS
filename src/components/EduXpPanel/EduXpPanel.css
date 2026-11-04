@@ -1,0 +1,184 @@
+/* ------------------------------------------------------------
+   EDUXP PANEL
+   The ladder's main surface on the dashboard.
+
+   Flat like every other panel: no gradient, no glass. The only
+   decoration is the accent rule under the rank, which is the
+   progress bar itself.
+   ------------------------------------------------------------ */
+
+.eduxp-panel {
+  gap: 18px;
+}
+
+.eduxp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.eduxp-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.eduxp-tier {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.eduxp-rank-main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.eduxp-level {
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+/* Latin rank name. Display face, because it is a label rather than a value. */
+.eduxp-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--accent-hover);
+}
+
+.eduxp-xp {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.eduxp-bar-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.eduxp-bar-legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.eduxp-bar {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--fg-rgb), 0.09);
+}
+
+.eduxp-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Stats row. Dividers instead of cards: five numbers do not need five boxes. */
+.eduxp-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0;
+  padding-top: 4px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.eduxp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px 0 0;
+}
+
+.eduxp-stat + .eduxp-stat {
+  padding-left: 16px;
+  border-left: 1px solid rgba(var(--fg-rgb), 0.07);
+}
+
+.eduxp-stat-value {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.eduxp-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.eduxp-foot {
+  margin: 0;
+  padding-top: 2px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------
+   COLOUR
+
+   One accent for the whole module. The ladder is purple everywhere
+   it appears — bar, rank name, level — so the block reads as one
+   object rather than a mix of brand colours. Rank is carried by the
+   number and the name, not by repainting the panel.
+   ------------------------------------------------------------ */
+
+@media (max-width: 860px) {
+  .eduxp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .eduxp-stat {
+    padding-right: 0;
+  }
+
+  .eduxp-stat + .eduxp-stat {
+    padding-left: 12px;
+  }
+
+  /* Third cell starts a new row, so no left rule on it. */
+  .eduxp-stats .eduxp-stat:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .eduxp-level {
+    font-size: 36px;
+  }
+
+  .eduxp-title {
+    font-size: 18px;
+  }
+
+  .eduxp-stats {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 12px;
+  }
+}

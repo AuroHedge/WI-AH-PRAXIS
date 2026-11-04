@@ -2,6 +2,7 @@ import { papers } from "../content";
 
 import PaperCard from "../components/PaperCard/PaperCard";
 import PracticeCard from "../components/PracticeCard/PracticeCard";
+import PaperHistory from "../components/AttemptHistory/PaperHistory";
 
 import "./Papers.css";
 
@@ -57,6 +58,19 @@ export default function Papers() {
           )}
         </div>
       </section>
+
+      {/* HISTORY ---------------------------------------------------- */}
+
+      {papers.map((paper) => (
+        <section key={paper.id} className="papers-block">
+          <div className="papers-block-head">
+            <h2>История попыток</h2>
+            <span className="papers-block-meta">{paper.title}</span>
+          </div>
+
+          <PaperHistory paper={paper} />
+        </section>
+      ))}
     </div>
   );
 }
