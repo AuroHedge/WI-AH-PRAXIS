@@ -65,9 +65,13 @@ Two brand colours, and a module picks **one** of them rather than mixing:
 
 The one-colour rule is **scoped to the dashboard**, not the whole site. On the
 dashboard, a module is one colour end to end: `EduXpPanel` and the focus module
-(`.dash-focus`) are solid amber — border, fill, heading, chip, value and CTA all
-switch together — while the paper and sections modules are purple. A module that
-mixes them reads as two modules stapled together.
+(`.dash-focus`) are amber — border, fill, heading, chip, value and CTA all switch
+together — while the paper and sections modules are purple. A module that mixes
+them reads as two modules stapled together.
+
+The EduXP module is amber *and* glass; the focus module is amber and solid. That
+is not a mix of colours — the glass is a fill treatment, and its corner glow is
+the same amber at low alpha. See [Surfaces](#surfaces).
 
 Elsewhere amber is ordinary interface colour, so the rule does not force it out.
 The paper view's `CheckPanel` is amber throughout, including its primary CTA,
@@ -205,14 +209,23 @@ Two documented exceptions, where translucency earns its keep:
 A third, narrower case: **answer controls inside a task** (`.mcq-option`,
 `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
 `.transformation-row`, `.correction-row`, `.qp-bank`) are liquid glass —
-`rgba(var(--elevated-rgb), 0.2)` plus `blur(10px) saturate(1.15)`. The reason is
+`rgba(var(--elevated-rgb), 0.24)` plus `blur(10px) saturate(1.15)`. The reason is
 the watermark: a solid control punches an opaque hole through the OPRI mark
 behind it, so the controls let it read through. The fill has been walked down
-three times on purpose — `0.55`, then `0.34`, then `0.26`, now `0.2` — because
-each step up in opacity made the mark harder to see, and the point of the layer
-is that both the mark and the label win. Legibility is held by the blur, not the
-fill. This applies only inside `.paper-view`; it is not a general "make inputs
-glassy" rule.
+three times on purpose — `0.55`, then `0.34`, then `0.26`, then `0.2` — and back
+up one notch to `0.24`, because at `0.2` the hairline border around an otherwise
+transparent row read as a hole in the card instead of a control. Legibility is
+held by the blur, not the fill. This applies only inside `.paper-view`; it is
+not a general "make inputs glassy" rule.
+
+A fourth exception, and the only **module** that is glass rather than flat: the
+**EduXP panel on the dashboard** (`.panel.eduxp-panel`). It uses
+`rgba(var(--opri-rgb), 0.085)` plus `blur(22px) saturate(1.35)`, a hairline
+top highlight and one soft amber radial in the corner behind the content. A flat
+amber fill at that size read as a very large label; the glass gives the ladder
+depth without introducing a second colour, since the glow is the same amber at
+low alpha. It is scoped to this panel — every other rectangular module stays
+solid.
 
 ### Glows
 
