@@ -35,6 +35,7 @@ import {
   validatePassword,
 } from "./validate.js";
 import { registerModuleRoutes } from "./modules.js";
+import { registerListeningRoutes } from "./listening.js";
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -442,6 +443,10 @@ route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
 /* ---- module library (developer PDFs) ---- */
 
 registerModuleRoutes(route, { requireUser, assertAuthRequest });
+
+/* ---- listening library (audio for mock papers) ---- */
+
+registerListeningRoutes(route, { requireUser });
 
 /* ---- static SPA (production) ---- */
 

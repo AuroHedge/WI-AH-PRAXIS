@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, User } from "lucide-react";
 
@@ -8,8 +8,14 @@ import { ApiError, api } from "../lib/api";
 import { PASSWORD_HINT, checkPassword } from "../lib/password";
 import { papers } from "../content";
 import { getCombinedStats } from "../lib/paperStats";
+import { playCue } from "../lib/uiSound";
 
 import BetaRibbon from "../components/BetaRibbon/BetaRibbon";
+
+import tabSound from "../assets/sfx/sidebar select.ogg";
+import revealSound from "../assets/sfx/collapse.ogg";
+import submitSound from "../assets/sfx/jump in.ogg";
+import errorSound from "../assets/sfx/notification.ogg";
 
 import logoDark from "../assets/praxis-logo-dark-theme.svg";
 import logoLight from "../assets/praxis-logo-light-theme.svg";
@@ -35,6 +41,14 @@ export default function Login() {
   const [site, setSite] = useState<{ users: number; answers: number } | null>(
     null
   );
+
+  // The same cue set the signed-in app uses, so the first click on the login
+  // screen does not feel like a different product. One element per cue because
+  // rewinding a single element cuts off its own tail.
+  const tabRef = useRef<HTMLAudioElement>(null);
+  const revealRef = useRef<HTMLAudioElement>(null);
+  const submitRef = useRef<HTMLAudioElement>(null);
+  const errorRef = useRef<HTMLAudioElement>(null);
 
   const platform = papers.reduce(
     (acc, entry) => {
@@ -82,6 +96,7 @@ export default function Login() {
     setError(null);
 
     if (mode === "register" && password !== confirm) {
+      playCue(errorRef);
       setError("Пароли не совпадают");
       return;
     }
@@ -92,11 +107,13 @@ export default function Login() {
       const problem = checkPassword(password);
 
       if (problem) {
+        playCue(errorRef);
         setError(problem);
         return;
       }
     }
 
+    playCue(submitRef);
     setBusy(true);
 
     try {
@@ -108,6 +125,7 @@ export default function Login() {
 
       navigate(from, { replace: true });
     } catch (cause) {
+      playCue(errorRef);
       setError(
         cause instanceof ApiError ? cause.message : "Не удалось выполнить запрос"
       );
@@ -136,6 +154,7 @@ export default function Login() {
               aria-selected={mode === "login"}
               className={`login-tab${mode === "login" ? " is-active" : ""}`}
               onClick={() => {
+                playCue(tabRef);
                 setMode("login");
                 setError(null);
               }}
@@ -149,6 +168,7 @@ export default function Login() {
               aria-selected={mode === "register"}
               className={`login-tab${mode === "register" ? " is-active" : ""}`}
               onClick={() => {
+                playCue(tabRef);
                 setMode("register");
                 setError(null);
               }}
@@ -173,7 +193,7 @@ export default function Login() {
                   autoCorrect="off"
                   spellCheck={false}
                   maxLength={32}
-                  placeholder="artem_gulov"
+                  placeholder="например, artem_gulov"
                   required
                 />
               </span>
@@ -194,14 +214,17 @@ export default function Login() {
                     mode === "login" ? "current-password" : "new-password"
                   }
                   maxLength={200}
-                  placeholder="ваш пароль"
+                  placeholder={mode === "login" ? "ваш пароль" : "минимум 10 символов"}
                   required
                 />
 
                 <button
                   type="button"
                   className="login-reveal"
-                  onClick={() => setReveal((value) => !value)}
+                  onClick={() => {
+                    playCue(revealRef);
+                    setReveal((value) => !value);
+                  }}
                   aria-label={reveal ? "Скрыть пароль" : "Показать пароль"}
                   tabIndex={-1}
                 >
@@ -228,7 +251,7 @@ export default function Login() {
                     onChange={(event) => setConfirm(event.target.value)}
                     autoComplete="new-password"
                     maxLength={200}
-                    placeholder="ещё раз"
+                    placeholder="повторите пароль"
                     required
                   />
                 </span>
@@ -284,7 +307,7 @@ export default function Login() {
 
           <ul className="login-side-list">
             <li>Прогресс, закладки и позиция сохраняются за аккаунтом.</li>
-            <li>Полный вариант с таймером или отдельные разделы без него.</li>
+            <li>Полные пробники или банки задач под конкретные навыки.</li>
             <li>Фокус-таймер и чек-лист на каждой странице.</li>
           </ul>
 
@@ -294,6 +317,11 @@ export default function Login() {
           </div>
         </div>
       </aside>
+
+      <audio ref={tabRef} src={tabSound} preload="auto" />
+      <audio ref={revealRef} src={revealSound} preload="auto" />
+      <audio ref={submitRef} src={submitSound} preload="auto" />
+      <audio ref={errorRef} src={errorSound} preload="auto" />
     </div>
   );
 }

@@ -1,0 +1,198 @@
+/* ------------------------------------------------------------
+   LISTENING PLAYER
+   A custom transport around a hidden <audio>. No gradients: the seek bar is
+   flat fills, the track is a hairline. Height is fixed so a page with the
+   player does not shift when metadata lands.
+   ------------------------------------------------------------ */
+
+.listening-player {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  border: 1px solid var(--panel-border);
+  background: rgba(var(--elevated-rgb), 0.185);
+  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+}
+
+.listening-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.listening-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  color: var(--accent);
+}
+
+.listening-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.listening-heading strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+}
+
+.listening-heading span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.listening-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.listening-play,
+.listening-restart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  border: 1px solid var(--panel-border);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.listening-play {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.listening-play:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.listening-restart {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-muted);
+}
+
+.listening-restart:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+.listening-play:disabled,
+.listening-restart:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Flat filled track: the filled part is a solid accent bar, not a gradient. */
+.listening-seek {
+  flex: 1;
+  min-width: 0;
+  height: 4px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--accent) 0 var(--progress, 0%),
+    var(--panel-border) var(--progress, 0%) 100%
+  );
+  cursor: pointer;
+}
+
+.listening-seek::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent);
+}
+
+.listening-seek::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.listening-seek:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.listening-seek:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 3px;
+}
+
+/* Same wording and shape as the old placeholder so content bugs stay obvious. */
+.listening-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0 0 18px;
+  padding: 14px 16px;
+  border-radius: var(--radius-m);
+  border: 1px dashed var(--panel-border);
+  color: var(--text-muted);
+}
+
+.listening-empty > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.listening-empty div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.listening-empty strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.listening-empty span {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 520px) {
+  .listening-player,
+  .listening-empty {
+    padding: 12px;
+  }
+}

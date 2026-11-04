@@ -31,13 +31,15 @@ export default function TrueFalseTask({ items, setAnswer }: Props) {
   };
 
   const instructions = taskInstructions(items[0]?.prompt).join(" ");
-  const hasAudio = /<audiofile>/i.test(items[0]?.prompt ?? "");
+  // The marker may name its track (`<audiofile municipal-2025/l1.mp3>`).
+  const audioMarker = /<audiofile(?:\s+[^>]*)?>/i.exec(items[0]?.prompt ?? "")?.[0];
 
   return (
     <div className="question-body">
       <QuestionPrompt
+        audioLabel={items[0]?.title?.replace(/\s*-\s*Item\s*\d+$/i, "")}
         text={`${instructions ? `| ${instructions}\n\n` : ""}${
-          hasAudio ? "<audiofile>" : ""
+          audioMarker ?? ""
         }`}
       />
 

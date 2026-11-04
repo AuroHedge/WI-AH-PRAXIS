@@ -74,8 +74,8 @@ You may earn up to 13 points in this segment.
             prefix: "1",
             task: "listening-1",
             title: "Task 1",
-            audio: true,
-            instructions: `Listen to two parts of a guided tour of historic buildings in Moscow and decide whether the following five statements are TRUE, FALSE or NOT STATED according to the text you hear.`,
+            audioFile: "municipal-2025-7-8/listening-1",
+            instructions: `Listen to two parts of a guided tour of historic buildings in Moscow and decide whether the following five statements are TRUE, FALSE or NOT STATED according to the text you hear. After that, answer seven more questions. You will hear the text three times.`,
           },
           [
             {
@@ -112,8 +112,8 @@ You may earn up to 13 points in this segment.
             task: "listening-2",
             title: "Task 2",
             start: 6,
-            audio: true,
-            instructions: `Listen to the same tour and answer seven more questions. Choose the correct answer (A, B or C).`,
+            audioFile: "municipal-2025-7-8/listening-2",
+            instructions: `Listen to the same tour and answer the questions. Choose the correct answer (A, B or C).`,
           },
           [
             {
@@ -172,7 +172,7 @@ You may earn up to 13 points in this segment.
           {
             id: "12",
             title: "Task 3 - Item 12",
-            prompt: `<audiofile>
+            prompt: `<audiofile municipal-2025-7-8/listening-2>
 
 12. Mark all the people that stayed at the building that became the British Ambassador's residence, according to the tour guide:
 `,
@@ -252,7 +252,7 @@ You may earn up to 19 points in this segment.
             {
               stem: "Which of these is NOT one of the features of the Speedaway bicycle?",
               options: [
-                "2-inch white-wall tires.",
+                "2-inch white sidewall tires.",
                 "a see-through plastic bug shield.",
                 "hand-pull brakes.",
                 "a gel-filled cushioned seat.",
@@ -321,7 +321,7 @@ You may earn up to 19 points in this segment.
             },
             {
               label:
-                "Which word in the text is written with the American English spelling?",
+                "Which word in sentence 15 is written with the American English spelling?",
               answer: "aluminum",
             },
             {
@@ -404,7 +404,7 @@ One famous example of this is (11) ______ city of Philadelphia, Pennsylvania. (1
             prefix: "2",
             task: "uoe-2",
             title: "Task 2",
-            instructions: `In the following text, fill the gaps with one of the verbs – lie, lay, rise or raise.`,
+            instructions: `In the following text, fill the gaps with the correct form of one of the verbs – lie, lay, rise or raise.`,
             context: `At night, before I (1) ______ down, I always organize my desk. First, I organize my notebooks on the shelf. My papers often (2) ______ around out of order, so I gather them and (3) ______ them in a stack.
 
 While I organize, my cat usually decides to (4) ______ on top of my computer! At this time I always (5) ______ my index finger and say to the cat: "No-no-no!" Then I pick her up and (6) ______ her on the bed.

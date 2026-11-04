@@ -25,15 +25,19 @@ export default function McqTask({ items, setAnswer }: Props) {
     setAnswer(next);
   };
 
-  // Listening tasks carry an audio slot; a reading one must not.
-  const hasAudio = /<audiofile>/i.test(items[0]?.prompt ?? "");
+  // Listening tasks carry an audio slot; a reading one must not. The marker may
+  // name its track (`<audiofile municipal-2025/l1.mp3>`), so match the tag, not
+  // the exact bare form.
+  const audioMarker = /<audiofile(?:\s+[^>]*)?>/i.exec(items[0]?.prompt ?? "")?.[0];
+  const hasAudio = Boolean(audioMarker);
   const instructions = taskInstructions(items[0]?.prompt).join(" ");
 
   return (
     <div className="question-body">
       <QuestionPrompt
+        audioLabel={items[0]?.title?.replace(/\s*-\s*Item\s*\d+$/i, "")}
         text={`${instructions ? `| ${instructions}\n\n` : ""}${
-          hasAudio ? "<audiofile>" : ""
+          hasAudio ? audioMarker : ""
         }`}
       />
 

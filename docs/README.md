@@ -61,9 +61,11 @@ npm run dev              # Vite on localhost:5173
 Working: authentication, timed mocks, untimed section practice, server-side
 progress sync (position, clock, bookmarks, answered counters), focus timer with
 checklist, Praxis EduXP ladder with per-run checking and attempt history,
-curated resource library, notifications with confetti, themes, timer sound cues.
+curated resource library, notifications with confetti, themes, timer sound cues,
+and a custom listening player fed from the on-disk audio library.
 
-Not finished: listening audio (placeholder `<audiofile>` markers in content).
-Answers are deliberately in-memory until the run is checked; after checking the
-keys are revealed and only the summary and the attempt history persist. See
-[contributing.md](contributing.md#known-gaps).
+Missing content, not code: no listening recordings ship yet, so every listening
+task shows the «файл не добавлен» card until one is copied into
+`DATA_DIR/listening/`. Answers are deliberately in-memory until the run is
+checked; after checking the keys are revealed and only the summary and the
+attempt history persist. See [contributing.md](contributing.md#known-gaps).

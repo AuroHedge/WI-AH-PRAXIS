@@ -121,6 +121,13 @@ layout for each. `QuestionPrompt.tsx` renders the shared prompt markup, and
 `TaskContext.tsx` prints a grouped task's `context` (passage, bank, word box)
 once above the items.
 
+An `<audiofile>` block is rendered by `components/ListeningPlayer/` — a custom
+transport around a hidden `<audio>` element, not `<audio controls>`, because the
+native chrome varies by engine, exposes a download affordance an exam should not
+have, and cannot be themed. It is range-capable, so seeking does not restart the
+download. A block with no track, or with a track the host does not have, renders
+a calm «файл не добавлен» card rather than a dead control.
+
 `QuestionRenderer.css` holds the widget styles. It is imported from
 `src/views/PaperView.tsx` — the exam page is the only place an answer surface is
 rendered, and `PaperView.css` refines the widgets afterwards. Do not move that
@@ -641,10 +648,13 @@ Two legacy stylesheets (`src/styles/tokens.css`, `src/styles/typography.css`,
 
 Two distinct systems, both gated by a preference in Settings:
 
-- **UI feedback** — five `.ogg` files in `src/assets/sfx/` (answer select,
-  question switch, bookmark, review, save) played through `<audio>` refs. All
-  call sites go through `playCue()` in `src/lib/uiSound.ts`, which returns early
-  when `"Звуки интерфейса"` is off and swallows a blocked `play()`.
+- **UI feedback** — nine `.ogg` files in `src/assets/sfx/` (answer select,
+  question switch, bookmark, review, save, jump in, sidebar select, collapse,
+  notification) played through `<audio>` refs. All call sites go through
+  `playCue()` in `src/lib/uiSound.ts`, which returns early when `"Звуки
+  интерфейса"` is off and swallows a blocked `play()`. The login screen uses four
+  of the same cues (tab switch, password reveal, submit, error) so the first
+  click before signing in already sounds like the product.
   Answer controls are the one nuanced case: the cue fires when a field or option
   is *activated* (pointer down / focus / click) via the `.answer-surface`
   capture handler in `PaperView`, never on every keystroke. One physical click

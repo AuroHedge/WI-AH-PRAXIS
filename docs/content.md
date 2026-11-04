@@ -121,7 +121,8 @@ Prompts are parsed by `src/lib/questionPrompt.ts` and rendered by
 | `• …`                | bulleted list                                       |
 | `Example: …` / `Comment: …` | a muted inline note (no box or rule)        |
 | `___` / `---`        | horizontal rule                                     |
-| `<audiofile>`        | the audio placeholder card                          |
+| `<audiofile>`        | the "not added yet" card                            |
+| `<audiofile path>`   | a listening player for that track                   |
 | `*word*`             | italic emphasis — do not use Markdown `**`          |
 | blank line           | block separator                                     |
 
@@ -270,12 +271,35 @@ Rules:
 
 ## Audio
 
-`<audiofile>` currently renders a "file not added yet" card; no listening audio
-is shipped. Adding it means either:
+Listening audio is served from `DATA_DIR/listening/`, which works exactly like
+the PDF library: the folder is the catalogue and the relative path is the id.
 
-- extending the markup with a real source (`<audio src="…">`) and teaching
-  `parsePrompt` a new block, or
-- hosting the audio outside the bundle and storing the URL in the question.
+```bash
+DATA_DIR/listening/municipal-2025-10-11/listening-1.mp3
+DATA_DIR/listening/municipal-2025-9/listening-1.m4a
+```
 
-Either way the CSP allows `media-src 'self' data:`, so the files must be
-same-origin (or inlined).
+A task names its track without an extension, so the file may be any container
+the browser plays:
+
+```ts
+{ prefix: "1", task: "listening-1", title: "Task 1",
+  audioFile: "municipal-2025-10-11/listening-1",
+  instructions: `…` }
+```
+
+`<audiofile>` with no path is still valid: it renders a calm "not added yet"
+card, which is what an unfinished paper should look like. A named track whose
+file is missing shows the same card once the browser reports the load failure,
+so a half-finished library never shows a broken control.
+
+**Adding a recording is a file copy on the host that owns `DATA_DIR`** — there is
+no upload route, because an upload into a serverless instance's `/tmp` would be
+lost on the next cold start. Supported containers: `.mp3`, `.m4a`, `.aac`,
+`.ogg`, `.opus`, `.wav`, `.flac`.
+
+The transport is custom (`src/components/ListeningPlayer/`), not
+`<audio controls>`: the native chrome differs per engine, offers a download
+affordance an exam should not have, and cannot be themed. Streaming is
+range-capable, so seeking does not restart the download. The CSP allows
+`media-src 'self' data:`, so a track must be same-origin.

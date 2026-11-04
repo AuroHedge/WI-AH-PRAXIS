@@ -105,6 +105,15 @@ export type ModulePdf = {
   modifiedAt: number;
 };
 
+/** One track in the listening library. `id` is its path under the root. */
+export type ListeningTrack = {
+  id: string;
+  title: string;
+  folder: string;
+  bytes: number;
+  modifiedAt: number;
+};
+
 export const api = {
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
 
@@ -174,9 +183,22 @@ export const api = {
       `/api/modules/${encodeURIComponent(id)}`,
       { method: "PUT", body: { pages } }
     ),
+
+  /* ---- listening library ---- */
+
+  listListening: () =>
+    request<{ tracks: ListeningTrack[] }>("/api/listening"),
 };
 
 /** Streamed URL for the viewer. Same-origin, so the session cookie applies. */
 export function moduleFileUrl(id: string) {
   return `/api/modules/${encodeURIComponent(id)}/file`;
+}
+
+/** Streamed URL for a listening track. Same-origin cookie, range-capable. */
+export function listeningFileUrl(id: string) {
+  return `/api/listening/${id
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")}/file`;
 }

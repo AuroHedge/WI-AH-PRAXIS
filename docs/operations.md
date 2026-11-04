@@ -8,7 +8,7 @@ Copy `.env.example` to `.env`. Never commit `.env` (it is in `.gitignore`).
 | ---------------- | ---------------- | ------------------------------------------------------------------ |
 | `HOST`           | `127.0.0.1`      | Interface. Use `0.0.0.0` only when something in front terminates TLS. |
 | `PORT`           | `8787`           | Port for the API and, in production, the SPA.                      |
-| `DATA_DIR`       | `./server/data`  | Directory holding `praxis.sqlite` **and `modules/`**. Must be on a persistent volume. |
+| `DATA_DIR`       | `./server/data`  | Directory holding `praxis.sqlite`, `modules/` and `listening/`. Must be on a persistent volume. |
 | `NODE_ENV`       | —                | `production` enables `dist/` serving, HSTS and the production CSP. |
 | `SECURE_COOKIES` | `1` in production | Adds `Secure` to the session cookie. Set `0` only for local HTTP.  |
 | `TRUST_PROXY`    | `0`              | Trust `X-Forwarded-For`. Enable only behind a proxy you control.    |
@@ -43,6 +43,35 @@ cp "Passage A.pdf"         server/data/modules/Reading/2024/
 - Filenames are not sanitised on the way in — they are already the titles — so
   avoid characters your platform's filesystem rejects. Percent-encoding is
   handled by the id, not by the name on disk.
+
+### Adding listening audio
+
+Same contract as the PDFs: the folder **is** the library, there is no upload
+form, and a file added on the host is live on the next request.
+
+```bash
+# The path under DATA_DIR/listening is the track id.
+cp listening-1.mp3 server/data/listening/municipal-2025-10-11/listening-1.mp3
+```
+
+Papers name the track by stem, without an extension:
+
+```ts
+audioFile: "municipal-2025-10-11/listening-1"
+```
+
+so the same track can be `.mp3`, `.m4a` or `.wav` without touching content.
+Accepted: `.mp3`, `.m4a`, `.aac`, `.ogg`, `.opus`, `.wav`, `.flac`.
+
+**Never upload listening audio through the app.** The API is deliberately
+read-only for media; on Vercel a function's filesystem is read-only apart from a
+per-instance `/tmp`, so anything written that way disappears on the next cold
+start. Copy onto the volume, or point `DATA_DIR` at one that already has the
+files.
+
+A task whose file is missing renders a calm «Файл к этому заданию пока не
+добавлен» card — that is the intended state for a paper whose recording has not
+been recorded yet, not an error.
 
 ## Development
 
@@ -187,17 +216,18 @@ Restore by stopping the server and replacing `praxis.sqlite` (delete any stale
 `-wal` / `-shm` files alongside it).
 
 **Module PDFs are not in the database.** The library is the folder itself —
-`DATA_DIR/modules/`, with the page-count cache beside it. Back up both:
+`DATA_DIR/modules/`, with the page-count cache beside it. Listening recordings
+are the same: `DATA_DIR/listening/`. Back up all three:
 
 ```bash
 sqlite3 server/data/praxis.sqlite ".backup '/backup/praxis-$(date +%F).sqlite'"
-tar -czf /backup/praxis-modules-$(date +%F).tar.gz -C server/data modules
+tar -czf /backup/praxis-media-$(date +%F).tar.gz -C server/data modules listening
 ```
 
-Restoring the database without this directory leaves the library empty;
-restoring the directory without the database still leaves every PDF readable,
-because nothing references them from SQL. The `.pages.json` cache is optional
-either way.
+Restoring the database without these directories leaves the libraries empty;
+restoring the directories without the database still leaves every PDF and
+recording readable, because nothing references them from SQL. The `.pages.json`
+cache is optional either way.
 
 `server/data/` and `*.sqlite*` are gitignored. Losing the volume loses every
 account, every progress row and every module PDF; nothing is replicated
@@ -205,6 +235,41 @@ anywhere.
 
 Pruning runs on a timer: expired sessions and throttle buckets older than 24
 hours are deleted. There is no automatic backup.
+
+### Creating accounts
+
+Accounts are made on the host that owns the database, not in the browser: there
+is no self-service invite flow. `scripts/create-accounts.mjs` inserts them with
+the same scrypt hashing the API uses and prints each password once.
+
+```bash
+# 29 testers, bp-tester-1 … bp-tester-29
+node scripts/create-accounts.mjs --prefix bp-tester- --count 29
+
+# named staff accounts with a role
+node scripts/create-accounts.mjs --role admin g_kudykov v_martynenko
+
+# rotate passwords that were lost after the first run
+node scripts/create-accounts.mjs --reset --prefix bp-tester- --count 29
+
+# against a mounted volume
+DATA_DIR=/srv/praxis/data node scripts/create-accounts.mjs --prefix bp-tester- --count 29
+```
+
+Names that already exist are skipped, never reset, so a repeated run cannot
+silently change a tester's password. `--reset` is the deliberate exception: it
+mints a fresh password for an existing name. Without it the passwords are not
+recoverable afterwards — if one is lost, either re-run with `--reset` or delete
+the row and create the account again.
+
+`role` is stored but nothing in the product reads it: the module library is a
+folder, so there are no admin-only screens.
+
+To check a generated list against a running API before handing it out:
+
+```bash
+node scripts/verify-accounts.mjs accounts.tsv   # username<TAB>password per line
+```
 
 ## Troubleshooting
 

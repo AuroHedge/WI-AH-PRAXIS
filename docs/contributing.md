@@ -96,7 +96,7 @@ These are real and documented so nobody rediscovers them as bugs:
 
 | Gap | Detail |
 | --- | --- |
-| Listening audio | Content uses `<audiofile>` markers; the renderer shows a placeholder card. No audio files ship. |
+| Listening audio | Content names tracks (`<audiofile municipal-2025-10-11/listening-1>`); the server resolves them under `DATA_DIR/listening/`. No recordings ship, so every task renders the "not added yet" card until one is copied onto the host. |
 | Answer keys live in the bundle | Checking is client-side against `correctAnswer` / `correctHighlights`, so a determined student can read the key out of `dist/`. This is a trainer, not a proctored exam. |
 | No cross-device answer draft | Answers are in memory until «Проверить», so a reload mid-paper returns with the clock but blank answers. |
 | `src/exam/` | Six empty files (`bookmarks.ts`, `ExamContext.tsx`, `marking.ts`, `progress.ts`, `timer.ts`, `useExam.ts`) left over from an abandoned attempt layer. Safe to delete once nothing imports them — currently nothing does. |
@@ -119,8 +119,9 @@ These are real and documented so nobody rediscovers them as bugs:
 - **Resources:** the library is a plain array in `src/content/resources.ts` —
   no editor, no storage. Add or remove links there; see
   [content.md](content.md#adding-a-resource).
-- **Audio:** replace `<audiofile>` with a real block in `questionPrompt.ts` and
-  `QuestionPrompt.tsx`, then add the files. Mind the CSP (`media-src 'self'`).
+- **Audio:** copy recordings into `DATA_DIR/listening/` and name them from
+  content with `audioFile`. No code change is needed; see
+  [content.md](content.md#audio). Mind the CSP (`media-src 'self'`).
 - **Fonts:** regenerate with `npm run fonts` after changing families or weights.
   Never reintroduce a Google Fonts `@import` — the production CSP blocks it
   silently. See [operations.md](operations.md#the-csp-is-strict-and-it-bites-in-production-only).

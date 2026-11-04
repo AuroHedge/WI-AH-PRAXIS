@@ -39,7 +39,12 @@ export type Group = {
   context?: string;
   /** Listening tasks show one audio slot above the items. */
   audio?: boolean;
-  /** First item number, when the source does not start at 1. */
+  /**
+   * Track id inside `DATA_DIR/listening`, e.g. "municipal-2025/listening-1.mp3".
+   * Implies `audio`. Omit it while the recording does not exist yet: the slot
+   * then renders a calm "not added" card instead of a dead player.
+   */
+  audioFile?: string;  /** First item number, when the source does not start at 1. */
   start?: number;
 };
 
@@ -64,7 +69,11 @@ function promptAt(group: Group, index: number, body?: string) {
       parts.push(instructions.map((line) => `| ${line}`).join("\n"));
     }
 
-    if (group.audio) parts.push("<audiofile>");
+    if (group.audioFile) {
+      parts.push(`<audiofile ${group.audioFile}>`);
+    } else if (group.audio) {
+      parts.push("<audiofile>");
+    }
   }
 
   if (body) parts.push(`${numberAt(group, index)}. ${body}`);

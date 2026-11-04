@@ -55,8 +55,8 @@ You may earn up to 15 points in this segment.
             prefix: "1",
             task: "listening-1",
             title: "Task 1",
-            audio: true,
-            instructions: `For items 1–10 listen to a talk by Ian Gerrard, a photographer, and decide whether the statements are TRUE (A) or FALSE (B). You will hear the text twice.`,
+            audioFile: "municipal-2025-9/listening-1",
+            instructions: `For items 1-10 listen to a talk by Ian Gerrard, a photographer, and decide whether the statements are TRUE (A) or FALSE (B). You will hear the text twice.`,
           },
           [
             {
@@ -107,9 +107,9 @@ You may earn up to 15 points in this segment.
             prefix: "2",
             task: "listening-2",
             title: "Task 2",
-            start: 2,
-            audio: true,
-            instructions: `For items 2–6 listen to a conversation. Choose the correct answer (A, B or C). You will hear the text only once.`,
+            start: 11,
+            audioFile: "municipal-2025-9/listening-2",
+            instructions: `For items 11-15 listen to a conversation. Choose the correct answer (A, B or C). You will hear the text only once.`,
           },
           [
             {
@@ -271,8 +271,8 @@ Sitting in the woods at twilight as the owlets leapt around in the treetops, I t
               options: [
                 "Letting go of the pressure to fall asleep",
                 "Following strict bedtime rules",
-                "Forcing on rest even if she couldn't",
-                "Using technology to distract themselves all night",
+                "Forcing rest even if she couldn't",
+                "Using technology to distract herself all night",
               ],
               answer: 0,
             },

@@ -1,8 +1,7 @@
-import { Volume2 } from "lucide-react";
-
 import type { ReactNode } from "react";
 
 import { parsePrompt } from "../../lib/questionPrompt";
+import ListeningPlayer from "../ListeningPlayer/ListeningPlayer";
 
 type Props = {
   text?: string;
@@ -14,6 +13,8 @@ type Props = {
   omitText?: string;
   /** Remove "Enter the capital letter…" instructions (widget conveys it). */
   stripLetterPrompt?: boolean;
+  /** Label above the listening player; defaults to "Аудиозапись". */
+  audioLabel?: string;
   className?: string;
 };
 
@@ -36,6 +37,7 @@ export default function QuestionPrompt({
   stripBank,
   omitText,
   stripLetterPrompt,
+  audioLabel,
   className,
 }: Props) {
   const blocks = parsePrompt(text, {
@@ -73,13 +75,7 @@ export default function QuestionPrompt({
 
           case "audio":
             return (
-              <div className="qp-audio" role="note" key={index}>
-                <Volume2 size={16} aria-hidden="true" />
-                <div>
-                  <strong>Аудиозапись</strong>
-                  <span>Файл к этому заданию пока не добавлен.</span>
-                </div>
-              </div>
+              <ListeningPlayer key={index} file={block.file} label={audioLabel} />
             );
 
           case "note":

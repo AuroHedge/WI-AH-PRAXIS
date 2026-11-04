@@ -236,8 +236,49 @@ export default function PaperView() {
 
     const row = attempts.find((item) => item.id === review.attemptId);
 
-    return row ? new Map(row.results.map((result) => [result.id, result.correct])) : null;
-  }, [attempts, review]);
+    if (!row) return null;
+
+    /**
+     * Keys are scoped by section index, because ids repeat across sections
+     * (every section numbers its tasks from 1.1). A plain `id → verdict` map
+     * would let Reading 1.1 overwrite Listening 1.1 and colour the wrong dots.
+     *
+     * The flat result list is partitioned by `layout` in paper order, so it is
+     * replayed positionally — the same way `PaperReview` splits it.
+     */
+    const plan = row.layout?.length
+      ? row.layout
+      : paperState.sections.map((section) => ({
+          id: section.id,
+          count: section.questions.filter((question) => question.type !== "none")
+            .length,
+        }));
+
+    const out = new Map<string, boolean | null>();
+    let cursor = 0;
+
+    plan.forEach((step, sectionIdx) => {
+      const section = paperState.sections.find((item) => item.id === step.id);
+
+      const gradeable = section
+        ? section.questions.filter((question) => question.type !== "none")
+        : [];
+
+      for (let index = 0; index < step.count; index += 1) {
+        const result = row.results[cursor];
+
+        if (!result) break;
+
+        cursor += 1;
+
+        out.set(`${sectionIdx}:${gradeable[index]?.id ?? result.id}`, result.correct);
+      }
+    });
+
+    return out;
+    // `paperState.sections` only changes identity on an edit, and a checked run
+    // is read-only, so the map is built once per checked run.
+  }, [attempts, review, paperState.sections]);
 
   // A paper open is a new run. Answers were never persisted, so re-answering
   // this time is genuinely new work; the run id is what the level store uses to
@@ -757,7 +798,7 @@ export default function PaperView() {
                       if (!verdicts || stepTotal === 0) return null;
 
                       const graded = stepQuestions
-                        .map((question) => verdicts.get(question.id))
+                        .map((question) => verdicts.get(`${sectionIdx}:${question.id}`))
                         .filter((value): value is boolean => typeof value === "boolean");
 
                       if (graded.length === 0) return "is-empty";

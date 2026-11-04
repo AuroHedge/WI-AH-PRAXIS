@@ -7,7 +7,8 @@
  *   A) … / B) …      option or sentence bank
  *   1. …             numbered item
  *   -> …             explanation / alternative
- *   <audiofile>      audio slot placeholder
+ *   <audiofile>      audio slot (no track named yet)
+ *   <audiofile path> listening track, relative to DATA_DIR/listening
  *
  * The exam UI should never show those markers as raw text, so the prompt is
  * parsed into blocks here and rendered by `QuestionPrompt`.
@@ -16,7 +17,7 @@
 export type PromptBlock =
   | { kind: "instruction"; text: string }
   | { kind: "heading"; text: string; sub: boolean }
-  | { kind: "audio" }
+  | { kind: "audio"; file: string | null }
   | { kind: "item"; text: string }
   | { kind: "bank"; items: Array<{ letter: string; text: string }> }
   | { kind: "list"; items: string[] }
@@ -60,8 +61,12 @@ export function parsePrompt(
       continue;
     }
 
-    if (/^<audiofile>$/i.test(trimmed)) {
-      blocks.push({ kind: "audio" });
+    const audio = /^<audiofile(?:\s+(.+?))?>$/i.exec(trimmed);
+
+    if (audio) {
+      // `<audiofile>` alone keeps the slot and asks for a file; a named track
+      // (`<audiofile listening-1.mp3>`) resolves against the audio library.
+      blocks.push({ kind: "audio", file: audio[1]?.trim() || null });
       index += 1;
       continue;
     }

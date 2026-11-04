@@ -90,12 +90,19 @@ export function isCorrect(question: Question): boolean | undefined {
 }
 
 export type GradedAnswer = {
-  /** `paperId:questionId` — stable across runs, unique within one. */
+  /** `paperId:sectionId:questionId` — unique within a paper and stable across runs. */
   key: string;
   correct: boolean;
 };
 
-/** Every answered question in one section, with its verdict. */
+/**
+ * Every answered question in one section, with its verdict.
+ *
+ * The section id is part of the key because question ids are only unique
+ * *within* a section — every section numbers its tasks from `1.1`. Without it,
+ * getting Listening 1.1 right would mark Reading 1.1 as solved and pay for one
+ * answer twice.
+ */
 export function gradeSection(
   paperId: string,
   section: PaperSection
@@ -107,7 +114,7 @@ export function gradeSection(
     if (!isAnswered(question)) return;
 
     graded.push({
-      key: `${paperId}:${question.id}`,
+      key: `${paperId}:${section.id}:${question.id}`,
       correct: isCorrect(question) === true,
     });
   });
