@@ -149,21 +149,45 @@ when a database URL is set. Accounts come from a committed seed of password
 **hashes**; sessions, progress and the key/value slots live in Postgres.
 
 Create a Postgres database (Neon, Supabase, Vercel Postgres, or any
-`postgres://` URL; the free tiers are ample for a beta), then set:
+`postgres://` URL; the free tiers are ample for a beta). The simplest route is
+**Vercel → Storage → Supabase → Connect**: the integration injects
+`DATABASE_POSTGRES_URL` into the project, which the function reads automatically,
+so no variable has to be copied by hand.
 
-| Variable       | Value                                                        |
-| -------------- | ------------------------------------------------------------ |
-| `DATABASE_URL` | `postgres://user:password@host/db?sslmode=require`            |
+If you would rather set it yourself, the URL is resolved from the first of these
+that is present:
 
-That is the whole setup — the table and its index are created on first request.
-Nothing else needs to be provisioned, and there is no CLI step to run against
-the database by hand.
+| Variable                            | Notes                                   |
+| ----------------------------------- | --------------------------------------- |
+| `DATABASE_URL`                      | Ours; any provider.                     |
+| `DATABASE_POSTGRES_URL`             | What the Supabase integration sets. Pooled. |
+| `DATABASE_POSTGRES_PRISMA_URL`      | Supabase integration. Pooled.           |
+| `DATABASE_POSTGRES_URL_NON_POOLING` | Supabase integration. Direct, port 5432. |
+
+Prefer a **pooled** URL. Every warm Function instance opens its own pool of up to
+four connections, so the direct port — the scarce budget on a free plan — is the
+wrong thing to point a scaling deployment at.
+
+That is the whole setup: the table and its index are created on first request.
+Nothing else needs to be provisioned, and there is no CLI step to run against the
+database by hand. A newly added variable only reaches the Function on the next
+**redeploy**.
 
 Order of precedence in `api/[...path].js`:
 
 1. `PRAXIS_API_ORIGIN` set → forward to that host (the shape below).
-2. `DATABASE_URL` set → serve the serverless API.
+2. A Postgres URL found → serve the serverless API.
 3. Neither → `501` with `code: "api-not-configured"`.
+
+`GET /api/health` reports which of these is live, and answers even in case 3:
+
+```json
+{ "ok": true, "store": "postgres", "source": "DATABASE_POSTGRES_URL", "accounts": 34 }
+```
+
+`store: "none"` means logins will 501 — the route still answers 200 there, so
+read `ok`, not the status. `source` names the variable the URL came from and
+never echoes the URL itself.
 
 **Accounts on that deployment** come from `server/vercel/accounts.seed.json`,
 which is generated from the SQLite user table:
@@ -184,6 +208,11 @@ node scripts/test-vercel-api.mjs      # full flow, in-memory store
 node scripts/test-postgres-store.mjs  # the Postgres store's SQL, via pg-mem
 node scripts/test-vercel-entry.mjs bp-tester-1 <password>   # a seeded account
 ```
+
+`test-vercel-api.mjs` imports `api/[...path].js` on the way in. That is not
+incidental: the flows talk to `handleApi` directly, so a stale named import in
+the deploy entry would leave every other assertion green while the real Function
+failed to load before reaching a single route.
 
 #### Pointing Vercel at a real API
 

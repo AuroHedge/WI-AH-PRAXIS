@@ -225,12 +225,13 @@ That file is also why the API cannot run on a serverless host *as it stands*: a
 Function gets a read-only filesystem plus a per-instance `/tmp`, so a SQLite file
 there would lose every account on the next cold start. Rather than give up the
 single-origin deployment, `server/vercel/` reuses the same route handlers with
-Postgres as the store (`DATABASE_URL`) — the SQLite backend stays the default for
-a real host, and `api/[...path].js` picks proxy → serverless → `501`. Keeping the
-K/V shape (a `kv` table keyed by path) rather than a relational schema is what
-lets both backends share the handlers without a second data model. The folder
-libraries (modules, listening) are the one thing the serverless shape cannot
-offer: they are disk, not rows.
+Postgres as the store (`DATABASE_URL`, or the `DATABASE_POSTGRES_*` names a
+Supabase integration injects) — the SQLite backend stays the default for a real
+host, and `api/[...path].js` picks proxy → serverless → `501`. Keeping the K/V
+shape (a `kv` table keyed by path) rather than a relational schema is what lets
+both backends share the handlers without a second data model. The folder libraries
+(modules, listening) are the one thing the serverless shape cannot offer: they are
+disk, not rows.
 
 **Session tokens, not JWTs.** The session is 32 random bytes in an `HttpOnly`
 cookie; the database stores only its SHA-256. That makes revocation trivial

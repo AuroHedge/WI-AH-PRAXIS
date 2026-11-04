@@ -18,6 +18,25 @@ process.env.PRAXIS_KV = "memory";
 process.env.NODE_ENV = "test";
 process.env.SECURE_COOKIES = "0";
 
+/**
+ * Load the deploy entry before booting anything.
+ *
+ * The flows below talk to `handleApi` directly, so they stay green even when
+ * `api/[...path].js` cannot be parsed. That file is the only thing Vercel
+ * actually runs, and a stale named import there is a hard `SyntaxError` at
+ * module load — every `/api/*` request 500s before a single route is reached.
+ * Importing it here turns that class of mistake into a failed test.
+ */
+const entry = await import("../api/[...path].js").catch((error) => {
+  console.error(`\n  FAIL  api/[...path].js does not load — ${error.message}\n`);
+  process.exit(1);
+});
+
+if (typeof entry.default !== "function") {
+  console.error("\n  FAIL  api/[...path].js has no default export\n");
+  process.exit(1);
+}
+
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url ?? "/", "http://localhost");
 
@@ -204,6 +223,76 @@ console.log("\nserverless API");
 {
   const res = await call("GET", "/api/modules");
   check("modules → empty list, not an error", res.status === 200 && Array.isArray(res.body?.modules));
+}
+
+{
+  const res = await call("GET", "/api/health");
+  check(
+    "health names the store",
+    res.status === 200 && res.body?.store === "memory" && res.body?.ok === true,
+    JSON.stringify(res.body)
+  );
+  check(
+    "health reports the seeded accounts",
+    typeof res.body?.accounts === "number" && res.body.accounts >= 30,
+    String(res.body?.accounts)
+  );
+}
+
+/**
+ * The unconfigured deployment must still answer the self-check, because that is
+ * the state in which someone needs it. Simulated by deleting the URL and asking
+ * the real entry point rather than `handleApi`.
+ */
+{
+  const saved = process.env.PRAXIS_KV;
+  const savedUsers = process.env.DATABASE_URL;
+
+  delete process.env.PRAXIS_KV;
+  delete process.env.DATABASE_URL;
+
+  const probe = http.createServer((req, res) => entry.default(req, res));
+
+  await new Promise((resolve) => probe.listen(0, "127.0.0.1", resolve));
+
+  const { port: probePort } = probe.address();
+
+  const health = await fetch(`http://127.0.0.1:${probePort}/api/health`, {
+    headers: { Accept: "application/json" },
+  });
+
+  const healthBody = await health.json();
+
+  check(
+    "unconfigured health → 200, but not ok",
+    health.status === 200 && healthBody.store === "none" && healthBody.ok === false,
+    `${health.status} ${JSON.stringify(healthBody)}`
+  );
+
+  const login = await fetch(`http://127.0.0.1:${probePort}/api/auth/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Praxis-Request": "1",
+      Origin: `http://127.0.0.1:${probePort}`,
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ username: "nobody", password: "whatever1" }),
+  });
+
+  const loginBody = await login.json();
+
+  check(
+    "unconfigured login → 501 with a code",
+    login.status === 501 && loginBody.code === "api-not-configured",
+    `${login.status} ${JSON.stringify(loginBody)}`
+  );
+
+  await new Promise((resolve) => probe.close(resolve));
+
+  process.env.PRAXIS_KV = saved;
+
+  if (savedUsers !== undefined) process.env.DATABASE_URL = savedUsers;
 }
 
 server.close();

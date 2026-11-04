@@ -37,7 +37,9 @@ require.cache[require.resolve("pg")] = {
   exports: adapter,
 };
 
-const { createPostgresStore, escapeLike } = await import("../server/vercel/kv.js");
+const { createPostgresStore, escapeLike, resolveDatabaseUrl } = await import(
+  "../server/vercel/kv.js"
+);
 
 const store = createPostgresStore({
   connectionString: "postgres://memory/test",
@@ -105,6 +107,35 @@ check("remove is idempotent", (await store.remove("users/bob")) === undefined);
    server. What this catches is the escaping rule going missing or wrong. */
 check("escapeLike escapes the LIKE metacharacters", escapeLike("a_b%c\\d") === "a\\_b\\%c\\\\d");
 check("escapeLike leaves a plain path alone", escapeLike("progress/alice/municipal-2025") === "progress/alice/municipal-2025");
+
+/* Which variable supplies the URL. A freshly connected Supabase integration
+   sets DATABASE_POSTGRES_URL and nothing else, so the plain name cannot be the
+   only one accepted. */
+const pooled = "postgres://u:p@aws-0-eu.pooler.supabase.com:6543/postgres";
+
+check(
+  "resolveDatabaseUrl prefers DATABASE_URL",
+  resolveDatabaseUrl({ DATABASE_URL: "postgres://explicit/db", DATABASE_POSTGRES_URL: pooled })
+    ?.source === "DATABASE_URL"
+);
+
+check(
+  "resolveDatabaseUrl accepts the Supabase integration name",
+  resolveDatabaseUrl({ DATABASE_POSTGRES_URL: pooled })?.source === "DATABASE_POSTGRES_URL"
+);
+
+check(
+  "resolveDatabaseUrl falls back to the non-pooling URL",
+  resolveDatabaseUrl({ DATABASE_POSTGRES_URL_NON_POOLING: pooled })?.source ===
+    "DATABASE_POSTGRES_URL_NON_POOLING"
+);
+
+check(
+  "resolveDatabaseUrl treats a placeholder as absent",
+  resolveDatabaseUrl({ DATABASE_POSTGRES_URL: "********" }) === null
+);
+
+check("resolveDatabaseUrl with nothing set → null", resolveDatabaseUrl({}) === null);
 
 await store.put("throttle/ip%weird", { failures: 1 });
 const escaped = await store.keys("throttle/ip");

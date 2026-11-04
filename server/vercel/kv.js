@@ -91,6 +91,33 @@ export function escapeLike(value) {
 }
 
 /**
+ * Create the table once per instance.
+ *
+ * Concurrent cold starts can all run this at the same moment, and `IF NOT
+ * EXISTS` is not atomic: two of them can pass the catalog check and the loser
+ * gets a unique-violation on `pg_class`. That error means "somebody else just
+ * made it", which is success, so it is swallowed by code rather than by
+ * catching everything.
+ */
+const DUPLICATE_OBJECT = new Set(["42P07", "42710"]);
+
+async function ensureSchema(pool) {
+  try {
+    await pool.query(TABLE);
+  } catch (error) {
+    if (!DUPLICATE_OBJECT.has(error?.code)) throw error;
+  }
+
+  try {
+    await pool.query(PREFIX_INDEX);
+  } catch {
+    // No `text_pattern_ops` here: fall back to a plain index so a prefix scan
+    // is still an index scan, just a slower one.
+    await pool.query(PLAIN_INDEX).catch(() => {});
+  }
+}
+
+/**
  * Postgres-backed store.
  *
  * One table, one row per key. `key` carries the namespace as a prefix
@@ -111,26 +138,39 @@ export function createPostgresStore({ connectionString, ssl }) {
 
         const instance = new pg.Pool({
           connectionString,
-          // Managed providers present a certificate that validates; a local
-          // socket or a `sslmode=disable` URL must not be forced into TLS.
-          ssl: ssl === undefined ? { rejectUnauthorized: false } : ssl,
+          // `undefined` means "the connection string already says" — adding an
+          // `ssl` here would override its `sslmode` rather than default it.
+          ...(ssl === undefined ? {} : { ssl }),
           max: 4,
           idleTimeoutMillis: 10_000,
           connectionTimeoutMillis: 10_000,
         });
 
-        await instance.query(TABLE);
+        /**
+         * An idle client that drops (a pooled connection reaped by the provider,
+         * a network blip) emits `error` on the pool. With no listener, Node
+         * treats that as an uncaught exception and takes the whole Function
+         * down — the client is already gone from the pool at that point, so the
+         * right response is to log and keep serving.
+         */
+        instance.on("error", (error) => {
+          console.error("[pg pool]", error.message);
+        });
 
-        try {
-          await instance.query(PREFIX_INDEX);
-        } catch {
-          // No `text_pattern_ops` here: fall back to a plain index so a prefix
-          // scan is still an index scan, just a slower one.
-          await instance.query(PLAIN_INDEX).catch(() => {});
-        }
+        await ensureSchema(instance);
 
         return instance;
       })();
+
+      /**
+       * A rejected promise must not be cached. A transient failure while the
+       * schema statement runs would otherwise poison this instance for the rest
+       * of its life: every later request would re-await the same rejection, and
+       * a warm Function would keep failing after the database came back.
+       */
+      poolPromise.catch(() => {
+        poolPromise = null;
+      });
     }
 
     return poolPromise;
@@ -183,33 +223,85 @@ export function createPostgresStore({ connectionString, ssl }) {
 
 /** True when a database URL is configured. */
 export function postgresConfigured() {
-  return Boolean(process.env.DATABASE_URL);
+  return resolveDatabaseUrl() !== null;
+}
+
+/**
+ * Which environment variable supplies the database URL.
+ *
+ * `DATABASE_URL` is ours. The Vercel Supabase integration instead injects a set
+ * of `DATABASE_POSTGRES_*` variables, and a project that has only just been
+ * connected in the dashboard has no `DATABASE_URL` at all. Reading the
+ * integration's own names means "connect Supabase" is the entire setup step
+ * rather than "connect Supabase, then copy one of its variables into ours".
+ *
+ * Order matters. The pooled URL comes first: a serverless function opens a pool
+ * per warm instance, so the direct port is the scarce resource on a small plan
+ * and a cold-start burst of instances can exhaust it. `DATABASE_POSTGRES_URL`
+ * is the integration's pooled name; `..._NON_POOLING` is the fallback for a
+ * provider that offers no pooler at all.
+ *
+ * Only `postgres://` and `postgresql://` are accepted, so a half-populated
+ * integration (or a variable set to a dashboard placeholder) is treated as
+ * absent instead of being handed to the driver as a malformed URL.
+ */
+const URL_SOURCES = [
+  "DATABASE_URL",
+  "DATABASE_POSTGRES_URL",
+  "DATABASE_POSTGRES_PRISMA_URL",
+  "DATABASE_POSTGRES_URL_NON_POOLING",
+];
+
+export function resolveDatabaseUrl(env = process.env) {
+  for (const name of URL_SOURCES) {
+    const value = env[name];
+
+    if (value && /^postgres(ql)?:\/\//.test(value)) {
+      return { url: value, source: name };
+    }
+  }
+
+  return null;
 }
 
 /**
  * The store this deployment should use.
  *
  * `PRAXIS_KV=memory` exists for the integration test and for a throwaway local
- * run. Anything else must have a real `DATABASE_URL`; `api/[...path].js` turns
- * a missing one into an explanatory 501 rather than a half-working login.
+ * run. Anything else must have a real database URL; `api/[...path].js` turns a
+ * missing one into an explanatory 501 rather than a half-working login.
  */
 export function createStore() {
   if (process.env.PRAXIS_KV === "memory") return createMemoryStore();
 
-  const connectionString = process.env.DATABASE_URL;
+  const found = resolveDatabaseUrl();
 
-  if (!connectionString) {
-    throw new Error("DATABASE_URL is not set");
+  if (!found) {
+    throw new Error(
+      "No database URL: set DATABASE_URL (or connect Supabase, which sets DATABASE_POSTGRES_URL)"
+    );
   }
 
-  // `?sslmode=disable` (typical for a local Postgres) means no TLS; a hosted
-  // URL with no explicit mode gets TLS, which is what every provider expects.
+  const connectionString = found.url;
+
+  /**
+   * TLS is decided in one place: the URL if it says anything, otherwise us.
+   *
+   * `pg` merges the parsed connection string *over* the options object, so an
+   * explicit `ssl` loses to a `?sslmode=` in the URL. Passing our own value
+   * regardless would read as if it were in control while being silently
+   * ignored, so the two cases are separated here instead. Supabase, Neon and
+   * Vercel Postgres all ship `sslmode=require`, which is the strict reading
+   * (verify the certificate); a bare hosted URL is given TLS explicitly.
+   */
+  const urlDecidesTls = /[?&](?:sslmode|ssl)=/.test(connectionString);
+
   const disable =
     /[?&]sslmode=disable\b/.test(connectionString) ||
     /localhost|127\.0\.0\.1/.test(connectionString);
 
   return createPostgresStore({
     connectionString,
-    ssl: disable ? false : { rejectUnauthorized: false },
+    ssl: urlDecidesTls ? undefined : disable ? false : { rejectUnauthorized: false },
   });
 }

@@ -11,7 +11,9 @@
  *      Postgres (`DATABASE_URL`), so login works and progress follows a tester
  *      between devices without a second host.
  *   3. **Neither** — 501 in JSON, which the client already understands
- *      (`ApiError`), instead of Vercel's HTML 404.
+ *      (`ApiError`), instead of Vercel's HTML 404. `GET /api/health` is the
+ *      exception: it answers in both states, so a deployment can say *why* it
+ *      is not serving logins instead of only that it is not.
  *
  * The forwarder stays first because a project that already points at an API
  * host should not silently switch storage.
@@ -22,7 +24,7 @@
  */
 import { Readable } from "node:stream";
 
-import { blobConfigured, postgresConfigured } from "../server/vercel/kv.js";
+import { postgresConfigured } from "../server/vercel/kv.js";
 import { handleApi, sendNotConfigured } from "../server/vercel/app.js";
 
 const HOP_BY_HOP = new Set([
@@ -166,6 +168,16 @@ export default async function handler(req, res) {
 
     if (!handled) sendJson(res, 404, { error: "Неизвестный метод API" });
 
+    return;
+  }
+
+  /**
+   * The self-check has to answer while the deployment is broken, which is
+   * exactly the state this branch is in. It touches no store, so it is the one
+   * route that is safe to serve with nothing configured.
+   */
+  if (pathnameOf(req) === "/api/health") {
+    await handleApi(req, res, "/api/health");
     return;
   }
 

@@ -36,7 +36,7 @@ import {
   serializeCookie,
 } from "../http.js";
 import { normalizeUsername, usernameKey, validatePassword } from "../validate.js";
-import { createStore } from "./kv.js";
+import { createStore, resolveDatabaseUrl } from "./kv.js";
 
 /**
  * The seed is read from disk rather than imported as JSON: Vercel traces
@@ -714,6 +714,32 @@ route("GET", /^\/api\/modules$/, async () => ({ modules: [] }));
 
 route("GET", /^\/api\/listening$/, async () => ({ tracks: [] }));
 
+/**
+ * Deployment self-check.
+ *
+ * The only question this answers is "is the beta reachable", and the failure it
+ * exists for is the one that is invisible from the client: a Function that boots
+ * with no database URL answers 501 to everything, which looks exactly like a
+ * broken login form. Naming the store and the variable it came from turns a
+ * support round-trip into one request, without leaking the URL itself.
+ */
+route("GET", /^\/api\/health$/, async (_req, res) => {
+  const found = resolveDatabaseUrl();
+  const store = process.env.PRAXIS_KV === "memory" ? "memory" : found ? "postgres" : "none";
+
+  res.setHeader("Cache-Control", "no-store");
+
+  return {
+    // `ok` is about whether logins can work, not about whether this route
+    // answered. A deployment with no store still replies, so a 200 here is not
+    // evidence that the beta is usable — `ok` is.
+    ok: store !== "none",
+    store,
+    source: found?.source ?? null,
+    accounts: accountsSeed.length,
+  };
+});
+
 route(
   /^\/api\/(?:modules|listening)\//,
   "ANY",
@@ -798,7 +824,7 @@ export async function handleApi(req, res, pathname) {
 export function sendNotConfigured(res) {
   sendJson(res, 501, {
     error:
-      "API не настроен. Задайте DATABASE_URL или PRAXIS_API_ORIGIN на проекте Vercel.",
+      "API не настроен. Подключите Supabase или задайте DATABASE_URL (либо PRAXIS_API_ORIGIN) в настройках проекта Vercel.",
     code: "api-not-configured",
   });
 }
