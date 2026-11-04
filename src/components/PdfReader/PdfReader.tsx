@@ -45,7 +45,7 @@ type Props = {
   title: string;
   onClose: () => void;
   /**
-   * Reports the page count once the file opens. The library stores it so the
+   * Reports the page count once the file opens. The library caches it so the
    * list can show «12 стр.» without re-parsing the PDF on every visit.
    */
   onPages?: (pages: number) => void;

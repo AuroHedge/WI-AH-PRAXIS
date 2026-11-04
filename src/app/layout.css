@@ -1,5 +1,4 @@
 .app-shell {
-
     display: flex;
 
     /* The ribbon is fixed, so the shell reserves its height instead of letting
@@ -9,5 +8,52 @@
     min-height: 100vh;
 
     background: var(--bg);
+}
 
+/* Neutral splash while the session is being verified. */
+.auth-splash {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 100vh;
+    font-family: var(--font-display);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+.auth-splash-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--opri);
+    animation: authPulse 1s ease-in-out infinite;
+}
+
+@keyframes authPulse {
+    0%, 100% { opacity: 0.3; transform: scale(0.85); }
+    50% { opacity: 1; transform: scale(1); }
+}
+
+.app-main {
+    flex: 1;
+    min-width: 0;
+    padding: 40px 48px 64px;
+    /* Keep the shell scrolling with the document so the sidebar can stick
+       to the viewport. An `overflow` value here would turn app-main into a
+       scroll container and break `position: sticky` in the views. */
+    transition: padding .3s ease;
+}
+
+@media (max-width: 1100px) {
+    .app-main {
+        padding: 28px 28px 48px;
+    }
+}
+
+@media (max-width: 720px) {
+    .app-main {
+        padding: 20px 16px 40px;
+    }
 }

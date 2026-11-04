@@ -56,21 +56,6 @@ db.exec(`
     PRIMARY KEY (user_id, slot)
   );
 
-  /* Developer-curated PDF library. Files live on disk under
-     DATA_DIR/modules/pdf; the row is the catalogue entry. Uploading is
-     restricted to accounts with role = 'admin'. */
-  CREATE TABLE IF NOT EXISTS modules (
-    id          TEXT PRIMARY KEY,
-    title       TEXT NOT NULL,
-    note        TEXT NOT NULL DEFAULT '',
-    filename    TEXT NOT NULL,
-    bytes       INTEGER NOT NULL,
-    pages       INTEGER,
-    uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-    created_at  INTEGER NOT NULL,
-    updated_at  INTEGER NOT NULL
-  );
-
   CREATE TABLE IF NOT EXISTS login_attempts (
     bucket     TEXT PRIMARY KEY,
     failures   INTEGER NOT NULL,
@@ -83,6 +68,10 @@ db.exec(`
  * `role` arrived after the first accounts existed, so `CREATE TABLE IF NOT
  * EXISTS` cannot add it. Add the column when it is missing; the default makes
  * every pre-existing account an ordinary student.
+ *
+ * Nothing in the product reads it any more — the module library is a folder,
+ * not a permissions surface — but the column stays so an existing database
+ * keeps opening without a migration step.
  */
 const userColumns = db.prepare("PRAGMA table_info(users)").all();
 

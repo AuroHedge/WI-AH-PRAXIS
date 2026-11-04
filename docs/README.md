@@ -63,7 +63,7 @@ progress sync (position, clock, bookmarks, answered counters), focus timer with
 checklist, Praxis EduXP ladder with per-run checking and attempt history,
 curated resource library, notifications with confetti, themes, timer sound cues.
 
-Not finished: listening audio (placeholder `<audiofile>` markers in content),
-`/modules` is a stub page. Answers are deliberately in-memory until the run is
-checked; after checking the keys are revealed and only the summary and the
-attempt history persist. See [contributing.md](contributing.md#known-gaps).
+Not finished: listening audio (placeholder `<audiofile>` markers in content).
+Answers are deliberately in-memory until the run is checked; after checking the
+keys are revealed and only the summary and the attempt history persist. See
+[contributing.md](contributing.md#known-gaps).

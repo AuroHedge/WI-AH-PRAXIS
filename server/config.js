@@ -18,25 +18,14 @@ export const config = {
   staticDir: path.join(root, "dist"),
 
   /**
-   * Uploaded module PDFs. Beside the database so one mounted volume carries
-   * both; the catalogue rows live in SQLite, the bytes do not.
+   * Module PDFs. This folder is the library: filename = title, subfolder
+   * chain = tag. Nothing else indexes it, so a file added here shows up on the
+   * next request.
    */
   pdfDir: path.join(
     process.env.DATA_DIR ?? path.join(root, "server", "data"),
-    "modules",
-    "pdf"
+    "modules"
   ),
-
-  /** Hard ceiling for one uploaded PDF. */
-  maxPdfBytes: Number(process.env.MAX_PDF_BYTES ?? 40 * 1024 * 1024),  /**
-   * Accounts that may upload and remove module PDFs. The first name in this
-   * list is promoted to `admin` on boot if it exists. Empty by default: an
-   * operator opts in with ADMIN_USERNAMES.
-   */
-  adminUsernames: String(process.env.ADMIN_USERNAMES ?? "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean),
 
   sessionCookie: "praxis_session",
 

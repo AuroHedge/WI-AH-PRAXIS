@@ -8,36 +8,40 @@ Copy `.env.example` to `.env`. Never commit `.env` (it is in `.gitignore`).
 | ---------------- | ---------------- | ------------------------------------------------------------------ |
 | `HOST`           | `127.0.0.1`      | Interface. Use `0.0.0.0` only when something in front terminates TLS. |
 | `PORT`           | `8787`           | Port for the API and, in production, the SPA.                      |
-| `DATA_DIR`       | `./server/data`  | Directory holding `praxis.sqlite` **and `modules/pdf/`**. Must be on a persistent volume. |
+| `DATA_DIR`       | `./server/data`  | Directory holding `praxis.sqlite` **and `modules/`**. Must be on a persistent volume. |
 | `NODE_ENV`       | —                | `production` enables `dist/` serving, HSTS and the production CSP. |
 | `SECURE_COOKIES` | `1` in production | Adds `Secure` to the session cookie. Set `0` only for local HTTP.  |
 | `TRUST_PROXY`    | `0`              | Trust `X-Forwarded-For`. Enable only behind a proxy you control.    |
-| `ADMIN_USERNAMES`| —                | Comma-separated usernames promoted to `admin` at boot.             |
-| `MAX_PDF_BYTES`  | `41943040`       | Largest PDF the Modules library accepts (40 MiB).                   |
 
 `secureCookies` defaults to on when `NODE_ENV=production`, so a local production
 smoke test over plain HTTP needs `SECURE_COOKIES=0` or the cookie is never stored.
 
 Request body ceiling is 512 KiB (`server/config.js`); progress payloads have a
-tighter 8 KiB limit of their own. PDF uploads bypass that ceiling — they stream
-straight to disk under `MAX_PDF_BYTES`.
+tighter 8 KiB limit of their own.
 
-### Promoting a developer
+### Adding module PDFs
 
-Only accounts with `role = 'admin'` can upload or delete module PDFs. List them
-at boot:
-
-```bash
-ADMIN_USERNAMES=alice,bob npm start
-```
-
-The server writes the role on startup; removing a name later does **not** demote
-the account. To revoke access, update the row directly:
+There is no upload form and no admin role. The library behind `/modules` **is**
+the folder `DATA_DIR/modules`:
 
 ```bash
-sqlite3 server/data/praxis.sqlite \
-  "UPDATE users SET role = 'student' WHERE username_key = 'alice';"
+# Title = filename, tag = subfolder chain. No restart needed.
+cp "Essay structure.pdf"   server/data/modules/
+cp "Linking words.pdf"     server/data/modules/Writing/
+cp "Passage A.pdf"         server/data/modules/Reading/2024/
 ```
+
+- A file shows up on the next request; the list walks the folder each time.
+- Underscores become spaces and the first letter is capitalised; everything else
+  in the name is left as written.
+- Anything not ending in `.pdf`, hidden files (leading `.`) and symlinked
+  directories are skipped. The walk stops at 4 levels deep.
+- Deleting a file removes it from the library immediately. Its entry in the
+  page-count cache (`.pages.json`) is simply never read again and is harmless;
+  delete that file to start the cache over.
+- Filenames are not sanitised on the way in — they are already the titles — so
+  avoid characters your platform's filesystem rejects. Percent-encoding is
+  handled by the id, not by the name on disk.
 
 ## Development
 
@@ -112,16 +116,18 @@ sqlite3 server/data/praxis.sqlite ".backup '/backup/praxis-$(date +%F).sqlite'"
 Restore by stopping the server and replacing `praxis.sqlite` (delete any stale
 `-wal` / `-shm` files alongside it).
 
-**Module PDFs are not in the database.** The `modules` table is only a catalogue;
-the files live in `DATA_DIR/modules/pdf/` as `<id>.pdf`. Back up both:
+**Module PDFs are not in the database.** The library is the folder itself —
+`DATA_DIR/modules/`, with the page-count cache beside it. Back up both:
 
 ```bash
+sqlite3 server/data/praxis.sqlite ".backup '/backup/praxis-$(date +%F).sqlite'"
 tar -czf /backup/praxis-modules-$(date +%F).tar.gz -C server/data modules
 ```
 
-Restoring the database without this directory leaves the library listing rows
-whose files 404 on open; restoring the directory without the database leaves
-orphan files that nothing references (harmless, but they still take space).
+Restoring the database without this directory leaves the library empty;
+restoring the directory without the database still leaves every PDF readable,
+because nothing references them from SQL. The `.pages.json` cache is optional
+either way.
 
 `server/data/` and `*.sqlite*` are gitignored. Losing the volume loses every
 account, every progress row and every module PDF; nothing is replicated

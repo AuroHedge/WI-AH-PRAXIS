@@ -4,7 +4,9 @@
 
 .sidebar {
   position: sticky;
-  top: 0;
+  /* Sticky offsets resolve against the scrollport, not the shell's padding box,
+     so parking at 0 would slide the rail under the fixed ribbon on scroll. */
+  top: var(--ribbon-h);
   align-self: flex-start;
   flex-shrink: 0;
   display: flex;

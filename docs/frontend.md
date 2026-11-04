@@ -13,7 +13,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | ----------------------------------- | ----------- | -------------------------------------------------- |
 | `/login`                            | `Login`     | credentials + live site counters                   |
 | `/dashboard`                        | `Dashboard` | paper progress, focus widget, per-section progress |
-| `/modules`                          | `Modules`   | PDF library; upload panel for admins only          |
+| `/modules`                          | `Modules`   | PDF library, read-only; files come from the server folder |
 | `/papers`                           | `Papers`    | full variant + section practice grid               |
 | `/paper/:attemptId`                 | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
@@ -362,12 +362,13 @@ single-class rule would lose the padding/border overrides).
 
 ## Modules — the PDF library
 
-`/modules` is developer-curated course material, not per-account content: the
-bytes and catalogue live on the server, and every signed-in account reads the
-same list. There is no add/edit UI for students because there is nothing personal
-to add.
+`/modules` is course material, not per-account content, and it is **read-only
+for everyone**. The library is a folder on the server: the filename is the title
+and the subfolder chain is the tag (see `docs/operations.md`). There is no
+upload form, no delete button and no admin role anywhere in the product — a file
+appears because it exists on disk.
 
-- `src/views/Modules.tsx` — the list, the admin upload panel and the reader host.
+- `src/views/Modules.tsx` — the list, grouped by tag, plus the reader host.
 - `src/components/PdfReader/` — the viewer. pdf.js (via `src/lib/pdf.ts`) does
   the parsing and rasterising; **all chrome is hand-built**: toolbar, pager,
   zoom, fit-width, fullscreen, keyboard map and page tracking.
@@ -382,13 +383,11 @@ direction; jump-to-page scrolls the target into view. Escape closes, arrow keys
 step pages, `+`/`-` zoom. The reader sits below the beta ribbon (`inset:
 var(--ribbon-h) 0 0`), so it never covers the release label.
 
-Upload is a **raw `application/pdf` POST**, not multipart: metadata rides in
-`X-PDF-Filename`, `X-Module-Title` and `X-Module-Note` (URI-encoded), which keeps
-the server free of a multipart parser. Only `role === "admin"` sees the upload
-panel or may call the write routes; the server enforces the same rule. Page
-counts are not stored at upload time — the reader reports `numPages` on first
-open and, if the account is an admin, the view persists it so the list can show
-`12 стр.` next time.
+The list groups by tag and drops the tag heading when it would just repeat a
+folder name per row. Page counts are not stored with the file — the reader
+reports `numPages` on first open and the view caches it, so the list can show
+`12 стр.` next time. That write is first-write-wins and only ever affects a
+hint; it cannot change what is served.
 
 ## Notifications
 

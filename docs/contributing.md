@@ -97,7 +97,7 @@ These are real and documented so nobody rediscovers them as bugs:
 | `oldmunic.ts` | An older variant, not in the content registry, so never rendered. |
 | Route param name | `/paper/:attemptId` actually receives the paper id. Renaming it is safe but touches the router and `PaperView`. |
 | Answers and switching | Opening a section in practice and returning to the mock loses what you typed there. Position and clock survive. |
-| Module PDFs and the database | The `modules` table is only a catalogue; the bytes live in `DATA_DIR/modules/pdf/`. A database backup alone does not back up the library. |
+| Module PDFs and the database | The library is the folder `DATA_DIR/modules/` — it is not in SQL at all. A database backup alone does not back up the library. |
 | No PDF text layer | The reader rasterises pages to canvas, so module PDFs cannot be searched, selected or copied. Fine for reading, not a document tool. |
 | No CI | `build` and `lint` are local habits, not a pipeline. |
 | Mock clock is relative | `timeLeft` is stored as remaining seconds rather than an absolute deadline, so a backgrounded tab loses the seconds it was asleep. The focus timer does better; the paper clock should follow it. |

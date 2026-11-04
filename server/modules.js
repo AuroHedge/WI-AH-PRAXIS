@@ -1,211 +1,221 @@
 import fs from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
 
 import { config } from "./config.js";
-import { db } from "./db.js";
 import { HttpError, readJson, sendJson } from "./http.js";
 
 /**
- * Module PDFs — the developer's reading library.
+ * Module PDFs — the reading library.
  *
- * The bytes live on disk (one file per module, named by a random id) and the
- * catalogue lives in SQLite. Keeping them apart means listing the library is a
- * single table read, a download is a file stream with range support, and the
- * database never grows to hundreds of megabytes of opaque blobs.
+ * The folder *is* the catalogue. A developer drops a PDF into
+ * `DATA_DIR/modules` (or a subfolder), and the library lists it:
  *
- * Upload and delete are admin-only. Reading is open to any signed-in account:
- * the library is course material, not private data.
+ *   DATA_DIR/modules/Writing — structure.pdf      -> title, no tag
+ *   DATA_DIR/modules/Writing/Linking words.pdf    -> title + tag "Writing"
+ *   DATA_DIR/modules/Reading/2024/Passage A.pdf   -> title + tag "Reading / 2024"
+ *
+ * That is the whole contract: filename = title, subfolder chain = tag. There
+ * is no upload route and no database table, so there is nothing to keep in
+ * sync — adding a file is a file copy, and removing it is a file delete.
+ *
+ * The library is read-only over HTTP. Listing walks the tree on each request,
+ * which is fine at the scale of a course library (tens of files) and means a
+ * new PDF appears without a restart. Reading is open to any signed-in account:
+ * this is course material, not private data.
  */
 
-const MODULE_ID_RE = /^[a-z0-9]{8,32}$/;
-
-/** Inline PDFs need a distinct Content-Type from JSON responses. */
 const PDF_TYPE = "application/pdf";
+const PDF_EXT = ".pdf";
+
+/** Depth ceiling: a runaway symlink farm must not turn into an infinite walk. */
+const MAX_DEPTH = 4;
+
+/**
+ * Page counts, learned the first time a file is opened.
+ *
+ * Kept in a JSON file beside the PDFs rather than in SQLite: the folder is the
+ * catalogue, and this is just a cache of one expensive fact. Losing it costs a
+ * re-parse, never a broken library.
+ */
+const PAGES_FILE = path.join(config.pdfDir, ".pages.json");
+
+let pageStore = loadPages();
+
+function loadPages() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(PAGES_FILE, "utf8"));
+
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      return new Map(
+        Object.entries(raw)
+          .map(([id, pages]) => [id, Math.floor(Number(pages))])
+          .filter(([, pages]) => Number.isFinite(pages) && pages > 0)
+      );
+    }
+  } catch {
+    // Missing or corrupt cache: start empty.
+  }
+
+  return new Map();
+}
+
+function savePages() {
+  try {
+    fs.writeFileSync(PAGES_FILE, JSON.stringify(Object.fromEntries(pageStore)));
+  } catch {
+    // A read-only data volume still serves the library; the hint is optional.
+  }
+}
 
 fs.mkdirSync(config.pdfDir, { recursive: true });
 
-/** Public shape. Deliberately omits the on-disk filename. */
-function toModule(row) {
-  return {
-    id: row.id,
-    title: row.title,
-    note: row.note,
-    bytes: row.bytes,
-    pages: row.pages ?? null,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
+/**
+ * Module ids are the path relative to the library root, so they are stable
+ * across restarts and across machines. The id is URL-safe: each segment is
+ * percent-encoded when it is echoed to the client, but the value itself is
+ * kept as a plain relative path with forward slashes.
+ */
+function toId(relative) {
+  return relative.split(path.sep).join("/");
 }
 
-export function requireAdmin(session) {
-  if (session.role !== "admin") {
-    throw new HttpError(403, "Недостаточно прав", "forbidden");
+function fromId(id) {
+  // Reject anything that could climb out of the root before it touches disk.
+  const normalised = path.posix.normalize(String(id ?? "").replace(/\\/g, "/"));
+
+  if (
+    !normalised ||
+    normalised.startsWith("/") ||
+    normalised.startsWith("../") ||
+    normalised === ".." ||
+    !normalised.toLowerCase().endsWith(PDF_EXT)
+  ) {
+    return null;
   }
+
+  const absolute = path.resolve(config.pdfDir, normalised);
+
+  // A resolved path must still live under the root (defends against odd
+  // normalisation cases the string checks above might miss).
+  const root = path.resolve(config.pdfDir);
+
+  if (absolute !== root && !absolute.startsWith(root + path.sep)) return null;
+
+  return { absolute, relative: normalised };
+}
+
+/** `audio_task_2` -> `Audio task 2`; the filename is the title, tidied. */
+function titleFromFilename(filename) {
+  const base = filename.slice(0, -PDF_EXT.length);
+
+  const spaced = base
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!spaced) return base;
+
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
 /**
- * Read a raw request body up to `limit` bytes.
+ * Walk the library and describe every PDF.
  *
- * Separate from `readJson` because a PDF is `application/pdf` and can be tens
- * of megabytes. Resolves with the buffer, or throws a 413 once the ceiling is
- * crossed — checked both on the declared length (cheap, early) and while
- * streaming (a client can lie about Content-Length).
+ * Sorted by tag then title so a subfolder reads as a section. Hidden files and
+ * anything that is not a regular file are skipped.
  */
-export async function readBinary(req, limit) {
-  const declared = Number(req.headers["content-length"] ?? 0);
+function scan() {
+  const found = [];
 
-  if (declared > limit) {
-    throw new HttpError(413, "Файл слишком большой");
+  function walk(directory, depth) {
+    if (depth > MAX_DEPTH) return;
+
+    let entries;
+
+    try {
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const entry of entries) {
+      if (entry.name.startsWith(".")) continue;
+
+      const absolute = path.join(directory, entry.name);
+
+      if (entry.isDirectory()) {
+        walk(absolute, depth + 1);
+        continue;
+      }
+
+      if (!entry.isFile()) continue;
+      if (!entry.name.toLowerCase().endsWith(PDF_EXT)) continue;
+
+      const relative = toId(path.relative(config.pdfDir, absolute));
+
+      let stat;
+
+      try {
+        stat = fs.statSync(absolute);
+      } catch {
+        continue;
+      }
+
+      const segments = relative.split("/");
+      const tag = segments.slice(0, -1).join(" / ");
+
+      found.push({
+        id: relative,
+        title: titleFromFilename(segments[segments.length - 1]),
+        tag,
+        bytes: stat.size,
+        pages: pageStore.get(relative) ?? null,
+        modifiedAt: Math.round(stat.mtimeMs),
+      });
+    }
   }
 
-  const chunks = [];
-  let size = 0;
+  walk(config.pdfDir, 0);
 
-  for await (const chunk of req) {
-    size += chunk.length;
+  found.sort((a, b) => {
+    if (a.tag !== b.tag) return a.tag.localeCompare(b.tag, "ru");
+    return a.title.localeCompare(b.title, "ru");
+  });
 
-    if (size > limit) throw new HttpError(413, "Файл слишком большой");
-
-    chunks.push(chunk);
-  }
-
-  return Buffer.concat(chunks);
-}
-
-/**
- * A PDF must start with `%PDF-`. Checking the magic number rejects an image or
- * an HTML page renamed to `.pdf` before it ever reaches the disk.
- */
-function looksLikePdf(buffer) {
-  return (
-    buffer.length > 5 &&
-    buffer[0] === 0x25 &&
-    buffer[1] === 0x50 &&
-    buffer[2] === 0x44 &&
-    buffer[3] === 0x46 &&
-    buffer[4] === 0x2d
-  );
-}
-
-/** `Security` comes from node:path's basename, so no separators survive. */
-function safeFilename(raw) {
-  const base = path.basename(String(raw ?? "module.pdf"));
-  const cleaned = base.replace(/[^\w.\- ()[\]]+/g, "_").slice(0, 160);
-
-  return cleaned.toLowerCase().endsWith(".pdf") ? cleaned : `${cleaned}.pdf`;
-}
-
-function filePathFor(filename) {
-  return path.join(config.pdfDir, filename);
+  return found;
 }
 
 export function listModules() {
-  return db
-    .prepare(
-      `SELECT id, title, note, filename, bytes, pages, created_at, updated_at
-         FROM modules
-        ORDER BY created_at DESC`
-    )
-    .all()
-    .map(toModule);
-}
-
-/**
- * Store an uploaded PDF.
- *
- * The title falls back to the filename minus its extension, so an upload with
- * no metadata still shows something readable instead of a bare id.
- */
-export async function createModule({ session, filename, title, note, buffer }) {
-  if (!looksLikePdf(buffer)) {
-    throw new HttpError(400, "Файл не похож на PDF");
-  }
-
-  const id = randomUUID().replace(/-/g, "").slice(0, 20);
-  const stored = `${id}.pdf`;
-  const now = Date.now();
-
-  const cleanTitle =
-    String(title ?? "").trim().slice(0, 160) ||
-    safeFilename(filename).replace(/\.pdf$/i, "");
-
-  if (!cleanTitle) throw new HttpError(400, "Нужно название");
-
-  // Write the bytes first; if the row fails, remove the orphan.
-  await fs.promises.writeFile(filePathFor(stored), buffer, { flag: "wx" });
-
-  try {
-    db.prepare(
-      `INSERT INTO modules
-         (id, title, note, filename, bytes, pages, uploaded_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)`
-    ).run(
-      id,
-      cleanTitle,
-      String(note ?? "").trim().slice(0, 500),
-      stored,
-      buffer.length,
-      session.userId,
-      now,
-      now
-    );
-  } catch (error) {
-    await fs.promises.rm(filePathFor(stored), { force: true });
-    throw error;
-  }
-
-  const row = db
-    .prepare(
-      `SELECT id, title, note, filename, bytes, pages, created_at, updated_at
-         FROM modules WHERE id = ?`
-    )
-    .get(id);
-
-  return toModule(row);
-}
-
-export function getModule(id) {
-  if (!MODULE_ID_RE.test(id)) return null;
-
-  const row = db
-    .prepare(
-      `SELECT id, title, note, filename, bytes, pages, created_at, updated_at
-         FROM modules WHERE id = ?`
-    )
-    .get(id);
-
-  return row ?? null;
-}
-
-export async function deleteModule(id) {
-  const row = getModule(id);
-
-  if (!row) throw new HttpError(404, "Модуль не найден");
-
-  db.prepare("DELETE FROM modules WHERE id = ?").run(id);
-
-  await fs.promises.rm(filePathFor(row.filename), { force: true });
-
-  return toModule(row);
+  return scan();
 }
 
 /**
  * Store the page count reported by the client after it opens the file.
  *
- * Optional and best-effort: the viewer works without it, but the library can
- * then show "24 стр." instead of making every visitor open the file to find
- * out. Only admin sessions may write it, and only once — a second write is a
- * no-op rather than an update, so the number cannot drift.
+ * Best-effort: the viewer works without it, but the library can then show
+ * «24 стр.» instead of making every visitor open the file to find out. One
+ * write per file — a second write keeps the first, so the number cannot drift
+ * if a browser mis-reports it.
  */
 export function setModulePages(id, pages) {
+  const file = fromId(id);
+
+  if (!file) throw new HttpError(404, "Модуль не найден");
+
+  try {
+    if (!fs.statSync(file.absolute).isFile()) throw new Error("not a file");
+  } catch {
+    throw new HttpError(404, "Файл модуля не найден");
+  }
+
   const safe = Math.max(1, Math.min(5000, Math.floor(Number(pages) || 0)));
 
   if (!safe) throw new HttpError(400, "Некорректное число страниц");
 
-  db.prepare(
-    "UPDATE modules SET pages = ? WHERE id = ? AND pages IS NULL"
-  ).run(safe, id);
+  if (pageStore.has(file.relative)) return;
+
+  pageStore.set(file.relative, safe);
+  savePages();
 }
 
 /**
@@ -215,25 +225,31 @@ export function setModulePages(id, pages) {
  * for the bytes of the page range it needs instead of the whole file, and a
  * 40 MB scan opens like a 2 MB one.
  */
-export function streamModule(req, res, row) {
-  const file = filePathFor(row.filename);
+export function streamModule(req, res, id) {
+  const file = fromId(id);
+
+  if (!file) throw new HttpError(404, "Модуль не найден");
 
   let stat;
 
   try {
-    stat = fs.statSync(file);
+    stat = fs.statSync(file.absolute);
+
+    if (!stat.isFile()) throw new Error("not a file");
   } catch {
     throw new HttpError(404, "Файл модуля не найден");
   }
+
+  const title = titleFromFilename(path.basename(file.absolute));
 
   const range = req.headers.range;
   const baseHeaders = {
     "Content-Type": PDF_TYPE,
     "Accept-Ranges": "bytes",
-    "Cache-Control": "private, max-age=300",
+    "Cache-Control": "private, max-age=0, must-revalidate",
     "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(
-      row.title
+      title
     )}.pdf`,
   };
 
@@ -256,7 +272,7 @@ export function streamModule(req, res, row) {
           "Content-Length": end - start + 1,
         });
 
-        fs.createReadStream(file, { start, end }).pipe(res);
+        fs.createReadStream(file.absolute, { start, end }).pipe(res);
         return;
       }
     }
@@ -274,7 +290,7 @@ export function streamModule(req, res, row) {
     "Content-Length": stat.size,
   });
 
-  fs.createReadStream(file).pipe(res);
+  fs.createReadStream(file.absolute).pipe(res);
 }
 
 /** Register the module routes. Called from `server/index.js`. */
@@ -284,76 +300,26 @@ export function registerModuleRoutes(route, { requireUser, assertAuthRequest }) 
     sendJson(res, 200, { modules: listModules() });
   });
 
-  /**
-   * Multipart would need a parser and a dependency; a single-file POST with the
-   * raw body plus metadata in headers is enough for one developer uploading a
-   * PDF, and it keeps the CSRF story the same as every other write (custom
-   * header + same origin).
-   */
-  route("POST", /^\/api\/modules$/, async (req, res) => {
-    assertAuthRequest(req);
-
-    const session = requireUser(req);
-    requireAdmin(session);
-
-    const buffer = await readBinary(req, config.maxPdfBytes);
-
-    if (buffer.length === 0) throw new HttpError(400, "Пустой файл");
-
-    const decodeHeader = (name) => {
-      const raw = req.headers[name];
-
-      if (typeof raw !== "string") return "";
-
-      try {
-        return decodeURIComponent(raw);
-      } catch {
-        return raw;
-      }
-    };
-
-    const filename = decodeHeader("x-pdf-filename");
-    const title = decodeHeader("x-module-title");
-    const note = decodeHeader("x-module-note");
-
-    const module = await createModule({
-      session,
-      filename,
-      title,
-      note,
-      buffer,
-    });
-
-    sendJson(res, 201, { module });
-  });
-
-  route("GET", /^\/api\/modules\/([^/]+)\/file$/, async (req, res, params) => {
+  route("GET", /^\/api\/modules\/(.+)\/file$/, async (req, res, params) => {
     requireUser(req);
-
-    const row = getModule(params[0]);
-
-    if (!row) throw new HttpError(404, "Модуль не найден");
-
-    streamModule(req, res, row);
+    streamModule(req, res, params[0]);
   });
 
   /**
    * pdf.js probes with HEAD before it decides whether it can do ranged reads,
    * so answer it with the same headers and no body rather than a 404.
    */
-  route("HEAD", /^\/api\/modules\/([^/]+)\/file$/, async (req, res, params) => {
+  route("HEAD", /^\/api\/modules\/(.+)\/file$/, async (req, res, params) => {
     requireUser(req);
 
-    const row = getModule(params[0]);
+    const file = fromId(params[0]);
 
-    if (!row) throw new HttpError(404, "Модуль не найден");
-
-    const file = filePathFor(row.filename);
+    if (!file) throw new HttpError(404, "Модуль не найден");
 
     let stat;
 
     try {
-      stat = fs.statSync(file);
+      stat = fs.statSync(file.absolute);
     } catch {
       throw new HttpError(404, "Файл модуля не найден");
     }
@@ -362,42 +328,26 @@ export function registerModuleRoutes(route, { requireUser, assertAuthRequest }) 
       "Content-Type": PDF_TYPE,
       "Accept-Ranges": "bytes",
       "Content-Length": stat.size,
-      "Cache-Control": "private, max-age=300",
+      "Cache-Control": "private, max-age=0, must-revalidate",
       "X-Content-Type-Options": "nosniff",
     });
     res.end();
   });
 
-  /** The viewer reports the page count once, after it has opened the file. */
-  route("PUT", /^\/api\/modules\/([^/]+)$/, async (req, res, params) => {
+  /**
+   * The viewer reports a file's page count the first time it is opened, so the
+   * list can show «24 стр.» without anyone re-parsing the PDF. Any signed-in
+   * reader may report it: the value is clamped, written once, and only ever
+   * affects a hint. Nothing here can change what file is served.
+   */
+  route("PUT", /^\/api\/modules\/(.+)$/, async (req, res, params) => {
     assertAuthRequest(req);
+    requireUser(req);
 
-    const session = requireUser(req);
-    requireAdmin(session);
+    setModulePages(params[0], (await readJson(req)).pages);
 
-    const row = getModule(params[0]);
+    const id = fromId(params[0])?.relative;
 
-    if (!row) throw new HttpError(404, "Модуль не найден");
-
-    const body = await readJson(req);
-
-    if (body.pages !== undefined) {
-      setModulePages(params[0], body.pages);
-    }
-
-    sendJson(res, 200, {
-      module: toModule(getModule(params[0])),
-    });
-  });
-
-  route("DELETE", /^\/api\/modules\/([^/]+)$/, async (req, res, params) => {
-    assertAuthRequest(req);
-
-    const session = requireUser(req);
-    requireAdmin(session);
-
-    const module = await deleteModule(params[0]);
-
-    sendJson(res, 200, { module });
+    sendJson(res, 200, { pages: id ? pageStore.get(id) ?? null : null });
   });
 }

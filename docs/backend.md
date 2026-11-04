@@ -152,57 +152,54 @@ Missing slot → `{ "data": null, "updatedAt": 0 }` with `200`.
 | `level`    | `levelStore.ts`  | `answered`, `solved[]`, `focusMinutes` |
 | `attempts` | `attemptStore.ts`| the checked-run log, trimmed client-side to ≤ 28 KiB so it stays under the ceiling |
 
-### Modules (authenticated; writes are admin-only)
+### Modules (authenticated, read-only)
 
-The PDF library behind `/modules`. Reading is open to any signed-in account;
-upload, page-count updates and delete require `users.role = 'admin'`.
+The PDF library behind `/modules`. Reading is open to any signed-in account.
+There is no upload, delete or admin role any more: **the folder is the
+catalogue**.
 
-Bytes live on disk at `DATA_DIR/modules/pdf/<id>.pdf`; SQLite holds only the
-catalogue. The two are written together, and a failed row insert removes the
-file it just saved.
+`DATA_DIR/modules/` is walked on each list request (depth ≤ 4). The filename is
+the title and the subfolder chain is the tag, so:
+
+```
+DATA_DIR/modules/Essay structure.pdf          -> "Essay structure", no tag
+DATA_DIR/modules/Writing/Linking words.pdf    -> "Linking words", tag "Writing"
+DATA_DIR/modules/Reading/2024/Passage A.pdf   -> "Passage A", tag "Reading / 2024"
+```
+
+No restart is needed for a new file to appear. Underscores in filenames become
+spaces and the first letter is capitalised; the rest of the name is left alone,
+so «2024», abbreviations and acronyms survive.
+
+Page counts are cached in `DATA_DIR/modules/.pages.json` — a cache, not
+state. Deleting it costs a re-parse and nothing else.
 
 #### `GET /api/modules`
 
 ```json
-{ "modules": [ { "id": "e1cf5941…", "title": "Эссе", "note": "",
-                 "bytes": 184320, "pages": 12, "createdAt": 173… } ] }
+{ "modules": [ { "id": "Writing/Linking words.pdf", "title": "Linking words",
+                 "tag": "Writing", "bytes": 184320, "pages": 12,
+                 "modifiedAt": 173… } ] }
 ```
 
-Newest first. `pages` is `null` until a reader has opened the file once.
-
-#### `POST /api/modules`
-
-Raw body, `Content-Type: application/pdf`, **not multipart** — no parser needed
-server-side. Metadata rides in URI-encoded headers:
-
-| Header            | Required | Meaning |
-| ----------------- | -------- | ------- |
-| `X-PDF-Filename`  | no       | original name — only its extension is used to pick the on-disk name |
-| `X-Module-Title`  | no       | display title; falls back to the filename stem, then `module` |
-| `X-Module-Note`   | no       | one-line note under the title |
-
-The stored filename is a random id, never the uploaded name: `safeFilename()`
-only sanitises the original for the title fallback. The body is checked for the
-`%PDF-` magic before anything is written, and capped at `MAX_PDF_BYTES` (40 MiB
-by default, on the declared length and again while streaming). `201` with the
-created module.
+Sorted by tag, then title. `id` is the path relative to the library root and is
+what the file route takes. `pages` is `null` until a reader has opened the file
+once.
 
 #### `GET /api/modules/:id/file`
 
-Streams the PDF with `Accept-Ranges` and honours `Range`, so pdf.js can fetch
-one page at a time and the browser can resume. `HEAD` is supported for the same
-reason. `Content-Type: application/pdf`, `Content-Disposition: inline`.
+`id` is the relative path (percent-encoded, which `decodeURIComponent` on the
+request target undoes). It is normalised and then resolved against the library
+root; anything that escapes the root, is absolute, or does not end in `.pdf` is
+a `404`. Streams with `Accept-Ranges` and honours `Range`, so pdf.js can fetch
+one page at a time. `HEAD` is supported for the same reason. `Content-Type:
+application/pdf`, `Content-Disposition: inline`.
 
 #### `PUT /api/modules/:id`
 
-`{ "pages": 12 }` — admin only. The reader reports this on first open; the
-library uses it for the `12 стр.` label. The write is **first-write-wins**
-(`... AND pages IS NULL`), so a later number cannot drift.
-
-#### `DELETE /api/modules/:id`
-
-Admin only. `200`; removes the row and the file. A missing file is not an error
-— the row is still deleted.
+`{ "pages": 12 }` — any signed-in reader. The viewer reports this on first open;
+the library uses it for the `12 стр.` label. The write is **first-write-wins**,
+so a later number cannot drift, and it only ever affects a hint.
 
 ### Errors
 
@@ -239,7 +236,7 @@ users (
   password_hash TEXT NOT NULL,          -- scrypt$N$r$p$salt$key
   created_at    INTEGER NOT NULL,       -- epoch ms
   last_login_at INTEGER,
-  role          TEXT NOT NULL DEFAULT 'student'  -- 'student' | 'admin'
+  role          TEXT NOT NULL DEFAULT 'student'  -- legacy; nothing reads it
 )
 
 sessions (
@@ -269,18 +266,7 @@ notes (
   PRIMARY KEY (user_id, slot)
 )
 
--- Catalogue only: the PDF bytes live on disk under DATA_DIR/modules/pdf.
-modules (
-  id          TEXT PRIMARY KEY,         -- 20 hex chars
-  title       TEXT NOT NULL,
-  note        TEXT NOT NULL DEFAULT '',
-  filename    TEXT NOT NULL,            -- <id>.pdf on disk
-  bytes       INTEGER NOT NULL,
-  pages       INTEGER,                  -- NULL until first open
-  uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  created_at  INTEGER NOT NULL,
-  updated_at  INTEGER NOT NULL
-)
+-- No module table: the PDF library is a folder on disk, not a schema.
 
 login_attempts (
   bucket   TEXT PRIMARY KEY,            -- "ip:<sha256 prefix>" | "user:<name>"
@@ -294,8 +280,8 @@ Schema is created with `CREATE TABLE IF NOT EXISTS` at boot — there is no
 migration runner. Changing a table means writing an idempotent `ALTER`/migration
 in `server/db.js` guarded by a check on the existing schema. `users.role` is
 exactly that: added by an `ALTER TABLE` only when `PRAGMA table_info(users)`
-does not already list it, defaulting existing accounts to `student`. The server
-promotes everyone in `ADMIN_USERNAMES` at boot; that promotion is one-way.
+does not already list it. Nothing reads the column now — the module library is
+a folder — but keeping it means an older database still opens unchanged.
 
 ## Security model
 

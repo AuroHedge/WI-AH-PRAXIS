@@ -82,8 +82,6 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
 
 export type AuthUser = {
   username: string;
-  /** `admin` may upload and delete module PDFs. Everyone else reads. */
-  role: "student" | "admin";
 };
 
 export type SiteStats = {
@@ -91,15 +89,20 @@ export type SiteStats = {
   answers: number;
 };
 
-/** A catalogue entry for one uploaded module PDF. */
+/**
+ * One PDF in the library.
+ *
+ * The library is a folder on the server: `title` is the filename tidied up and
+ * `tag` is the subfolder chain. `id` is the path relative to the library root,
+ * which is what the reader requests.
+ */
 export type ModulePdf = {
   id: string;
   title: string;
-  note: string;
+  tag: string;
   bytes: number;
   pages: number | null;
-  createdAt: number;
-  updatedAt: number;
+  modifiedAt: number;
 };
 
 export const api = {
@@ -160,65 +163,17 @@ export const api = {
   listModules: () => request<{ modules: ModulePdf[] }>("/api/modules"),
 
   /**
-   * Upload one PDF.
+   * Report a file's page count the first time it is opened.
    *
-   * The body is the raw file, not JSON, so this bypasses `request()` — but it
-   * keeps the same CSRF pair (`X-Praxis-Request` plus same-origin credentials)
-   * that every other write uses. Metadata travels in headers because a
-   * multipart parser is not worth a dependency for a single-file upload.
+   * Optional and best-effort: the reader works without it, but the list can
+   * then show «24 стр.» without every visitor re-parsing the PDF. The server
+   * keeps the first value, so a second report is a no-op.
    */
-  uploadModule: async (
-    file: File,
-    meta: { title: string; note: string }
-  ): Promise<ModulePdf> => {
-    const response = await fetch("/api/modules", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/pdf",
-        "X-Praxis-Request": "1",
-        "X-PDF-Filename": encodeURIComponent(file.name),
-        "X-Module-Title": encodeURIComponent(meta.title),
-        "X-Module-Note": encodeURIComponent(meta.note),
-      },
-      credentials: "same-origin",
-      body: file,
-    });
-
-    const text = await response.text();
-
-    let payload: unknown = null;
-
-    if (text) {
-      try {
-        payload = JSON.parse(text);
-      } catch {
-        payload = null;
-      }
-    }
-
-    if (!response.ok) {
-      const data = (payload ?? {}) as { error?: string; code?: string };
-
-      throw new ApiError(
-        response.status,
-        data.error ?? "Не удалось загрузить файл",
-        data.code
-      );
-    }
-
-    return (payload as { module: ModulePdf }).module;
-  },
-
   setModulePages: (id: string, pages: number) =>
-    request<{ module: ModulePdf }>(`/api/modules/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      body: { pages },
-    }),
-
-  deleteModule: (id: string) =>
-    request<{ module: ModulePdf }>(`/api/modules/${encodeURIComponent(id)}`, {
-      method: "DELETE",
-    }),
+    request<{ pages: number | null }>(
+      `/api/modules/${encodeURIComponent(id)}`,
+      { method: "PUT", body: { pages } }
+    ),
 };
 
 /** Streamed URL for the viewer. Same-origin, so the session cookie applies. */

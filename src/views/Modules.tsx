@@ -1,17 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  BookOpen,
-  FileText,
-  Loader2,
-  Trash2,
-  UploadCloud,
-} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { BookOpen, FolderOpen } from "lucide-react";
 
 import { ApiError, api } from "../lib/api";
 import type { ModulePdf } from "../lib/api";
-import { useAuth } from "../auth/context";
-import { notify } from "../lib/notify";
-import { playCue } from "../lib/uiSound";
 
 import PdfReader from "../components/PdfReader/PdfReader";
 
@@ -20,11 +11,16 @@ import "./Modules.css";
 /**
  * Module library.
  *
- * Reading is open to everyone: this is course material. The upload panel only
- * renders for an admin, because a control that always 403s is worse than no
- * control — the server is still the authority, and this is only the UI agreeing
- * with it.
+ * Read-only by design. The library is a folder on the server — filename is the
+ * title, subfolder chain is the tag — so there is no upload form, no delete
+ * button and no admin role anywhere in the product. A file appears here because
+ * it exists on disk, and disappears when it is removed.
+ *
+ * Grouped by tag because that is the only ordering the folder can express: a
+ * subfolder reads as a section, and loose files collect under «Без раздела».
  */
+
+const UNTAGGED = "Без раздела";
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} Б`;
@@ -37,45 +33,27 @@ function formatBytes(bytes: number) {
 }
 
 export default function Modules() {
-  const { user } = useAuth();
-  const isAdmin = user?.role === "admin";
-
   const [modules, setModules] = useState<ModulePdf[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<ModulePdf | null>(null);
 
-  // The library only learns a file's page count by opening it. Persist it so the
-  // list can show «12 стр.» next time without parsing the PDF again. Only an
-  // admin may write, and only when the count is not already known.
-  const rememberPages = useCallback(
-    (module: ModulePdf, pages: number) => {
-      if (!isAdmin || module.pages === pages) return;
+  // The library only learns a file's page count by opening it. Report it once
+  // so the list can show «12 стр.» next time without parsing the PDF again. The
+  // reader is already usable at that point, so a failed write is not worth
+  // interrupting reading over.
+  const rememberPages = useCallback((module: ModulePdf, pages: number) => {
+    if (module.pages === pages) return;
 
-      setModules((list) =>
-        list.map((item) => (item.id === module.id ? { ...item, pages } : item))
-      );
+    setModules((list) =>
+      list.map((item) => (item.id === module.id ? { ...item, pages } : item))
+    );
 
-      void api.setModulePages(module.id, pages).catch(() => {
-        // The reader is already open and usable; a missing page count in the
-        // list is not worth interrupting reading over.
-      });
-    },
-    [isAdmin]
-  );
+    void api.setModulePages(module.id, pages).catch(() => {
+      // A missing hint in the list, nothing more.
+    });
+  }, []);
 
-  const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
-  const [uploading, setUploading] = useState(false);
-  const [dragging, setDragging] = useState(false);
-
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const clickRef = useRef<HTMLAudioElement | null>(null);
-
-  // Fetch on mount, writing state only from the promise callbacks. The rule
-  // against synchronous setState in an effect is about cascading renders; a
-  // load that resolves later is exactly the supported shape.
   useEffect(() => {
     let cancelled = false;
 
@@ -99,85 +77,21 @@ export default function Modules() {
     };
   }, []);
 
-  /* ------------------------------------------------------------ upload */
-
-  function pickFile(next: File | null) {
-    if (!next) return;
-
-    if (!/\.pdf$/i.test(next.name)) {
-      notify({
-        title: "Нужен PDF",
-        description: "Поддерживаются только файлы .pdf",
-        type: "warning",
-      });
-      return;
-    }
-
-    setFile(next);
-
-    // The filename minus its extension is the best guess at a title, and the
-    // one a developer would type anyway. Leave an edited title alone.
-    setTitle((current) =>
-      current.trim() ? current : next.name.replace(/\.pdf$/i, "")
-    );
-  }
-
-  async function upload() {
-    if (!file || uploading) return;
-
-    setUploading(true);
-
-    try {
-      const created = await api.uploadModule(file, {
-        title: title.trim() || file.name.replace(/\.pdf$/i, ""),
-        note: note.trim(),
-      });
-
-      setModules((list) => [created, ...list]);
-      setFile(null);
-      setTitle("");
-      setNote("");
-
-      if (inputRef.current) inputRef.current.value = "";
-
-      playCue(clickRef);
-
-      notify({
-        title: "Модуль загружен",
-        description: created.title,
-        type: "success",
-      });
-    } catch (cause) {
-      notify({
-        title: "Загрузка не удалась",
-        description:
-          cause instanceof ApiError ? cause.message : "Проверьте соединение",
-        type: "danger",
-      });
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function remove(module: ModulePdf) {
-    const sure = window.confirm(`Удалить «${module.title}»?`);
-
-    if (!sure) return;
-
-    try {
-      await api.deleteModule(module.id);
-      setModules((list) => list.filter((item) => item.id !== module.id));
-      notify({ title: "Модуль удалён", type: "info" });
-    } catch (cause) {
-      notify({
-        title: "Не удалось удалить",
-        description: cause instanceof ApiError ? cause.message : undefined,
-        type: "danger",
-      });
-    }
-  }
-
   /* ------------------------------------------------------------ render */
+
+  // Preserve the server's tag-then-title order while grouping.
+  const sections: { tag: string; files: ModulePdf[] }[] = [];
+
+  for (const module of modules) {
+    const tag = module.tag || UNTAGGED;
+    const last = sections[sections.length - 1];
+
+    if (last && last.tag === tag) {
+      last.files.push(module);
+    } else {
+      sections.push({ tag, files: [module] });
+    }
+  }
 
   return (
     <div className="app-page modules-page">
@@ -191,154 +105,50 @@ export default function Modules() {
         </div>
       </header>
 
-      {isAdmin ? (
-        <section className="modules-upload">
-          <div className="modules-upload-head">
-            <span className="modules-upload-kicker">для разработчика</span>
-
-            <h2>Загрузить PDF</h2>
-          </div>
-
-          <label
-            className={`modules-drop${dragging ? " is-dragging" : ""}${
-              file ? " has-file" : ""
-            }`}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setDragging(false);
-              pickFile(event.dataTransfer.files[0] ?? null);
-            }}
-          >
-            <input
-              ref={inputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              className="modules-file-input"
-              onChange={(event) => pickFile(event.target.files?.[0] ?? null)}
-            />
-
-            {file ? (
-              <>
-                <FileText size={18} aria-hidden="true" />
-                <span className="modules-drop-name">{file.name}</span>
-                <span className="modules-drop-size">
-                  {formatBytes(file.size)}
-                </span>
-              </>
-            ) : (
-              <>
-                <UploadCloud size={18} aria-hidden="true" />
-                <span className="modules-drop-name">
-                  Перетащите PDF или выберите файл
-                </span>
-                <span className="modules-drop-size">до 40 МБ</span>
-              </>
-            )}
-          </label>
-
-          <div className="modules-fields">
-            <label className="modules-field">
-              <span>Название</span>
-              <input
-                type="text"
-                value={title}
-                maxLength={160}
-                placeholder="Например: Эссе — структура и связки"
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </label>
-
-            <label className="modules-field">
-              <span>Заметка</span>
-              <input
-                type="text"
-                value={note}
-                maxLength={500}
-                placeholder="Необязательно"
-                onChange={(event) => setNote(event.target.value)}
-              />
-            </label>
-          </div>
-
-          <div className="modules-upload-actions">
-            <button
-              type="button"
-              className="modules-btn modules-btn--primary"
-              onClick={() => void upload()}
-              disabled={!file || uploading}
-            >
-              {uploading ? (
-                <Loader2 size={15} className="modules-spin" aria-hidden="true" />
-              ) : (
-                <UploadCloud size={15} aria-hidden="true" />
-              )}
-              {uploading ? "Загружаем…" : "Загрузить"}
-            </button>
-          </div>
-
-          <audio ref={clickRef} preload="auto" />
-        </section>
-      ) : null}
-
       {loading ? (
         <p className="modules-empty">Загружаем библиотеку…</p>
       ) : error ? (
         <p className="modules-empty">{error}</p>
       ) : modules.length === 0 ? (
         <p className="modules-empty">
-          Пока пусто.{" "}
-          {isAdmin
-            ? "Загрузите первый PDF выше."
-            : "Разработчик ещё не добавил материалы."}
+          Пока пусто. Материалы появятся здесь, когда их добавят.
         </p>
       ) : (
-        <ul className="modules-list">
-          {modules.map((module) => (
-            <li className="modules-item" key={module.id}>
-              <button
-                type="button"
-                className="modules-open"
-                onClick={() => setOpen(module)}
-              >
-                <span className="modules-icon" aria-hidden="true">
-                  <BookOpen size={16} />
-                </span>
+        sections.map((section) => (
+          <section className="modules-section" key={section.tag}>
+            <h2 className="modules-section-head">
+              <FolderOpen size={13} aria-hidden="true" />
+              {section.tag}
+            </h2>
 
-                <span className="modules-text">
-                  <span className="modules-title">{module.title}</span>
+            <ul className="modules-list">
+              {section.files.map((module) => (
+                <li className="modules-item" key={module.id}>
+                  <button
+                    type="button"
+                    className="modules-open"
+                    onClick={() => setOpen(module)}
+                  >
+                    <span className="modules-icon" aria-hidden="true">
+                      <BookOpen size={16} />
+                    </span>
 
-                  {module.note ? (
-                    <span className="modules-note">{module.note}</span>
-                  ) : null}
-                </span>
+                    <span className="modules-text">
+                      <span className="modules-title">{module.title}</span>
+                    </span>
 
-                <span className="modules-meta">
-                  {module.pages ? (
-                    <span>{module.pages} стр.</span>
-                  ) : null}
-                  <span>{formatBytes(module.bytes)}</span>
-                </span>
-              </button>
-
-              {isAdmin ? (
-                <button
-                  type="button"
-                  className="modules-remove"
-                  onClick={() => void remove(module)}
-                  title="Удалить"
-                  aria-label={`Удалить ${module.title}`}
-                >
-                  <Trash2 size={14} aria-hidden="true" />
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                    <span className="modules-meta">
+                      {module.pages ? (
+                        <span>{module.pages} стр.</span>
+                      ) : null}
+                      <span>{formatBytes(module.bytes)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       )}
 
       {open ? (

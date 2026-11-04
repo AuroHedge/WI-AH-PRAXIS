@@ -168,7 +168,7 @@ server/                 API (Node built-ins only)
   index.js              router, auth, progress/notes, static SPA
   config.js             env-driven config; no secrets read here
   db.js                 SQLite handle, schema, WAL pragmas, pruning
-  modules.js            PDF library: upload, stream with Range, delete
+  modules.js            PDF library: folder scan, stream with Range
   sessions.js           issue / resolve / revoke sessions, cookie handling
   crypto.js             scrypt password hashing, token hashing, sha256
   http.js               HttpError, JSON/cookie helpers, CSRF, security headers
@@ -207,14 +207,16 @@ revocation problem entirely.
 in process memory, so a restart does not reset a lockout and multiple processes
 sharing the file enforce the same limit.
 
-**PDF bytes on disk, catalogue in SQLite.** A module row is a few hundred bytes;
-the file beside it can be 40 MB. Storing bytes as a BLOB would make every list
-query read the whole library through SQLite, make the WAL grow without bound, and
-force a full read before a ranged response could be served. On disk, listing is
-one table scan, opening is a file stream with `Range`, and a backup is a database
-copy plus a directory copy. The cost is that the two can drift — so upload writes
-the file first and removes it if the row insert fails, and delete removes the row
-first and tolerates a missing file.
+**PDFs are files, and the folder is the catalogue.** A module file can be tens of
+megabytes; storing bytes as a BLOB would make every list query read the whole
+library through SQLite, grow the WAL without bound, and force a full read before
+a ranged response could be served. Keeping them as plain files means listing is a
+directory walk, opening is a file stream with `Range`, and a backup is a folder
+copy. There is no catalogue to drift: the filename is the title and the subfolder
+is the tag, so adding a file *is* the write and there are no two things to keep in
+sync. The trade-off is that ordering and free-form notes are not expressible —
+the folder name is the only metadata — which is the right trade for a course
+library that one person curates.
 
 **CSS custom properties over a framework.** The theme is a set of variables on
 `:root` and `[data-theme="light"]`. Everything "white at 8%" is written as
