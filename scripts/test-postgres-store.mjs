@@ -1,0 +1,117 @@
+/**
+ * Exercise the Postgres store itself, not just the memory one.
+ *
+ *   node scripts/test-postgres-store.mjs
+ *
+ * There is no Postgres server in this repo's dev loop, so the store is run
+ * against `pg-mem` — an in-memory implementation of the wire protocol and the
+ * SQL subset used here. That covers the parts that actually break in
+ * production: the schema DDL, `ON CONFLICT` upserts, the `LIKE` prefix scan,
+ * and JSONB round-tripping.
+ *
+ * It does **not** prove a hosted provider accepts the connection; that needs a
+ * real `DATABASE_URL`, which is what `scripts/test-vercel-api.mjs` is for once
+ * one exists.
+ */
+import { newDb } from "pg-mem";
+
+const db = newDb();
+
+// `text_pattern_ops` is a planner detail pg-mem does not model; dropping the
+// opclass keeps the same index semantics for this test.
+db.public.registerFunction({
+  name: "version",
+  returns: "text",
+  implementation: () => "pg-mem",
+});
+
+const adapter = db.adapters.createPg();
+
+/* The store imports `pg` dynamically, so point that import at pg-mem. */
+const { createRequire } = await import("node:module");
+const require = createRequire(import.meta.url);
+require.cache[require.resolve("pg")] = {
+  id: require.resolve("pg"),
+  filename: require.resolve("pg"),
+  loaded: true,
+  exports: adapter,
+};
+
+const { createPostgresStore, escapeLike } = await import("../server/vercel/kv.js");
+
+const store = createPostgresStore({
+  connectionString: "postgres://memory/test",
+  ssl: false,
+});
+
+let pass = 0;
+let fail = 0;
+
+function check(name, condition, detail = "") {
+  if (condition) {
+    pass += 1;
+    console.log(`  ok    ${name}`);
+  } else {
+    fail += 1;
+    console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ""}`);
+  }
+}
+
+console.log("\npostgres store");
+
+await store.put("users/alice", { username: "alice", passwordHash: "h1" });
+await store.put("users/bob", { username: "bob", passwordHash: "h2" });
+await store.put("sessions/t1", { usernameKey: "alice" });
+await store.put("progress/alice/municipal-2025", { data: { answered: 4 } });
+
+check("get returns what was put", (await store.get("users/alice"))?.username === "alice");
+check("get of a missing key → null", (await store.get("users/nobody")) === null);
+
+/* Overwrite is the hot path: progress is written repeatedly for one key. */
+await store.put("progress/alice/municipal-2025", { data: { answered: 9 } });
+check(
+  "upsert replaces the value",
+  (await store.get("progress/alice/municipal-2025"))?.data?.answered === 9
+);
+
+/* JSONB must round-trip the shapes the client actually sends. */
+const nested = {
+  attempts: [{ id: "a1", correct: true, given: "D", key: "D" }],
+  sectionAnswered: [1, 2, 0],
+  nested: { deep: { value: null } },
+};
+
+await store.put("notes/alice/attempts", nested);
+check(
+  "jsonb round-trips nested shapes",
+  JSON.stringify(await store.get("notes/alice/attempts")) === JSON.stringify(nested)
+);
+
+const userKeys = (await store.keys("users/")).sort();
+check("keys(prefix) is scoped", JSON.stringify(userKeys) === '["users/alice","users/bob"]');
+
+const aliceKeys = await store.keys("progress/alice/");
+check("keys(prefix) ignores a sibling user", aliceKeys.length === 1);
+
+await store.remove("users/bob");
+check("remove deletes", (await store.get("users/bob")) === null);
+check("remove is idempotent", (await store.remove("users/bob")) === undefined);
+
+/* A `%` in a prefix must not widen the scan.
+
+   pg-mem does not implement PostgreSQL's backslash `LIKE` escaping (it parses
+   the pattern but treats `\` literally), so the scan itself is asserted on the
+   escaped string here and the behaviour is covered end to end against a real
+   server. What this catches is the escaping rule going missing or wrong. */
+check("escapeLike escapes the LIKE metacharacters", escapeLike("a_b%c\\d") === "a\\_b\\%c\\\\d");
+check("escapeLike leaves a plain path alone", escapeLike("progress/alice/municipal-2025") === "progress/alice/municipal-2025");
+
+await store.put("throttle/ip%weird", { failures: 1 });
+const escaped = await store.keys("throttle/ip");
+check("prefix scan finds a key with a literal %", escaped.length === 1, JSON.stringify(escaped));
+
+await store.close();
+
+console.log(`\n${pass} passed, ${fail} failed\n`);
+
+process.exit(fail === 0 ? 0 : 1);

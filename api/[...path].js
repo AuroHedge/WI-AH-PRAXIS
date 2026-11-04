@@ -1,22 +1,29 @@
 /**
  * `/api/*` on Vercel.
  *
- * The real API is `server/` — a long-lived Node process with a SQLite file on
- * disk. Vercel Functions cannot host it: the filesystem is read-only apart from
- * `/tmp`, which is per-instance and lost on every cold start, so accounts and
- * sessions would vanish. Keep that process on a machine with a real volume
- * (VPS, Fly, Railway, Render) and let this function forward to it.
+ * Three shapes, in this order:
  *
- * Set `PRAXIS_API_ORIGIN` on the Vercel project to that host, e.g.
- * `https://api.praxis.example.com`, and add the Vercel deployment host to the
- * API's `ALLOWED_ORIGINS` so its CSRF check accepts the browser's `Origin`.
- * Requests stay same-origin from the browser's point of view, so the
- * `HttpOnly; SameSite=Strict` session cookie keeps working untouched.
+ *   1. **`PRAXIS_API_ORIGIN` set** — forward to that host. This is the original
+ *      deployment: `server/` on a machine with a real volume, full SQLite.
+ *   2. **A key/value store configured** — serve the API from
+ *      `server/vercel/app.js` in this same Function. Accounts come from
+ *      `server/vercel/accounts.seed.json`, sessions and progress from
+ *      Postgres (`DATABASE_URL`), so login works and progress follows a tester
+ *      between devices without a second host.
+ *   3. **Neither** — 501 in JSON, which the client already understands
+ *      (`ApiError`), instead of Vercel's HTML 404.
  *
- * With the variable unset this answers 501 in JSON, which the client already
- * understands (`ApiError`), instead of Vercel's HTML 404.
+ * The forwarder stays first because a project that already points at an API
+ * host should not silently switch storage.
+ *
+ * Only this file lives in `api/`: Vercel turns every file there into a public
+ * endpoint, so the implementation, its store and the account seed sit in
+ * `server/vercel/` where `vite` and `tsc` already ignore them.
  */
 import { Readable } from "node:stream";
+
+import { blobConfigured, postgresConfigured } from "../server/vercel/kv.js";
+import { handleApi, sendNotConfigured } from "../server/vercel/app.js";
 
 const HOP_BY_HOP = new Set([
   "connection",
@@ -40,18 +47,18 @@ function sendJson(res, status, body) {
   res.end(payload);
 }
 
-export default async function handler(req, res) {
-  const origin = process.env.PRAXIS_API_ORIGIN;
+/** `/api/auth/login?x=1` → `/api/auth/login`, decoded. */
+function pathnameOf(req) {
+  const raw = req.url ?? "/";
 
-  if (!origin) {
-    sendJson(res, 501, {
-      error:
-        "API не развёрнут на Vercel. Укажите PRAXIS_API_ORIGIN на хост с сервером Praxis.",
-      code: "api-not-configured",
-    });
-    return;
+  try {
+    return decodeURIComponent(new URL(raw, "http://localhost").pathname);
+  } catch {
+    return "/api/";
   }
+}
 
+async function proxy(req, res, origin) {
   let target;
 
   try {
@@ -144,4 +151,23 @@ export default async function handler(req, res) {
   }
 
   Readable.fromWeb(upstream.body).pipe(res);
+}
+
+export default async function handler(req, res) {
+  const origin = process.env.PRAXIS_API_ORIGIN;
+
+  if (origin) {
+    await proxy(req, res, origin);
+    return;
+  }
+
+  if (postgresConfigured() || process.env.PRAXIS_KV === "memory") {
+    const handled = await handleApi(req, res, pathnameOf(req));
+
+    if (!handled) sendJson(res, 404, { error: "Неизвестный метод API" });
+
+    return;
+  }
+
+  sendNotConfigured(res);
 }

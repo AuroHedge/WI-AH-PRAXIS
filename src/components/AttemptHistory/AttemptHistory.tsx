@@ -8,7 +8,6 @@ import "./AttemptHistory.css";
 
 type Props = {
   attempts: Attempt[];
-  empty: string;
 };
 
 /**
@@ -18,15 +17,16 @@ type Props = {
  * caller, because a timed paper and a section drilled without a clock are not
  * comparable and a single merged table invites the wrong reading.
  *
+ * An empty list renders nothing at all. The caller only reaches here when it
+ * has rows to show, so there is no "nothing yet" state to describe.
+ *
  * Each row links to `/review/:attemptId`, where the stored per-question answers
  * and keys are shown again. The row is a link rather than a button so it can be
  * opened in a new tab and read alongside notes, and the delete control sits
  * outside the link so it cannot be triggered by opening the review.
  */
-export default function AttemptHistory({ attempts, empty }: Props) {
-  if (attempts.length === 0) {
-    return <p className="attempt-empty">{empty}</p>;
-  }
+export default function AttemptHistory({ attempts }: Props) {
+  if (attempts.length === 0) return null;
 
   // "Best" only means something when there is something to compare against,
   // and a tie should mark one row rather than all of them.

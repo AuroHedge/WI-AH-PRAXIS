@@ -1,0 +1,804 @@
+/**
+ * The Praxis API, running as a Vercel Function.
+ *
+ * `server/` is the reference implementation: one long-lived Node process with a
+ * SQLite file on a volume. That shape cannot run here — a Function's filesystem
+ * is read-only apart from `/tmp`, which is per-instance and thrown away — so
+ * this module keeps the same HTTP contract and swaps the two things that need
+ * a disk:
+ *
+ *   - **accounts** come from `accounts.seed.json`, a build-time export of the
+ *     SQLite user table (`scripts/export-accounts.mjs`). Only scrypt hashes,
+ *     never plaintext. Registration, password changes and deletion write an
+ *     override record into the key/value store, so they persist too.
+ *   - **sessions, progress and notes** live in the key/value store
+ *     (`server/vercel/kv.js`) instead of SQLite. That is what makes progress
+ *     follow a tester between devices rather than staying in one browser.
+ *
+ * Everything security-relevant is imported from `server/` rather than
+ * reimplemented: scrypt parameters, the password/username rules, the cookie
+ * serializer, and the CSRF checks all stay in one place. A divergence between
+ * the two deployments would be a bug in the product, not a quirk of the host.
+ *
+ * `PRAXIS_API_ORIGIN` still wins when it is set: a project that points at a
+ * real API host keeps full SQLite behaviour (see `api/[...path].js`).
+ */
+import fs from "node:fs";
+
+import { config } from "../config.js";
+import { hashPassword, hashToken, newSessionToken, verifyPassword } from "../crypto.js";
+import {
+  HttpError,
+  assertCsrfHeader,
+  assertSameOrigin,
+  clientIp,
+  parseCookies,
+  serializeCookie,
+} from "../http.js";
+import { normalizeUsername, usernameKey, validatePassword } from "../validate.js";
+import { createStore } from "./kv.js";
+
+/**
+ * The seed is read from disk rather than imported as JSON: Vercel traces
+ * `readFileSync(new URL(...))` as a file dependency of the function, whereas an
+ * import attribute is a looser promise to the bundler. Same bytes either way.
+ */
+const accountsSeed = JSON.parse(
+  fs.readFileSync(new URL("./accounts.seed.json", import.meta.url), "utf8")
+);
+
+/* ---------------------------------------------------------------- limits */
+
+const AUTH_WINDOW_MS = 5 * 60 * 1000;
+const AUTH_MAX_REQUESTS = 40;
+
+const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
+const THROTTLE_MAX_FAILURES = 8;
+
+const MAX_PROGRESS_BYTES = 8 * 1024;
+const MAX_NOTE_BYTES = 32 * 1024;
+
+const PAPER_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/* --------------------------------------------------------------- storage */
+
+let store = null;
+
+/** One store per instance; the SDK client is cheap to reuse. */
+function kv() {
+  if (!store) store = createStore();
+
+  return store;
+}
+
+/**
+ * Seed accounts, keyed by the case-insensitive name. Built once per instance
+ * from the JSON module the bundler already inlined.
+ */
+const seed = new Map(
+  accountsSeed.map((row) => [
+    row.usernameKey,
+    {
+      username: row.username,
+      usernameKey: row.usernameKey,
+      passwordHash: row.passwordHash,
+      role: row.role,
+      createdAt: row.createdAt,
+    },
+  ])
+);
+
+const userKey = (key) => `users/${key}`;
+
+/**
+ * Account lookup: an override in the store wins, because that is where a
+ * registered account, a password change and a deletion all land.
+ */
+async function findUser(key) {
+  const override = await kv().get(userKey(key));
+
+  if (override) return override.deleted ? null : override;
+
+  return seed.get(key) ?? null;
+}
+
+/* --------------------------------------------------------------- bodies */
+
+/**
+ * Vercel's Node runtime may hand over an already-parsed `req.body`; a bare Node
+ * server does not. Reading the stream of a consumed request returns nothing, so
+ * the parsed value has to win when it exists.
+ */
+async function readJson(req) {
+  const type = String(req.headers["content-type"] ?? "");
+
+  if (!type.toLowerCase().startsWith("application/json")) {
+    throw new HttpError(415, "Ожидается application/json");
+  }
+
+  let raw;
+
+  if (req.body !== undefined && req.body !== null) {
+    raw = Buffer.isBuffer(req.body)
+      ? req.body.toString("utf8")
+      : typeof req.body === "string"
+        ? req.body
+        : JSON.stringify(req.body);
+  } else {
+    const chunks = [];
+    let size = 0;
+
+    for await (const chunk of req) {
+      size += chunk.length;
+
+      if (size > config.maxBodyBytes) {
+        throw new HttpError(413, "Слишком большой запрос");
+      }
+
+      chunks.push(chunk);
+    }
+
+    raw = Buffer.concat(chunks).toString("utf8");
+  }
+
+  if (!raw) return {};
+
+  let parsed;
+
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, "Некорректный JSON");
+  }
+
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new HttpError(400, "Ожидается JSON-объект");
+  }
+
+  return parsed;
+}
+
+function byteLength(value) {
+  return Buffer.byteLength(JSON.stringify(value));
+}
+
+/* -------------------------------------------------------------- sessions */
+
+function cookieOptions(maxAge) {
+  return {
+    httpOnly: true,
+    sameSite: "Strict",
+    secure: config.secureCookies,
+    path: "/",
+    maxAge,
+  };
+}
+
+async function issueSession(req, res, account) {
+  const token = newSessionToken();
+  const tokenHash = hashToken(token);
+  const now = Date.now();
+
+  await kv().put(`sessions/${tokenHash}`, {
+    usernameKey: account.usernameKey,
+    createdAt: now,
+    lastSeenAt: now,
+    expiresAt: now + config.sessionIdleMs,
+    absoluteExpiresAt: now + config.sessionAbsoluteMs,
+  });
+
+  res.setHeader(
+    "Set-Cookie",
+    serializeCookie(
+      config.sessionCookie,
+      token,
+      cookieOptions(Math.floor(config.sessionIdleMs / 1000))
+    )
+  );
+}
+
+async function currentSession(req) {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies[config.sessionCookie];
+
+  if (!token || token.length < 20) return null;
+
+  const tokenHash = hashToken(token);
+  const row = await kv().get(`sessions/${tokenHash}`);
+
+  if (!row) return null;
+
+  const now = Date.now();
+
+  if (row.expiresAt < now || row.absoluteExpiresAt < now) {
+    await kv().remove(`sessions/${tokenHash}`);
+
+    return null;
+  }
+
+  // Rolling idle expiry, refreshed at most once a day so a busy session does
+  // not turn every page load into a write.
+  if (now - row.lastSeenAt > 24 * 60 * 60 * 1000) {
+    row.lastSeenAt = now;
+    row.expiresAt = Math.min(now + config.sessionIdleMs, row.absoluteExpiresAt);
+
+    await kv().put(`sessions/${tokenHash}`, row);
+  }
+
+  const account = await findUser(row.usernameKey);
+
+  if (!account) return null;
+
+  return { tokenHash, account };
+}
+
+function clearSessionCookie(res) {
+  res.setHeader(
+    "Set-Cookie",
+    serializeCookie(config.sessionCookie, "", {
+      ...cookieOptions(0),
+      expires: new Date(0),
+    })
+  );
+}
+
+async function revokeAllSessions(usernameKeyValue, except = null) {
+  const keys = await kv().keys("sessions/");
+
+  await Promise.all(
+    keys.map(async (key) => {
+      if (key === except) return;
+
+      const row = await kv().get(key);
+
+      if (row?.usernameKey === usernameKeyValue) await kv().remove(key);
+    })
+  );
+}
+
+/* ------------------------------------------------------------- throttling */
+
+function throttleKey(bucket) {
+  return `throttle/${bucket}`;
+}
+
+async function failuresFor(bucket) {
+  const row = await kv().get(throttleKey(bucket));
+
+  if (!row) return 0;
+
+  if (row.lastAt < Date.now() - THROTTLE_WINDOW_MS) return 0;
+
+  return row.failures;
+}
+
+async function isThrottled(buckets) {
+  for (const bucket of buckets) {
+    if ((await failuresFor(bucket)) >= THROTTLE_MAX_FAILURES) return true;
+  }
+
+  return false;
+}
+
+async function recordFailure(buckets) {
+  const now = Date.now();
+
+  await Promise.all(
+    buckets.map(async (bucket) => {
+      const row = await kv().get(throttleKey(bucket));
+
+      const stale = !row || row.lastAt < now - THROTTLE_WINDOW_MS;
+
+      await kv().put(throttleKey(bucket), {
+        failures: stale ? 1 : row.failures + 1,
+        firstAt: stale ? now : row.firstAt,
+        lastAt: now,
+      });
+    })
+  );
+}
+
+async function clearFailures(buckets) {
+  await Promise.all(
+    buckets.map((bucket) => kv().remove(throttleKey(bucket)))
+  );
+}
+
+async function retryAfterFor(buckets) {
+  let longest = 0;
+
+  for (const bucket of buckets) {
+    const row = await kv().get(throttleKey(bucket));
+
+    if (!row) continue;
+
+    const wait = Math.max(
+      1,
+      Math.ceil((row.lastAt + THROTTLE_WINDOW_MS - Date.now()) / 1000)
+    );
+
+    longest = Math.max(longest, wait);
+  }
+
+  return longest;
+}
+
+/**
+ * Coarse in-process request limiter. Serverless instances come and go, so this
+ * is only a cheap guard against a single hot instance; the KV-backed failure
+ * throttle above is the real defence.
+ */
+const hits = new Map();
+
+function rateLimit(req, name) {
+  const key = `${name}:${clientIp(req)}`;
+  const now = Date.now();
+  const entry = hits.get(key);
+
+  if (!entry || now - entry.start > AUTH_WINDOW_MS) {
+    hits.set(key, { start: now, count: 1 });
+    return;
+  }
+
+  entry.count += 1;
+
+  if (entry.count > AUTH_MAX_REQUESTS) {
+    throw new HttpError(429, "Слишком много запросов. Попробуйте позже.");
+  }
+}
+
+const ipBucket = (req) => `ip:${hashToken(clientIp(req)).slice(0, 24)}`;
+
+/* ---------------------------------------------------------------- stats */
+
+/**
+ * Public counters, memoised per instance for a minute.
+ *
+ * Listing every progress key on each login-page load would burn an advanced
+ * operation per visitor; the numbers do not need to be fresher than a minute.
+ */
+let statsCache = { at: 0, value: null };
+
+async function siteStats() {
+  if (statsCache.value && Date.now() - statsCache.at < 60_000) {
+    return statsCache.value;
+  }
+
+  const overrides = await kv().keys("users/");
+  const registered = new Set(
+    overrides.map((key) => key.slice("users/".length))
+  );
+
+  let users = seed.size;
+
+  for (const key of registered) {
+    if (seed.has(key)) {
+      const row = await kv().get(userKey(key));
+      if (row?.deleted) users -= 1;
+      continue;
+    }
+
+    const row = await kv().get(userKey(key));
+    if (row && !row.deleted) users += 1;
+  }
+
+  const progressKeys = await kv().keys("progress/");
+  let answers = 0;
+
+  for (const key of progressKeys) {
+    const row = await kv().get(key);
+
+    if (!row?.data) continue;
+
+    if (Array.isArray(row.data.sectionAnswered)) {
+      for (const count of row.data.sectionAnswered) {
+        if (typeof count === "number" && count > 0) answers += count;
+      }
+    }
+  }
+
+  statsCache = { at: Date.now(), value: { users, answers } };
+
+  return statsCache.value;
+}
+
+/* ---------------------------------------------------------------- routes */
+
+/**
+ * Minimal router. Same paths and payloads as `server/index.js`; the client has
+ * one `api.ts`, so the two implementations must not drift.
+ */
+const routes = [];
+
+const route = (method, pattern, handler) =>
+  routes.push({ method, pattern, handler });
+
+/* ---- auth ---- */
+
+route("POST", /^\/api\/auth\/register$/, async (req, res) => {
+  assertCsrfHeader(req);
+  rateLimit(req, "register");
+
+  const body = await readJson(req);
+  const username = normalizeUsername(body.username);
+  const password = validatePassword(body.password);
+  const key = usernameKey(username);
+
+  const buckets = [ipBucket(req), `user:${key}`];
+
+  if (await isThrottled(buckets)) {
+    throw new HttpError(429, "Слишком много попыток. Попробуйте через 15 минут.");
+  }
+
+  if (await findUser(key)) {
+    throw new HttpError(409, "Это имя уже занято");
+  }
+
+  const account = {
+    username,
+    usernameKey: key,
+    passwordHash: await hashPassword(password),
+    role: "student",
+    createdAt: Date.now(),
+  };
+
+  await kv().put(userKey(key), account);
+  await clearFailures(buckets);
+  await issueSession(req, res, account);
+
+  res.statusCode = 201;
+  return { user: { username } };
+});
+
+route("POST", /^\/api\/auth\/login$/, async (req, res) => {
+  assertCsrfHeader(req);
+  rateLimit(req, "login");
+
+  const body = await readJson(req);
+
+  const username = typeof body.username === "string" ? body.username.trim() : "";
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!username || !password || username.length > 64 || password.length > 400) {
+    throw new HttpError(400, "Неверное имя или пароль");
+  }
+
+  const key = usernameKey(username);
+  const buckets = [ipBucket(req), `user:${key}`];
+
+  if (await isThrottled(buckets)) {
+    const retry = await retryAfterFor(buckets);
+
+    res.setHeader("Retry-After", String(retry));
+
+    throw new HttpError(
+      429,
+      "Слишком много неудачных попыток. Попробуйте через 15 минут."
+    );
+  }
+
+  const account = await findUser(key);
+
+  // One hash comparison either way, so a missing account and a wrong password
+  // take the same time and do not enumerate users.
+  const ok = account
+    ? await verifyPassword(password, account.passwordHash)
+    : false;
+
+  if (!account || !ok) {
+    await recordFailure(buckets);
+
+    throw new HttpError(401, "Неверное имя или пароль");
+  }
+
+  await clearFailures(buckets);
+  await issueSession(req, res, account);
+
+  return { user: { username: account.username } };
+});
+
+route("POST", /^\/api\/auth\/logout$/, async (req, res) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (session) await kv().remove(`sessions/${session.tokenHash}`);
+
+  clearSessionCookie(res);
+  res.statusCode = 204;
+  return null;
+});
+
+route("GET", /^\/api\/auth\/me$/, async (req) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  return { user: { username: session.account.username } };
+});
+
+route("POST", /^\/api\/auth\/password$/, async (req, res) => {
+  assertCsrfHeader(req);
+  rateLimit(req, "password");
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  const body = await readJson(req);
+  const current = typeof body.currentPassword === "string" ? body.currentPassword : "";
+  const next = validatePassword(body.nextPassword);
+
+  if (!(await verifyPassword(current, session.account.passwordHash))) {
+    throw new HttpError(401, "Текущий пароль неверен");
+  }
+
+  await kv().put(userKey(session.account.usernameKey), {
+    ...session.account,
+    passwordHash: await hashPassword(next),
+  });
+
+  // Changing the password signs every other device out.
+  await revokeAllSessions(session.account.usernameKey, `sessions/${session.tokenHash}`);
+
+  res.statusCode = 204;
+  return null;
+});
+
+route("POST", /^\/api\/auth\/delete$/, async (req, res) => {
+  assertCsrfHeader(req);
+  rateLimit(req, "delete");
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  const body = await readJson(req);
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!(await verifyPassword(password, session.account.passwordHash))) {
+    throw new HttpError(401, "Пароль неверен");
+  }
+
+  // A tombstone rather than a delete: a seeded account has no row to remove, so
+  // "deleted" has to be a fact the lookup can see.
+  await kv().put(userKey(session.account.usernameKey), {
+    ...session.account,
+    deleted: true,
+    passwordHash: "",
+  });
+
+  await kv().remove(`progress/${session.account.usernameKey}`);
+  await revokeAllSessions(session.account.usernameKey);
+  clearSessionCookie(res);
+
+  res.statusCode = 204;
+  return null;
+});
+
+/* ---- public stats ---- */
+
+route("GET", /^\/api\/stats$/, async () => siteStats());
+
+/* ---- progress ---- */
+
+route("GET", /^\/api\/progress$/, async (req) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  const prefix = `progress/${session.account.usernameKey}/`;
+  const keys = await kv().keys(prefix);
+
+  const progress = {};
+
+  for (const key of keys) {
+    const row = await kv().get(key);
+
+    if (!row?.data) continue;
+
+    progress[key.slice(prefix.length)] = {
+      data: row.data,
+      updatedAt: row.updatedAt ?? 0,
+    };
+  }
+
+  return { progress };
+});
+
+route("PUT", /^\/api\/progress\/([^/]+)$/, async (req, res, params) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  const paperId = params[0];
+
+  if (!PAPER_ID_RE.test(paperId)) {
+    throw new HttpError(400, "Некорректный id работы");
+  }
+
+  const body = await readJson(req);
+
+  if (!body.data || typeof body.data !== "object" || Array.isArray(body.data)) {
+    throw new HttpError(400, "Ожидается объект прогресса");
+  }
+
+  if (byteLength(body.data) > MAX_PROGRESS_BYTES) {
+    throw new HttpError(413, "Слишком большой объём прогресса");
+  }
+
+  await kv().put(`progress/${session.account.usernameKey}/${paperId}`, {
+    data: body.data,
+    updatedAt: Date.now(),
+  });
+
+  // The login counters read the stored snapshots, so they must not stay stale
+  // for the whole minute after somebody actually answers something.
+  statsCache = { at: 0, value: null };
+
+  res.statusCode = 204;
+  return null;
+});
+
+route("DELETE", /^\/api\/progress\/([^/]+)$/, async (req, res, params) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  await kv().remove(
+    `progress/${session.account.usernameKey}/${params[0]}`
+  );
+
+  statsCache = { at: 0, value: null };
+
+  res.statusCode = 204;
+  return null;
+});
+
+/* ---- key/value slots (focus, level, attempts) ---- */
+
+route("GET", /^\/api\/notes\/([^/]+)$/, async (req, _res, params) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  const row = await kv().get(
+    `notes/${session.account.usernameKey}/${params[0]}`
+  );
+
+  if (!row) return { data: null, updatedAt: 0 };
+
+  return { data: row.data, updatedAt: row.updatedAt ?? 0 };
+});
+
+route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  const slot = params[0];
+
+  if (!PAPER_ID_RE.test(slot)) throw new HttpError(400, "Некорректный слот");
+
+  const body = await readJson(req);
+  const data = body.data ?? null;
+
+  if (byteLength(data) > MAX_NOTE_BYTES) {
+    throw new HttpError(413, "Слишком много данных");
+  }
+
+  await kv().put(`notes/${session.account.usernameKey}/${slot}`, {
+    data,
+    updatedAt: Date.now(),
+  });
+
+  res.statusCode = 204;
+  return null;
+});
+
+/* ---- libraries ---- */
+
+/**
+ * Neither library exists in this deployment: both are folders on a server
+ * volume, and there is no volume here. Answering with an empty list keeps the
+ * pages working instead of showing a connection error for content that is
+ * simply not provisioned.
+ */
+route("GET", /^\/api\/modules$/, async () => ({ modules: [] }));
+
+route("GET", /^\/api\/listening$/, async () => ({ tracks: [] }));
+
+route(
+  /^\/api\/(?:modules|listening)\//,
+  "ANY",
+  async () => {
+    throw new HttpError(404, "Файл не найден");
+  }
+);
+
+/* --------------------------------------------------------------- handler */
+
+function sendJson(res, status, body) {
+  const payload = JSON.stringify(body);
+
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Length", Buffer.byteLength(payload));
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.end(payload);
+}
+
+/**
+ * Handle one `/api/*` request. Returns `true` when it wrote the response, so
+ * the caller can fall through to the proxy or a 404.
+ */
+export async function handleApi(req, res, pathname) {
+  for (const entry of routes) {
+    if (entry.method !== "ANY" && entry.method !== req.method) continue;
+
+    const match = entry.pattern.exec(pathname);
+
+    if (!match) continue;
+
+    try {
+      // Same-origin is checked for every state-changing call, exactly as the
+      // Node server does it. `Host` here is the deployment's own host, so the
+      // browser's `Origin` matches and no allow-list is needed.
+      if (req.method !== "GET") assertSameOrigin(req);
+
+      const payload = await entry.handler(req, res, match.slice(1));
+
+      if (res.writableEnded) return true;
+
+      if (payload === null) {
+        // A 204 that the handler opened but did not write.
+        res.end();
+        return true;
+      }
+
+      sendJson(res, res.statusCode && res.statusCode !== 200 ? res.statusCode : 200, payload);
+
+      return true;
+    } catch (error) {
+      if (res.headersSent) {
+        res.end();
+        return true;
+      }
+
+      if (error instanceof HttpError) {
+        sendJson(res, error.status, {
+          error: error.message,
+          ...(error.code ? { code: error.code } : {}),
+        });
+
+        return true;
+      }
+
+      console.error(`[${req.method} ${pathname}]`, error);
+
+      sendJson(res, 500, { error: "Внутренняя ошибка" });
+
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/** 501 for a deployment with neither an API origin nor a database wired up. */
+export function sendNotConfigured(res) {
+  sendJson(res, 501, {
+    error:
+      "API не настроен. Задайте DATABASE_URL или PRAXIS_API_ORIGIN на проекте Vercel.",
+    code: "api-not-configured",
+  });
+}

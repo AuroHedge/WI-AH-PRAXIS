@@ -56,6 +56,11 @@ export function usernameKey(username) {
   return username.toLowerCase();
 }
 
+/**
+ * Password rules. The floor and the digit test are mirrored in
+ * `src/lib/password.ts` so the form can say the same sentence without a round
+ * trip; change both together.
+ */
 export function validatePassword(value) {
   if (typeof value !== "string") {
     throw new HttpError(400, "Введите пароль");
@@ -64,8 +69,8 @@ export function validatePassword(value) {
   // Count code points so emoji and Cyrillic are not unfairly penalised.
   const length = [...value].length;
 
-  if (length < 10) {
-    throw new HttpError(400, "Пароль должен быть не короче 10 символов");
+  if (length < 8) {
+    throw new HttpError(400, "Пароль должен быть не короче 8 символов");
   }
 
   if (length > 200) {
@@ -76,8 +81,8 @@ export function validatePassword(value) {
     throw new HttpError(400, "Этот пароль слишком распространён");
   }
 
-  if (!/[a-zA-Zа-яА-Я]/.test(value) || !/\d/.test(value)) {
-    throw new HttpError(400, "Добавьте в пароль буквы и хотя бы одну цифру");
+  if (!/\d/.test(value)) {
+    throw new HttpError(400, "Добавьте в пароль хотя бы одну цифру");
   }
 
   return value;

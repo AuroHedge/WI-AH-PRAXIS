@@ -13,8 +13,8 @@ import {
   UserRound,
 } from "lucide-react";
 
-import collapseSound from "../../assets/sfx/collapse.ogg";
-import selectSound from "../../assets/sfx/sidebar select.ogg";
+import collapseSound from "../../assets/sfx/collapse.mp3";
+import selectSound from "../../assets/sfx/sidebar select.mp3";
 
 import logoDark from "../../assets/praxis-logo-dark-theme.svg";
 import logoDarkCompact from "../../assets/praxis-logo-dark-theme-compact.svg";

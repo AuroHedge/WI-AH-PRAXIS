@@ -3,6 +3,13 @@
 One Node 22 process, built on `node:http` and `node:sqlite`, with no third-party
 packages. It serves the JSON API and, in production, the built SPA.
 
+`server/vercel/` is the same API with a different edge: the routes are reused
+verbatim, but state lives in Postgres (`DATABASE_URL`) instead of the SQLite
+file, because a Vercel Function has no writable disk. That port reuses
+`server/config.js`, `crypto.js`, `http.js` and `validate.js`, so the request
+lifecycle, CSRF rules and password policy described here apply unchanged. The
+only differences are listed in [operations.md](operations.md#running-the-api-inside-vercel).
+
 ## Request lifecycle
 
 ```
@@ -41,8 +48,9 @@ same-origin and `HttpOnly`.
 - `429` — throttled.
 
 Username: 3–32 chars, `[a-zA-Z0-9._-]`, unique case-insensitively. Password:
-10–200 code points, at least one letter and one digit, not in the common-password
-list. The frontend repeats the length and character-class rules from
+8–200 code points, at least one digit; letters are not required (a long passphrase
+of digits and symbols is fine), and the common-password list still rejects obvious
+choices. The frontend repeats the length and the digit rule from
 `src/lib/password.ts` so the form can reject early — `server/validate.js` stays
 the authority and the two must be changed together.
 

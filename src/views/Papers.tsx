@@ -1,4 +1,5 @@
-import { papers } from "../content";
+import { papers, paperStorageIds } from "../content";
+import { useAllAttempts } from "../lib/attemptStore";
 
 import PaperCard from "../components/PaperCard/PaperCard";
 import PracticeCard from "../components/PracticeCard/PracticeCard";
@@ -18,9 +19,20 @@ function sectionsOf(paper: (typeof papers)[number]) {
 }
 
 export default function Papers() {
+  const attempts = useAllAttempts();
+
   const minutes = papers.map((paper) => paper.duration);
   const shortest = Math.min(...minutes);
   const longest = Math.max(...minutes);
+
+  // Only papers that have a checked run get a history block. A heading and an
+  // "ещё не проходили" line under every paper is a page of placeholders; the
+  // history is useful exactly when it exists.
+  const history = papers.filter((paper) => {
+    const ids = paperStorageIds(paper);
+
+    return attempts.some((row) => ids.includes(row.paperId));
+  });
 
   return (
     <div className="app-page papers-page">
@@ -84,18 +96,26 @@ export default function Papers() {
 
       {/* HISTORY ---------------------------------------------------- */}
 
-      {papers.map((paper) => (
-        <section key={paper.id} className="papers-block">
+      {history.length > 0 ? (
+        <section className="papers-block">
           <div className="papers-block-head">
             <h2>История попыток</h2>
             <span className="papers-block-meta">
-              {paper.level} · {paper.duration} мин
+              проверенные работы
             </span>
           </div>
 
-          <PaperHistory paper={paper} />
+          {history.map((paper) => (
+            <div className="practice-group" key={paper.id}>
+              <span className="practice-group-label">
+                {gradeLabel(paper.level)}
+              </span>
+
+              <PaperHistory paper={paper} />
+            </div>
+          ))}
         </section>
-      ))}
+      ) : null}
     </div>
   );
 }

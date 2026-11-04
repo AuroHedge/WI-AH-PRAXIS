@@ -1,0 +1,213 @@
+/**
+ * Exercise `api/app.js` the way Vercel would: real HTTP, real cookies, real
+ * CSRF headers, an in-memory key/value store.
+ *
+ *   node scripts/test-vercel-api.mjs
+ *
+ * This is the integration test for the serverless deployment shape. It boots a
+ * bare Node server around the exported handler (the same adapter Vercel uses:
+ * a Node `req`/`res` pair), then replays the flows the product performs —
+ * login, hydrate, save progress, check the history survives a restart-shaped
+ * request, change the password, and confirm the old one stops working.
+ */
+import http from "node:http";
+
+import { handleApi } from "../server/vercel/app.js";
+
+process.env.PRAXIS_KV = "memory";
+process.env.NODE_ENV = "test";
+process.env.SECURE_COOKIES = "0";
+
+const server = http.createServer(async (req, res) => {
+  const { pathname } = new URL(req.url ?? "/", "http://localhost");
+
+  if (await handleApi(req, res, pathname)) return;
+
+  res.statusCode = 404;
+  res.end(JSON.stringify({ error: "unknown" }));
+});
+
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+const { port } = server.address();
+const base = `http://127.0.0.1:${port}`;
+
+let bearer = "";
+let passCount = 0;
+let failCount = 0;
+
+function check(name, condition, detail = "") {
+  if (condition) {
+    passCount += 1;
+    console.log(`  ok    ${name}`);
+  } else {
+    failCount += 1;
+    console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ""}`);
+  }
+}
+
+async function call(method, path, body) {
+  const headers = {
+    Accept: "application/json",
+    Origin: base,
+    Host: new URL(base).host,
+  };
+
+  if (bearer) headers.Cookie = bearer;
+
+  if (method !== "GET") {
+    headers["Content-Type"] = "application/json";
+    headers["X-Praxis-Request"] = "1";
+  }
+
+  const response = await fetch(`${base}${path}`, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  const cookies = response.headers.getSetCookie?.() ?? [];
+
+  for (const cookie of cookies) {
+    const pair = cookie.split(";")[0];
+
+    if (pair.startsWith("praxis_session=")) {
+      bearer = pair.endsWith("=") ? "" : pair;
+    }
+  }
+
+  const text = await response.text();
+
+  return {
+    status: response.status,
+    body: text ? JSON.parse(text) : null,
+  };
+}
+
+/* ------------------------------------------------------- a known account */
+
+/**
+ * The seed carries hashes, not passwords, so this test has to mint an account
+ * of its own. Registration writes an override into the same store the seeded
+ * accounts are read from, which is exactly the path a real registration takes.
+ */
+const username = `t-${Date.now().toString(36)}`;
+const password = "correct-horse-9";
+
+console.log("\nserverless API");
+
+{
+  const res = await call("POST", "/api/auth/register", { username, password });
+  check("register → 201", res.status === 201, JSON.stringify(res.body));
+  check("register sets a session cookie", Boolean(bearer));
+}
+
+{
+  const res = await call("GET", "/api/auth/me");
+  check("me → the registered user", res.body?.user?.username === username);
+}
+
+{
+  const res = await call("PUT", "/api/progress/municipal-2025-10-11", {
+    data: { sectionIndex: 2, questionIndex: 7, sectionAnswered: [3, 4, 0, 0] },
+  });
+  check("put progress → 204", res.status === 204, JSON.stringify(res.body));
+}
+
+{
+  const res = await call("GET", "/api/progress");
+
+  const saved = res.body?.progress?.["municipal-2025-10-11"];
+
+  check(
+    "progress survives the request",
+    saved?.data?.questionIndex === 7 && saved?.updatedAt > 0
+  );
+}
+
+{
+  const res = await call("PUT", "/api/notes/attempts", {
+    data: { attempts: [{ id: "a1", paperId: "municipal-2025-10-11", scope: "mock" }] },
+  });
+
+  check("put note → 204", res.status === 204);
+}
+
+{
+  const res = await call("GET", "/api/notes/attempts");
+
+  check(
+    "note survives the request",
+    res.body?.data?.attempts?.[0]?.id === "a1"
+  );
+}
+
+{
+  const res = await call("GET", "/api/stats");
+
+  check("stats counts the new account", res.body?.users >= 35, JSON.stringify(res.body));
+  check("stats counts answered tasks", res.body?.answers === 7);
+}
+
+{
+  const res = await call("POST", "/api/auth/logout");
+  check("logout → 204", res.status === 204);
+}
+
+{
+  const res = await call("GET", "/api/auth/me");
+  check("me after logout → 401", res.status === 401);
+}
+
+{
+  const res = await call("POST", "/api/auth/login", { username, password });
+  check("login → 200", res.status === 200, JSON.stringify(res.body));
+}
+
+{
+  const res = await call("POST", "/api/auth/login", {
+    username,
+    password: "wrong-password-1",
+  });
+  check("wrong password → 401", res.status === 401);
+}
+
+{
+  const res = await call("POST", "/api/auth/password", {
+    currentPassword: password,
+    nextPassword: "short",
+  });
+  check("short password → 400", res.status === 400, JSON.stringify(res.body));
+}
+
+{
+  const res = await call("POST", "/api/auth/password", {
+    currentPassword: password,
+    nextPassword: "8-chars-ok",
+  });
+  check("8 chars with a digit → 204", res.status === 204, JSON.stringify(res.body));
+}
+
+{
+  await call("POST", "/api/auth/logout");
+
+  const old = await call("POST", "/api/auth/login", { username, password });
+  check("old password after change → 401", old.status === 401);
+
+  const fresh = await call("POST", "/api/auth/login", {
+    username,
+    password: "8-chars-ok",
+  });
+  check("new password works", fresh.status === 200, JSON.stringify(fresh.body));
+}
+
+{
+  const res = await call("GET", "/api/modules");
+  check("modules → empty list, not an error", res.status === 200 && Array.isArray(res.body?.modules));
+}
+
+server.close();
+
+console.log(`\n${passCount} passed, ${failCount} failed\n`);
+
+process.exit(failCount === 0 ? 0 : 1);

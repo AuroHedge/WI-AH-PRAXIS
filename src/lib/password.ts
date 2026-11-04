@@ -7,17 +7,17 @@
  * the field as would come back from the API.
  */
 
-export const PASSWORD_MIN = 10;
+export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 200;
 
-export const PASSWORD_HINT = `Не короче ${PASSWORD_MIN} символов, буквы и цифра`;
+export const PASSWORD_HINT = `Не короче ${PASSWORD_MIN} символов и хотя бы одна цифра`;
 
 /**
  * `null` when the password is acceptable, otherwise a message for the field.
  *
- * Deliberately does not test for whitespace or symbols: the server does not
- * either, and a client stricter than the server locks people out of rules they
- * were never told about.
+ * Deliberately does not test for whitespace, symbols or a letter class: the
+ * server does not either, and a client stricter than the server locks people
+ * out of rules they were never told about.
  */
 export function checkPassword(value: string): string | null {
   // Count code points, as the server does, so Cyrillic and emoji are not
@@ -30,8 +30,8 @@ export function checkPassword(value: string): string | null {
 
   if (length > PASSWORD_MAX) return "Пароль слишком длинный";
 
-  if (!/[a-zA-Zа-яА-Я]/.test(value) || !/\d/.test(value)) {
-    return "Добавьте в пароль буквы и хотя бы одну цифру";
+  if (!/\d/.test(value)) {
+    return "Добавьте в пароль хотя бы одну цифру";
   }
 
   return null;

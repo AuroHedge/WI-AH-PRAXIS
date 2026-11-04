@@ -28,6 +28,11 @@ the whole state is one SQLite file on a mounted volume. Papers are typed
 TypeScript modules compiled into the bundle, so content changes ship with a
 deploy, and answers never leave the browser tab.
 
+The one exception is a deployment with no disk at all: `server/vercel/` reruns
+the same routes inside a Vercel Function with Postgres as the store, selected by
+`DATABASE_URL`. The self-hosted shape above remains the default and the only one
+that carries the folder libraries.
+
 ## Requirements
 
 - Node.js ≥ 22.5 — `node:sqlite` is only available from that version. Node 22

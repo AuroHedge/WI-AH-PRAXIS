@@ -648,13 +648,17 @@ Two legacy stylesheets (`src/styles/tokens.css`, `src/styles/typography.css`,
 
 Two distinct systems, both gated by a preference in Settings:
 
-- **UI feedback** — nine `.ogg` files in `src/assets/sfx/` (answer select,
+- **UI feedback** — nine `.mp3` files in `src/assets/sfx/` (answer select,
   question switch, bookmark, review, save, jump in, sidebar select, collapse,
   notification) played through `<audio>` refs. All call sites go through
   `playCue()` in `src/lib/uiSound.ts`, which returns early when `"Звуки
-  интерфейса"` is off and swallows a blocked `play()`. The login screen uses four
-  of the same cues (tab switch, password reveal, submit, error) so the first
-  click before signing in already sounds like the product.
+  интерфейса"` is off and swallows a blocked `play()`. The login screen is
+  deliberately silent; it had sounds added for it once and they were removed.
+  The checking moment plays `review` as the keys appear, so the one transition
+  that ends the exam is audible.
+  MP3 rather than Ogg Vorbis on purpose: Safari and every iOS browser cannot
+  decode Vorbis, so an `.ogg` cue is simply silent on a phone or an iPad. The
+  files are short mono 96 kbps clips, a few kilobytes each.
   Answer controls are the one nuanced case: the cue fires when a field or option
   is *activated* (pointer down / focus / click) via the `.answer-surface`
   capture handler in `PaperView`, never on every keystroke. One physical click
@@ -698,13 +702,14 @@ it is shared by the two forms that set a password — register mode on `/login`
 and «Сменить пароль» in `/settings`:
 
 ```ts
-PASSWORD_MIN = 10;  PASSWORD_MAX = 200;
-PASSWORD_HINT = "Не короче 10 символов, буквы и цифра";
+PASSWORD_MIN = 8;  PASSWORD_MAX = 200;
+PASSWORD_HINT = "Не короче 8 символов и хотя бы одна цифра";
 checkPassword(value) → string | null   // message, or null when valid
 ```
 
-It **mirrors `server/validate.js`** (length window, at least one letter and one
-digit). The client copy exists so the student is told before the round-trip; it
+It **mirrors `server/validate.js`** (length window, at least one digit; letters
+are not required, so a passphrase of digits and symbols is accepted). The client
+copy exists so the student is told before the round-trip; it
 is not a security boundary, and if the server rule changes both sides must.
 
 Both forms render `PASSWORD_HINT` directly under the field, so the rule is

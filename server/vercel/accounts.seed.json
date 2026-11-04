@@ -1,0 +1,274 @@
+[
+  {
+    "username": "artem_gulov",
+    "usernameKey": "artem_gulov",
+    "passwordHash": "scrypt$32768$8$1$qMajhRe2wLcamWZCHJ6CFA==$HW6ZkcNPH1pZE2RtNpNK4ZjQuIg3ibuYYAfgBTBWGM9bdifMoMZlmKLP3wgVBQS3k2Xto2zJL7Drig/192lq2Q==",
+    "role": "admin",
+    "createdAt": 1793703268100,
+    "lastLoginAt": 1793794584627
+  },
+  {
+    "username": "bp-tester-1",
+    "usernameKey": "bp-tester-1",
+    "passwordHash": "scrypt$32768$8$1$5Ived11klUAmwl41eP9LPw==$TCCG8ekz+3BKBwekAHNoh2KIHqrhrSsYj3cM3TAM5MvIbLOnzrOkcoV5eKR8oDp+XweGVfK1njieUs2zsqcj1w==",
+    "role": "student",
+    "createdAt": 1793821986990,
+    "lastLoginAt": 1793824004352
+  },
+  {
+    "username": "bp-tester-10",
+    "usernameKey": "bp-tester-10",
+    "passwordHash": "scrypt$32768$8$1$mCVGNBHSuBINoAOgVLQZDg==$E3mJhUleQBFDi29aKkePoNqQpaE8PZFWli+VyW7beQO6MR9MRvrWfmTfFejRVOXfPsn5nBRSZdsraCnZDa+gAQ==",
+    "role": "student",
+    "createdAt": 1793821989245,
+    "lastLoginAt": 1793822965450
+  },
+  {
+    "username": "bp-tester-11",
+    "usernameKey": "bp-tester-11",
+    "passwordHash": "scrypt$32768$8$1$+4Y3uDYUysJPQkfchbR4lw==$1VFFikbl7SPI/jsqX3D1lb3dqWuBNuI4crltufUmTDHULaTAgvUHQ3fyBBiV6f8Ka1RoN1mAHGJE9+HT52NjBw==",
+    "role": "student",
+    "createdAt": 1793821989460,
+    "lastLoginAt": 1793822965602
+  },
+  {
+    "username": "bp-tester-12",
+    "usernameKey": "bp-tester-12",
+    "passwordHash": "scrypt$32768$8$1$rSV8msgDstz9HewCMvU6oQ==$0EVhcZ1OXBq0A0fTsAUczzx2GAQN337+JDKeCe49ZsOge7O+FA8VTu+Tv+wT7dQrtkW99QMfc2klmHzLY4NbMg==",
+    "role": "student",
+    "createdAt": 1793821989656,
+    "lastLoginAt": 1793822965751
+  },
+  {
+    "username": "bp-tester-13",
+    "usernameKey": "bp-tester-13",
+    "passwordHash": "scrypt$32768$8$1$pZLkSscui3HW2LUEyj5Yzg==$5QUVMvXuxAnF9log9GlszpiZ/UnK46La605JtkerSlsGlgpX0bTkgxbsu6DSx2OhjVXExM3hLGq6PaMFNQu8ag==",
+    "role": "student",
+    "createdAt": 1793821989846,
+    "lastLoginAt": 1793822965902
+  },
+  {
+    "username": "bp-tester-14",
+    "usernameKey": "bp-tester-14",
+    "passwordHash": "scrypt$32768$8$1$OaATgGCMm9v8KZGfaLMckA==$aep1xNwHwKNp7ut454huGF/A39QtyO9r3lahmt6Rd2ERgg/Rl2BvDVp4Ci3tAd/YZDiiwL7S+BJaYD1qUUtmuw==",
+    "role": "student",
+    "createdAt": 1793821990043,
+    "lastLoginAt": 1793822966052
+  },
+  {
+    "username": "bp-tester-15",
+    "usernameKey": "bp-tester-15",
+    "passwordHash": "scrypt$32768$8$1$YgbrVwS+qm3VtE58jh3IXA==$bDBoYCArwcrhU1rMErmiNCP6PfLaOHFo+hR/Mkiy8RFaqpy1Lsj76pnZj9G1ZBzoYGb9iBCTWi1jkCQ2IvRb0g==",
+    "role": "student",
+    "createdAt": 1793821990228,
+    "lastLoginAt": 1793822966220
+  },
+  {
+    "username": "bp-tester-16",
+    "usernameKey": "bp-tester-16",
+    "passwordHash": "scrypt$32768$8$1$nUWpX7BEpARrn3pTyG7h5w==$QVl5+OdfmdvSVmoDHUvMPoedKxmCAJenJZpOX2+4ucmMaSx6nns9ttV1Pbqxnf49Fu5ieYOI1sPZcR29ePSDwQ==",
+    "role": "student",
+    "createdAt": 1793821990403,
+    "lastLoginAt": 1793822966404
+  },
+  {
+    "username": "bp-tester-17",
+    "usernameKey": "bp-tester-17",
+    "passwordHash": "scrypt$32768$8$1$Uf9FAgHTj7p6dfrWp4hNtQ==$LGC+Y1sbkTVWvFPZmHKBaE6IbZG0XCRHbU2M4Crq1Hxlea35E51ea/7r90vqiGrwARqwbCCjepJkvye+qRQBGg==",
+    "role": "student",
+    "createdAt": 1793821990566,
+    "lastLoginAt": 1793822966570
+  },
+  {
+    "username": "bp-tester-18",
+    "usernameKey": "bp-tester-18",
+    "passwordHash": "scrypt$32768$8$1$WKcz2SecrKN5OETxxiKe7Q==$a8TtP8ZR69UjE2nhImhnHMBZDjszFzHuq4IuaypDWTZSFtBj3QyHknaqAlXbbF1QpHNhjw9T95P2AsXIqP+ehg==",
+    "role": "student",
+    "createdAt": 1793821990741,
+    "lastLoginAt": 1793822966727
+  },
+  {
+    "username": "bp-tester-19",
+    "usernameKey": "bp-tester-19",
+    "passwordHash": "scrypt$32768$8$1$LFjBHk0J3QYXudgFK7KlNQ==$K7hkgxgw9HIW1FtbXLQriuBqpqIL4sWo00VvxNU4aV/4N1a7KI4it6PMDWEaVkgkgr+qUIuB8dNJ6UnMciTRUQ==",
+    "role": "student",
+    "createdAt": 1793821990968,
+    "lastLoginAt": 1793822966886
+  },
+  {
+    "username": "bp-tester-2",
+    "usernameKey": "bp-tester-2",
+    "passwordHash": "scrypt$32768$8$1$oNuPkz2tbzUUEv+aW8+uvA==$0WuFjR5jgtHGUaeINPHevl5/XvFUafAY8h45EDWw+SGR1uQ+zopFUP/nMa+H5EKXtQ5Q7YqWdgth2MRuOJqZfQ==",
+    "role": "student",
+    "createdAt": 1793821987309,
+    "lastLoginAt": 1793822964138
+  },
+  {
+    "username": "bp-tester-20",
+    "usernameKey": "bp-tester-20",
+    "passwordHash": "scrypt$32768$8$1$2LhbLpGoT+lnfdc5yH2AtA==$9h4lqI8cJfcfUSkdXgqOi2sxHjkrWdAdx/1AGISARGcqeaqNY0Jbi/FxpZBoCoHKQG+HAiD1RT0pQhzSceB/8A==",
+    "role": "student",
+    "createdAt": 1793821991173,
+    "lastLoginAt": 1793822967034
+  },
+  {
+    "username": "bp-tester-21",
+    "usernameKey": "bp-tester-21",
+    "passwordHash": "scrypt$32768$8$1$nfuUa4xV8NJIlYSddANqYw==$0A4/Q/EdzNovE7ro+sndeqnOleRPFK/J4O3WX0Bjccif6+hJqjf0+cAatAwkkuqhuBYNNTlPPWPsKYiyGyjQhA==",
+    "role": "student",
+    "createdAt": 1793821991407,
+    "lastLoginAt": 1793822967181
+  },
+  {
+    "username": "bp-tester-22",
+    "usernameKey": "bp-tester-22",
+    "passwordHash": "scrypt$32768$8$1$ZpvE7VYfq3s+tgxfJX62oQ==$TFLr8fd4bSPw1oMKvRnq0/RF9NtO9GpWnz27CHtEBt5b8ffdOydlelMSniO//tvuus9L+a+jIq+5HpN4MelXMg==",
+    "role": "student",
+    "createdAt": 1793821991621,
+    "lastLoginAt": 1793822967337
+  },
+  {
+    "username": "bp-tester-23",
+    "usernameKey": "bp-tester-23",
+    "passwordHash": "scrypt$32768$8$1$FIJLUXYtuG3QXfTzBiU2eA==$0hsUjBNJtMqkk/0wxqbH6b1yUiTeQiaNn8774AxuGtrK3f8L00nbv17X9w7kikiPc4tWPyPwjC19wDKTArVoQg==",
+    "role": "student",
+    "createdAt": 1793821991856,
+    "lastLoginAt": 1793822967483
+  },
+  {
+    "username": "bp-tester-24",
+    "usernameKey": "bp-tester-24",
+    "passwordHash": "scrypt$32768$8$1$NVCr2X+Dvuea+T8dSINGcg==$I4fwIYD2O6DJ1cCiIbk3TeAEoQLJHGI3l6ztczJSkw++QzZX1V/2Gcez4srAe+hvKohUOum1M+FUr6QzRoFE/Q==",
+    "role": "student",
+    "createdAt": 1793821992059,
+    "lastLoginAt": 1793822967634
+  },
+  {
+    "username": "bp-tester-25",
+    "usernameKey": "bp-tester-25",
+    "passwordHash": "scrypt$32768$8$1$b63d0jsXJDdVa89/McOT4A==$Fxp4rqF3+PoBb9blr/HBEEW5RNBt1grmg7Lz2umgwFuUekluQSvmjZ32lbGTBZr5DHlYI5MLO6pDNmdZbTNA5A==",
+    "role": "student",
+    "createdAt": 1793821992238,
+    "lastLoginAt": 1793822967799
+  },
+  {
+    "username": "bp-tester-26",
+    "usernameKey": "bp-tester-26",
+    "passwordHash": "scrypt$32768$8$1$wRs10+j7kLz6OaBNtuVW+w==$iwDvyMdUsR1UgvT5jtoN0UCH9ZxVaEqiO8AmMdhtCLxk6ekxJex+qbp1hdWQGCnzgltPbYasjIu+B0QrMDVqog==",
+    "role": "student",
+    "createdAt": 1793821992410,
+    "lastLoginAt": 1793822967968
+  },
+  {
+    "username": "bp-tester-27",
+    "usernameKey": "bp-tester-27",
+    "passwordHash": "scrypt$32768$8$1$xMduCPzhKcPjGE9HEj1dEQ==$aJ/f39EzX82WX+UvHrEpxBGn7CZy3chgCuB50AIowumW+pZMRdzpEfQyaRKlRwQ5mDt2zGtFnnI6paZTf5Vhfg==",
+    "role": "student",
+    "createdAt": 1793821992577,
+    "lastLoginAt": 1793822968128
+  },
+  {
+    "username": "bp-tester-28",
+    "usernameKey": "bp-tester-28",
+    "passwordHash": "scrypt$32768$8$1$jtatuUaJX519hVWMePsLfA==$PuLsp/9+mCEu8FlxhxkbzAYtuWIvBKeIbu3DL15JekIbEkQ9NH1ixqM/XS44BEHP2k7WSKtnbZhdyrxVozwS+w==",
+    "role": "student",
+    "createdAt": 1793821992743,
+    "lastLoginAt": 1793822968289
+  },
+  {
+    "username": "bp-tester-29",
+    "usernameKey": "bp-tester-29",
+    "passwordHash": "scrypt$32768$8$1$1Kxi+qv4JhbKm/sqyWruIA==$gA7XiLYFobgMXWzE6W9+MZ38IVenKHgk0ERrgZ9iPZ5EwD9rjVZJtXF9yKYuvf2wH0kpMUw2Pc3u2khCeRhTZw==",
+    "role": "student",
+    "createdAt": 1793821992908,
+    "lastLoginAt": 1793822968448
+  },
+  {
+    "username": "bp-tester-3",
+    "usernameKey": "bp-tester-3",
+    "passwordHash": "scrypt$32768$8$1$9K05lmOBTqDUPww4R8vx7Q==$QETtm2FiIOwTv71oOCJ4MgT+uIh6g90N/nYsFb8fgKeANO6stL3tYSpOHP9VlHG3OY4iehRC3kSYP4QBT2gtrw==",
+    "role": "student",
+    "createdAt": 1793821987606,
+    "lastLoginAt": 1793822964314
+  },
+  {
+    "username": "bp-tester-4",
+    "usernameKey": "bp-tester-4",
+    "passwordHash": "scrypt$32768$8$1$jJNxOnxc46fGEJBrpwPsKQ==$MxeznEcwoVQIXGUI0AE9Rm8OquTAktzy6Yr/LCKpknyRFvalO2HIeC9l94p8BQiQcfNXcWv29ypY1aoovZbTXw==",
+    "role": "student",
+    "createdAt": 1793821987915,
+    "lastLoginAt": 1793822964476
+  },
+  {
+    "username": "bp-tester-5",
+    "usernameKey": "bp-tester-5",
+    "passwordHash": "scrypt$32768$8$1$f2lQHeqhHT6Orr5SPoS4Mw==$Pq0MDYIPSsFtOv0pnHIIJlgJbevXIYjM2CXo49KIx5K+uq2vSqHhSD6UStXJlHkzdY6VfIMkWICTFq7w1omN/g==",
+    "role": "student",
+    "createdAt": 1793821988223,
+    "lastLoginAt": 1793822964648
+  },
+  {
+    "username": "bp-tester-6",
+    "usernameKey": "bp-tester-6",
+    "passwordHash": "scrypt$32768$8$1$yz2rK3WoYyMgDFhEwLLIWg==$PAsLDCOdNRr3E1knw7Y1UWu3S7m06Bl3G8D5+7x6JzkNIJ+L5+nCCpClSeoMoHBr7g4ByiTFJMotJllQMnpvOA==",
+    "role": "student",
+    "createdAt": 1793821988474,
+    "lastLoginAt": 1793822964814
+  },
+  {
+    "username": "bp-tester-7",
+    "usernameKey": "bp-tester-7",
+    "passwordHash": "scrypt$32768$8$1$vFJFGbe/kmxHCTrls5glFQ==$1eaaM/omQusxt0pUkNWvajwJy49REDToxHpnrfw8vx6nTO92BpvCfVfJvN7Cnm01tj8SH38VYKYYCOYJK9hwMg==",
+    "role": "student",
+    "createdAt": 1793821988675,
+    "lastLoginAt": 1793822964969
+  },
+  {
+    "username": "bp-tester-8",
+    "usernameKey": "bp-tester-8",
+    "passwordHash": "scrypt$32768$8$1$kwhy5PD28jtt0mYZggIVoA==$2gKu1Xo4mwjZ4e6LSUB7ASz1xZg4mzNE8Iup08WxQJzBoHMrjSs37B0EyuYOqMD2f7KQ8i6exkYSHWYB6OPc/w==",
+    "role": "student",
+    "createdAt": 1793821988867,
+    "lastLoginAt": 1793822965120
+  },
+  {
+    "username": "bp-tester-9",
+    "usernameKey": "bp-tester-9",
+    "passwordHash": "scrypt$32768$8$1$fUP9h9Jq7aF1UnSQ+oXSIw==$H86Bc9TK1yPsPX9LaoOUgyp1sl6i7nW1DBuOcaUK1+OAP/PsnnW3Kf3G/NwQx3RUb0GhvnMJy8IiSPC9cikimg==",
+    "role": "student",
+    "createdAt": 1793821989055,
+    "lastLoginAt": 1793822965285
+  },
+  {
+    "username": "e_levonovna",
+    "usernameKey": "e_levonovna",
+    "passwordHash": "scrypt$32768$8$1$wdXQXK58/kvLhqreAd0kIQ==$pb2FDKpl448bJ4ZieHoS/s1/dLA4EAPaYKuh7Tb2lP/eSpQb8/v0DetqVcGxaAHPgao/WsP5ISj6D8tRm2CERQ==",
+    "role": "admin",
+    "createdAt": 1793821997065,
+    "lastLoginAt": 1793822969044
+  },
+  {
+    "username": "g_kudykov",
+    "usernameKey": "g_kudykov",
+    "passwordHash": "scrypt$32768$8$1$2nmXipFXTOYatC70Wvchbw==$h19oD5VSqEliMy9bPaZmGDpIUBju0+aylZv8BEpCQuyGdzebY0CvDXExMM9wkAOwlyBwSvD/nA5ArQ4wNiuvrA==",
+    "role": "admin",
+    "createdAt": 1793821996490,
+    "lastLoginAt": 1793824229129
+  },
+  {
+    "username": "n_rudik",
+    "usernameKey": "n_rudik",
+    "passwordHash": "scrypt$32768$8$1$z0LCTZoIeBQILahQaOpeqQ==$O478iI7Iqwad6zqwFN763njd+VEgMvIXq+fsBDuP/IyRdSG+8Qhw76shQ7aTmXES3WCsXzXf7Z1RnONSQcGpvA==",
+    "role": "admin",
+    "createdAt": 1793821996857,
+    "lastLoginAt": 1793822968901
+  },
+  {
+    "username": "v_martynenko",
+    "usernameKey": "v_martynenko",
+    "passwordHash": "scrypt$32768$8$1$iAlLiwgaG8WqVEDRamniPA==$gogMgtduzyGF6w5WlOe0LSspFxzhef//QzDKWHltm+XRpk+/6dbAhg4ArNEbZ0RYe7ydklkIL/Ki1J6rMLLNLQ==",
+    "role": "admin",
+    "createdAt": 1793821996671,
+    "lastLoginAt": 1793822968749
+  }
+]

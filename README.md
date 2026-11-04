@@ -82,22 +82,34 @@ npm start              # API + статика из dist/
 | `SECURE_COOKIES` | `1` при проде     | Cookie только по HTTPS. Ставьте `0` только для локального HTTP. |
 | `TRUST_PROXY`    | `0`               | `1`, если перед сервером стоит доверенный прокси с `X-Forwarded-For`. |
 | `ALLOWED_ORIGINS`| —                 | Origin-хосты через запятую, которым CSRF-проверка доверяет дополнительно. Нужно только при раздельном хостинге (SPA на Vercel, API отдельно). |
+| `DATABASE_URL`   | —                 | Postgres для serverless-режима на Vercel. См. ниже.           |
 
 ### Vercel
 
-`vercel.json` собирает `dist/` и отдаёт статику. **Сервер `server/` на Vercel
-жить не может:** у функций файловая система только для чтения, кроме `/tmp`,
-который свой у каждого инстанса и стирается при холодном старте, — аккаунты на
-SQLite исчезали бы через несколько минут. Поэтому:
+`vercel.json` собирает `dist/` и отдаёт статику. `api/[...path].js` —
+единственная функция, и она выбирает из трёх режимов **в таком порядке**:
 
-- API держите на машине с постоянным диском (VPS, Fly, Railway, Render);
-- на проекте Vercel задайте `PRAXIS_API_ORIGIN` — публичный адрес этого API;
-- на хосте API задайте `ALLOWED_ORIGINS=<домен Vercel>` (без схемы) и
-  `TRUST_PROXY=1`.
+1. `PRAXIS_API_ORIGIN` задан → прозрачный прокси на внешний сервер;
+2. `DATABASE_URL` задан → API работает прямо внутри функции, состояние в Postgres;
+3. ничего не задано → `501` с `code: "api-not-configured"`.
 
-`api/[...path].js` — прозрачный прокси, своей логики в нём нет. Браузер видит
-один origin, поэтому cookie `HttpOnly; SameSite=Strict` остаётся first-party.
-Без `PRAXIS_API_ORIGIN` функция отвечает `501` с `code: "api-not-configured"`.
+Первый режим — для отдельного хоста с постоянным диском (VPS, Fly, Railway,
+Render). Второй — для «всё на Vercel»: SQLite в функции жить не может (файловая
+система только для чтения, `/tmp` стирается при холодном старте), поэтому
+аккаунты и прогресс лежат в Postgres.
+
+Во втором режиме:
+
+- создайте базу (Neon, Supabase или Vercel Postgres) и задайте `DATABASE_URL`;
+- таблица `kv` создаётся сама при первом запросе;
+- аккаунты берутся из закоммиченного `server/vercel/accounts.seed.json` (только
+  scrypt-хеши, без паролей); регистрация и смена пароля пишут override-строку;
+- `PRAXIS_KV=memory` — явный опт-ин для тестов, тихого фолбэка на память нет;
+- библиотеки модулей и аудио пусты: они каталоги на диске, а не строки в базе.
+
+Браузер в любом режиме видит один origin, поэтому cookie
+`HttpOnly; SameSite=Strict` остаётся first-party. Детали и бэкапы —
+[docs/operations.md](docs/operations.md#vercel).
 
 Аналитика (`@vercel/analytics`) подключена в `src/app/AnalyticsGate.tsx` и
 монтируется только в сборке с Vercel. Включите Web Analytics в панели проекта.
@@ -166,8 +178,9 @@ npm run build          # прод-сборка
 ## Структура
 
 ```
-api/             Vercel-функция: прокси /api/* на настоящий сервер
+api/             Vercel-функция: прокси, serverless-API или 501
 server/          API: http, sessions, scrypt, throttle, SQLite, модули
+server/vercel/   тот же API как Vercel-функция: роуты, Postgres-стор, сид
 src/app/         роутер и общий layout
 src/auth/        провайдер и guard'ы входа
 src/content/     варианты (данные + типы), тексты уведомлений, релиз

@@ -16,15 +16,19 @@ prod, self-hosted
 
 prod, Vercel frontend + separate API host
   Vercel (dist/ + api/[...path].js) ──/api/*──▶ Node API ──▶ praxis.sqlite
+
+prod, all on Vercel
+  Vercel (dist/ + api/[...path].js) ──▶ serverless API ──▶ Postgres (kv table)
 ```
 
 In the self-hosted production shape the SPA and the API share an origin, so the
-session cookie needs no CORS dance and `SameSite=Strict` works as intended. The
-Vercel shape keeps that property by proxying `/api/*` through a Function, so the
-browser still sees one origin; the API itself needs `ALLOWED_ORIGINS` because it
-sees the Vercel host in `Origin` but its own host in `Host`. There is no CDN and
-no cache layer in front of the API — every API response is `Cache-Control:
-no-store`.
+session cookie needs no CORS dance and `SameSite=Strict` works as intended. Both
+Vercel shapes keep that property by running the API behind the same origin — as
+a proxy to a Node host, or inside the Function itself with Postgres standing in
+for the SQLite file — so the browser never makes a cross-origin API request. The
+proxied shape does need `ALLOWED_ORIGINS` on the API host because it sees the
+Vercel host in `Origin` but its own host in `Host`. There is no CDN and no cache
+layer in front of the API — every API response is `Cache-Control: no-store`.
 
 ## Runtime pieces
 
@@ -177,12 +181,15 @@ paper keeps its old ids in `legacyIds` so stored progress still resolves. See
 ## Directory map
 
 ```
-api/                    Vercel Function: /api/* proxy to the real server
+api/                    Vercel Function: proxy, serverless API, or 501
 server/                 API (Node built-ins only)
   index.js              router, auth, progress/notes, static SPA
   config.js             env-driven config; no secrets read here
   db.js                 SQLite handle, schema, WAL pragmas, pruning
   modules.js            PDF library: folder scan, stream with Range
+  vercel/app.js         the same routes as a Vercel handler (no disk)
+  vercel/kv.js          key/value store: Postgres, or memory for tests
+  vercel/accounts.seed.json  committed scrypt hashes of the beta accounts
   sessions.js           issue / resolve / revoke sessions, cookie handling
   crypto.js             scrypt password hashing, token hashing, sha256
   http.js               HttpError, JSON/cookie helpers, CSRF, security headers
@@ -214,12 +221,16 @@ connection pool, no cold starts. The ceiling is a few thousand concurrent users
 on modest hardware; that is far above the realistic audience for an olympiad
 trainer, so the simplicity is a feature rather than a compromise.
 
-That is also why the API is not deployable to a serverless host: functions get a
-read-only filesystem plus a per-instance `/tmp`, so a SQLite file there loses
-every account on the next cold start. A Vercel deployment therefore serves the
-static SPA and proxies `/api/*` to a host with a real volume. `api/[...path].js`
-is a transparent forwarder — no business logic lives there, and the self-hosted
-build does not use it at all.
+That file is also why the API cannot run on a serverless host *as it stands*: a
+Function gets a read-only filesystem plus a per-instance `/tmp`, so a SQLite file
+there would lose every account on the next cold start. Rather than give up the
+single-origin deployment, `server/vercel/` reuses the same route handlers with
+Postgres as the store (`DATABASE_URL`) — the SQLite backend stays the default for
+a real host, and `api/[...path].js` picks proxy → serverless → `501`. Keeping the
+K/V shape (a `kv` table keyed by path) rather than a relational schema is what
+lets both backends share the handlers without a second data model. The folder
+libraries (modules, listening) are the one thing the serverless shape cannot
+offer: they are disk, not rows.
 
 **Session tokens, not JWTs.** The session is 32 random bytes in an `HttpOnly`
 cookie; the database stores only its SHA-256. That makes revocation trivial

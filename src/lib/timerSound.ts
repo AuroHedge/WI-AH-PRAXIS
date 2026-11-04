@@ -1,7 +1,7 @@
 /**
  * Timer cues.
  *
- * Synthesised with WebAudio instead of shipping more .ogg files: the three
+ * Synthesised with WebAudio instead of shipping more audio files: the three
  * events need distinct but related timbres, and tones this short are cheaper
  * to generate than to decode.
  *

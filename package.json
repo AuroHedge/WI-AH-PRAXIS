@@ -15,6 +15,9 @@
     "lint": "eslint .",
     "audit:papers": "node scripts/audit-papers.mjs",
     "accounts": "node scripts/create-accounts.mjs",
+    "accounts:export": "node scripts/export-accounts.mjs",
+    "test:serverless": "node scripts/test-vercel-api.mjs",
+    "test:postgres": "node scripts/test-postgres-store.mjs",
     "fonts": "node scripts/fetch-fonts.mjs",
     "preview": "vite preview"
   },
@@ -22,6 +25,7 @@
     "@vercel/analytics": "^2.0.1",
     "lucide-react": "^1.23.0",
     "pdfjs-dist": "^5.7.284",
+    "pg": "^8.23.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-router-dom": "^7.18.1"
@@ -29,6 +33,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.13.2",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
@@ -36,6 +41,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
+    "pg-mem": "^3.0.14",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.62.0",
     "vite": "^8.1.1"

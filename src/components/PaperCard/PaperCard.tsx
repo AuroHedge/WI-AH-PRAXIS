@@ -2,7 +2,7 @@ import { useRef } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import enterSound from "../../assets/sfx/jump in.ogg";
+import enterSound from "../../assets/sfx/jump in.mp3";
 
 /*
 export default function PaperView() {

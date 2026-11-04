@@ -3,11 +3,11 @@ import type { SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Bookmark, TimerOff } from "lucide-react";
 
-import selectSound from "../assets/sfx/answer select.ogg";
-import questionNavSound from "../assets/sfx/switch questions.ogg";
-import bookmarkSound from "../assets/sfx/bookmark.ogg";
-import reviewSound from "../assets/sfx/review.ogg";
-import exitSound from "../assets/sfx/save.ogg";
+import selectSound from "../assets/sfx/answer select.mp3";
+import questionNavSound from "../assets/sfx/switch questions.mp3";
+import bookmarkSound from "../assets/sfx/bookmark.mp3";
+import reviewSound from "../assets/sfx/review.mp3";
+import exitSound from "../assets/sfx/save.mp3";
 import opriLogo from "../assets/opri site.svg";
 
 import "./PaperView.css";
@@ -477,6 +477,11 @@ export default function PaperView() {
     });
 
     setReview({ attemptId });
+
+    // The keys are now on screen: this is the paper's own "review" cue, and the
+    // one moment the exam is over. It plays here rather than on the panel so it
+    // fires for both the manual check and the clock running out.
+    playCue(reviewRef);
 
     // A finished mock hands the clock back: the paper is no longer being sat.
     setPaused(false);

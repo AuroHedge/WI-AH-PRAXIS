@@ -106,21 +106,24 @@ One process serves `dist/` and `/api/*` on `HOST:PORT`. The SPA falls back to
 `index.html` for unknown extension-less paths, so client-side routing works on a
 hard reload.
 
-This is the only shape in which **login works**: the accounts, the sessions and
-the progress rows all live in `DATA_DIR/praxis.sqlite`, so the process needs a
-writable, persistent disk and a single long-lived instance.
+This is the shape with the **folder libraries**: `DATA_DIR/modules` and
+`DATA_DIR/listening` are read from disk on request, so a new PDF or track appears
+without a rebuild. The accounts, sessions and progress rows all live in
+`DATA_DIR/praxis.sqlite`, so the process needs a writable, persistent disk and a
+single long-lived instance.
 
-### Vercel (frontend only)
+### Vercel
 
 `vercel.json` builds `dist/` and rewrites every non-API path to `index.html`.
 Two facts drive the configuration:
 
-1. **Vercel cannot host `server/`.** A Vercel Function has a read-only
+1. **Vercel cannot host `server/` itself.** A Vercel Function has a read-only
    filesystem apart from `/tmp`, which is per-instance and discarded on every
    cold start. `node:sqlite` would open a database that disappears minutes
    later, so registering an account would "work" and then the account would be
-   gone. Functions have no persistent volume on any plan; keep the API on a VPS,
-   Fly, Railway or Render with a real disk.
+   gone. `server/vercel/` is the answer: the same HTTP contract with Postgres
+   standing in for the file, so login and cross-device progress both work
+   without a second host. Set `DATABASE_URL` — see below.
 2. **The native bindings have to be in the lockfile.** npm writes only the
    optional binaries for the platform it runs on, so a lockfile generated on
    Windows carries `@rolldown/binding-win32-x64-msvc` and no Linux counterpart.
@@ -138,10 +141,55 @@ Two facts drive the configuration:
    platform-specific binding to `package.json` — the dependency that needs it
    already declares it as an optional dependency.
 
+#### Running the API inside Vercel
+
+A Vercel Function has no writable disk, so the SQLite backend cannot run there.
+`api/[...path].js` therefore serves the API itself from `server/vercel/app.js`
+when a database URL is set. Accounts come from a committed seed of password
+**hashes**; sessions, progress and the key/value slots live in Postgres.
+
+Create a Postgres database (Neon, Supabase, Vercel Postgres, or any
+`postgres://` URL; the free tiers are ample for a beta), then set:
+
+| Variable       | Value                                                        |
+| -------------- | ------------------------------------------------------------ |
+| `DATABASE_URL` | `postgres://user:password@host/db?sslmode=require`            |
+
+That is the whole setup — the table and its index are created on first request.
+Nothing else needs to be provisioned, and there is no CLI step to run against
+the database by hand.
+
+Order of precedence in `api/[...path].js`:
+
+1. `PRAXIS_API_ORIGIN` set → forward to that host (the shape below).
+2. `DATABASE_URL` set → serve the serverless API.
+3. Neither → `501` with `code: "api-not-configured"`.
+
+**Accounts on that deployment** come from `server/vercel/accounts.seed.json`,
+which is generated from the SQLite user table:
+
+```bash
+node scripts/export-accounts.mjs
+```
+
+Run it after `scripts/create-accounts.mjs` and commit the result. The file holds
+scrypt hashes, never plaintext, so committing it does not publish a password.
+Registration, password changes and account deletion write an override row into
+Postgres, so they persist across restarts and devices.
+
+To check the serverless API without deploying:
+
+```bash
+node scripts/test-vercel-api.mjs      # full flow, in-memory store
+node scripts/test-postgres-store.mjs  # the Postgres store's SQL, via pg-mem
+node scripts/test-vercel-entry.mjs bp-tester-1 <password>   # a seeded account
+```
+
 #### Pointing Vercel at a real API
 
-`api/[...path].js` is a thin proxy, not a second backend. Set these in the
-Vercel project:
+A separate Node host still works and is the only shape that keeps the folder
+libraries (`DATA_DIR/modules`, `DATA_DIR/listening`). Set these in the Vercel
+project:
 
 | Variable            | Value                                                        |
 | ------------------- | ------------------------------------------------------------ |
@@ -162,9 +210,22 @@ SameSite=Strict` cookie stays first-party and no CORS headers are involved.
 (`https://praxis.vercel.app`) while its own `Host` is the API host — without it
 every state-changing request fails with 403.
 
-With `PRAXIS_API_ORIGIN` unset the function answers `501` with
-`code: "api-not-configured"`; the app shows its normal "no connection" error
-instead of a blank page.
+#### What the serverless shape does not have
+
+The module and listening libraries are folders on a server volume. There is no
+volume here, so `/api/modules` and `/api/listening` answer with empty lists and
+the pages render their normal "nothing added yet" states. Papers, grading, XP,
+history and progress are all unaffected.
+
+Two other differences, both deliberate:
+
+- **Throttling is coarser.** The failure counter lives in Postgres, so it
+  survives across instances, but the in-process request limiter only sees one
+  warm instance at a time.
+- **The session is a database row, not a signed token**, so revoking a session
+  (logout, password change, account deletion) takes effect immediately
+  everywhere. That is the same behaviour as the SQLite backend.
+
 
 ### Analytics
 
@@ -215,6 +276,18 @@ sqlite3 server/data/praxis.sqlite ".backup '/backup/praxis-$(date +%F).sqlite'"
 Restore by stopping the server and replacing `praxis.sqlite` (delete any stale
 `-wal` / `-shm` files alongside it).
 
+On the Vercel deployment the same rows live in Postgres instead. The store is a
+single `kv` table (`key`, `value`, `updated_at`), so a `pg_dump` is the whole
+backup:
+
+```bash
+pg_dump "$DATABASE_URL" --table=kv > /backup/praxis-kv-$(date +%F).sql
+```
+
+The accounts your beta testers were given are in `server/vercel/accounts.seed.json`
+(hashes only), so even a total loss of the database does not lose the ability to
+sign in — it loses progress, history and any account registered through the app.
+
 **Module PDFs are not in the database.** The library is the folder itself —
 `DATA_DIR/modules/`, with the page-count cache beside it. Listening recordings
 are the same: `DATA_DIR/listening/`. Back up all three:
@@ -231,10 +304,20 @@ cache is optional either way.
 
 `server/data/` and `*.sqlite*` are gitignored. Losing the volume loses every
 account, every progress row and every module PDF; nothing is replicated
-anywhere.
+anywhere. `server/vercel/accounts.seed.json` is the deliberate exception — it is
+committed, because it is what makes the seeded accounts exist on the Vercel
+deployment, and it holds hashes only.
 
 Pruning runs on a timer: expired sessions and throttle buckets older than 24
-hours are deleted. There is no automatic backup.
+hours are deleted. There is no automatic backup. On the serverless deployment
+nothing prunes the `kv` table, so an expired session is rejected on read but its
+row stays until deleted:
+
+```sql
+DELETE FROM kv
+ WHERE key LIKE 'sessions/%'
+   AND (value->>'expiresAt')::bigint < (extract(epoch FROM now()) * 1000)::bigint;
+```
 
 ### Creating accounts
 

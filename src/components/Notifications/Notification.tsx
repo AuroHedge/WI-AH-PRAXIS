@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import notiSound from "../../assets/sfx/notification.ogg";
+import notiSound from "../../assets/sfx/notification.mp3";
 
 import {
     CheckCircle2,
