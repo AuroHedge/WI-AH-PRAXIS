@@ -2,7 +2,12 @@ import type { CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Pause, Play } from "lucide-react";
 
-import { clockFraction, formatClock, useFocus } from "../../lib/focusStore";
+import {
+  POMODORO,
+  clockFraction,
+  formatClock,
+  useFocus,
+} from "../../lib/focusStore";
 
 import "./SidebarTimer.css";
 
@@ -25,7 +30,8 @@ export default function SidebarTimer() {
   // the same number twice on one screen.
   if (pathname.startsWith("/focus")) return null;
 
-  const { running, remaining, minutes, mode, phase, start, pause } = focus;
+  const { running, remaining, minutes, mode, phase, round, start, pause } =
+    focus;
 
   const untouched = remaining === minutes * 60;
   const done = remaining === 0;
@@ -33,6 +39,15 @@ export default function SidebarTimer() {
 
   const phaseLabel =
     mode === "pomodoro" ? (phase === "work" ? "работа" : "перерыв") : "фокус";
+
+  // Which round of the cycle is on the clock, 1-based. During work it is the
+  // round being worked; during a break it is the round that just finished, so
+  // break 1 still reads as round 1. The store counts *completed* work rounds,
+  // which makes the last break of the cycle wrap to 0 — that is the long break
+  // after round `cycle`, not round zero.
+  const roundNumber =
+    phase === "work" ? round + 1 : round === 0 ? POMODORO.cycle : round;
+  const roundLabel = `${roundNumber}/${POMODORO.cycle}`;
 
   // The rail shows the mode as well as the phase. «фокус» alone was ambiguous:
   // a plain 25-minute session and a Pomodoro work round both read as "running
@@ -82,7 +97,16 @@ export default function SidebarTimer() {
           </span>
         </span>
 
-        <span className="sidebar-timer-total">{minutes} мин</span>
+        <span
+          className="sidebar-timer-total"
+          title={
+            mode === "pomodoro"
+              ? `Круг ${roundNumber} из ${POMODORO.cycle}`
+              : undefined
+          }
+        >
+          {mode === "pomodoro" ? roundLabel : `${minutes} мин`}
+        </span>
       </div>
 
       <div className="sidebar-timer-row">

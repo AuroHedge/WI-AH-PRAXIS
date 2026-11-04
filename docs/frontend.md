@@ -259,8 +259,15 @@ The rail's head row names the **timer type**, not just the phase: `помодо�
 `сессия`, amber like the rest of the timer block. Phase alone is ambiguous —
 `работа` and a plain session are the same word for different things. The
 expanded rail has room for the full word; collapsed, the chip shows `пом` /
-`обыч` (two spans, swapped by CSS). The chip's `aria-label` and `title` always
+`сес` (two spans, swapped by CSS). The chip's `aria-label` and `title` always
 carry the full phrase.
+
+For Pomodoro the head row also shows the cycle position as `x/4` where the
+plain timer shows the phase length (`25 мин`). The number is 1-based and a
+**break belongs to the round it follows**: work round 1 and the short break
+after it both read `1/4`. The store counts completed work rounds, so the last
+break wraps to `0`; that is the long break after round `cycle` and reads `4/4`.
+The `title` spells it out (`Круг 1 из 4`).
 
 The dashboard's **Фокус** module reads the same store and always shows the
 **mode**, not just the clock: the same chip plus a status line (`работа ·
