@@ -287,6 +287,12 @@ module that mixes brand colours reads as two modules, and rank is already
 carried by the number and the name. See
 [design-system.md](design-system.md#colour-rules).
 
+It is also the dashboard's **largest module**, and the last thing in the grid
+after the paper, the focus timer and the section list. The rung is set at 76px
+and the panel uses wider padding than `.panel` (hence the `.panel.eduxp-panel`
+selector — `page.css` is injected after the component stylesheets, so a
+single-class rule would lose the padding/border overrides).
+
 ## Notifications
 
 `NotificationCenter` listens for a `notify` `CustomEvent` on `window`:

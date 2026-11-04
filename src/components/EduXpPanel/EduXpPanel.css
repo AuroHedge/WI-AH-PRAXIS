@@ -2,69 +2,87 @@
    EDUXP PANEL
    The ladder's main surface on the dashboard.
 
-   Flat like every other panel: no gradient, no glass. The only
-   decoration is the accent rule under the rank, which is the
-   progress bar itself.
+   Bigger than the surrounding modules on purpose: this is the page's
+   main block, sitting under the paper and the focus timer. Flat like
+   every other panel — no gradient, no glass — with the accent rule
+   under the rank being the progress bar itself.
    ------------------------------------------------------------ */
 
-.eduxp-panel {
-  gap: 18px;
+/* Two classes so this beats `.panel` regardless of stylesheet order (page.css
+   is injected after the component stylesheets). */
+.panel.eduxp-panel {
+  gap: 22px;
+  padding: 30px 32px 28px;
+  border-color: var(--accent-border);
 }
 
 .eduxp-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
 }
 
 .eduxp-rank {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .eduxp-tier {
   font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .eduxp-rank-main {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
+  align-items: center;
+  gap: 20px;
   flex-wrap: wrap;
 }
 
+/* The rung is the largest number on the page: it is the one value the
+   student is here to see, and shrinking it to a stat made the ladder read
+   as a footnote to the paper progress above. */
 .eduxp-level {
   font-family: var(--font-display);
-  font-size: 44px;
+  font-size: 76px;
   font-weight: 500;
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-  color: var(--text);
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+  color: var(--accent-hover);
+  font-variant-numeric: lining-nums;
+}
+
+.eduxp-rank-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 /* Latin rank name. Display face, because it is a label rather than a value. */
 .eduxp-title {
   font-family: var(--font-display);
-  font-size: 21px;
+  font-size: 28px;
   font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--accent-hover);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text);
 }
 
 .eduxp-xp {
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
 .eduxp-bar-wrap {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .eduxp-bar-legend {
@@ -73,12 +91,16 @@
   justify-content: space-between;
   gap: 12px;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
+.eduxp-bar-pct {
+  color: var(--accent-hover);
+}
+
 .eduxp-bar {
-  height: 8px;
+  height: 12px;
   border-radius: 999px;
   overflow: hidden;
   background: rgba(var(--fg-rgb), 0.09);
@@ -97,28 +119,28 @@
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
-  padding-top: 4px;
+  padding-top: 6px;
   border-top: 1px solid var(--panel-border);
 }
 
 .eduxp-stat {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px 0 0;
+  gap: 6px;
+  padding: 18px 18px 0 0;
 }
 
 .eduxp-stat + .eduxp-stat {
-  padding-left: 16px;
+  padding-left: 18px;
   border-left: 1px solid rgba(var(--fg-rgb), 0.07);
 }
 
 .eduxp-stat-value {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 30px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--text);
 }
 
@@ -126,7 +148,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 11.5px;
   line-height: 1.4;
   color: var(--text-muted);
 }
@@ -149,6 +171,18 @@
    ------------------------------------------------------------ */
 
 @media (max-width: 860px) {
+  .panel.eduxp-panel {
+    padding: 24px 22px 22px;
+  }
+
+  .eduxp-level {
+    font-size: 58px;
+  }
+
+  .eduxp-title {
+    font-size: 23px;
+  }
+
   .eduxp-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -169,12 +203,20 @@
 }
 
 @media (max-width: 520px) {
+  .eduxp-rank-main {
+    gap: 14px;
+  }
+
   .eduxp-level {
-    font-size: 36px;
+    font-size: 46px;
   }
 
   .eduxp-title {
-    font-size: 18px;
+    font-size: 19px;
+  }
+
+  .eduxp-stat-value {
+    font-size: 24px;
   }
 
   .eduxp-stats {

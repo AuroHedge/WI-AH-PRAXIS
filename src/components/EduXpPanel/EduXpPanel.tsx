@@ -39,12 +39,15 @@ export default function EduXpPanel() {
 
           <div className="eduxp-rank-main">
             <span className="eduxp-level">{progress.level}</span>
-            <span className="eduxp-title">{progress.title}</span>
-          </div>
 
-          <span className="eduxp-xp">
-            {progress.xp} XP всего · {progress.xpToNext} до «{nextTitle}»
-          </span>
+            <div className="eduxp-rank-text">
+              <span className="eduxp-title">{progress.title}</span>
+
+              <span className="eduxp-xp">
+                {progress.xp} XP всего · {progress.xpToNext} до «{nextTitle}»
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="eduxp-bar-wrap">
@@ -52,7 +55,9 @@ export default function EduXpPanel() {
             <span>
               {progress.xpIntoLevel}/{progress.xpForLevel} XP на уровне
             </span>
-            <span>{Math.round(progress.progress * 100)}%</span>
+            <span className="eduxp-bar-pct">
+              {Math.round(progress.progress * 100)}%
+            </span>
           </div>
 
           <div
