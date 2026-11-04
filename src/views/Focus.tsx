@@ -15,6 +15,7 @@ import {
   POMODORO,
   clockFraction,
   formatClock,
+  pomodoroRound,
   useFocus,
 } from "../lib/focusStore";
 
@@ -68,13 +69,19 @@ export default function Focus() {
       ? "готов"
       : "пауза";
 
+  // A break keeps the number of the round it follows; `pomodoroRound` owns the
+  // rule so the rail, the dashboard card and this panel cannot drift apart.
+  const roundNumber = pomodoroRound(focus);
+
   const phaseLabel =
     mode === "pomodoro"
-      ? phase === "work"
-        ? `работа · круг ${round + 1}/${POMODORO.cycle}`
-        : round === 0
-        ? "длинный перерыв"
-        : "короткий перерыв"
+      ? `${
+          phase === "work"
+            ? "работа"
+            : round === 0
+            ? "длинный перерыв"
+            : "короткий перерыв"
+        } · круг ${roundNumber}/${POMODORO.cycle}`
       : null;
 
   return (

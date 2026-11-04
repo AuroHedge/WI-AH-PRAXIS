@@ -6,6 +6,7 @@ import {
   POMODORO,
   clockFraction,
   formatClock,
+  pomodoroRound,
   useFocus,
 } from "../../lib/focusStore";
 
@@ -30,8 +31,7 @@ export default function SidebarTimer() {
   // the same number twice on one screen.
   if (pathname.startsWith("/focus")) return null;
 
-  const { running, remaining, minutes, mode, phase, round, start, pause } =
-    focus;
+  const { running, remaining, minutes, mode, phase, start, pause } = focus;
 
   const untouched = remaining === minutes * 60;
   const done = remaining === 0;
@@ -40,13 +40,9 @@ export default function SidebarTimer() {
   const phaseLabel =
     mode === "pomodoro" ? (phase === "work" ? "работа" : "перерыв") : "фокус";
 
-  // Which round of the cycle is on the clock, 1-based. During work it is the
-  // round being worked; during a break it is the round that just finished, so
-  // break 1 still reads as round 1. The store counts *completed* work rounds,
-  // which makes the last break of the cycle wrap to 0 — that is the long break
-  // after round `cycle`, not round zero.
-  const roundNumber =
-    phase === "work" ? round + 1 : round === 0 ? POMODORO.cycle : round;
+  // Which round of the cycle is on the clock. The rule (and why a break counts
+  // as the round it follows) lives in `pomodoroRound`; the rail only formats it.
+  const roundNumber = pomodoroRound(focus);
   const roundLabel = `${roundNumber}/${POMODORO.cycle}`;
 
   // The rail shows the mode as well as the phase. «фокус» alone was ambiguous:

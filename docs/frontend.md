@@ -269,11 +269,18 @@ after it both read `1/4`. The store counts completed work rounds, so the last
 break wraps to `0`; that is the long break after round `cycle` and reads `4/4`.
 The `title` spells it out (`Круг 1 из 4`).
 
+`pomodoroRound()` in `lib/focusStore.ts` owns that arithmetic; the rail, the
+dashboard card and the `/focus` panel all format its result, so the three
+surfaces cannot drift apart. The `/focus` panel names the phase in full
+(`короткий перерыв · круг 1/4`), the rail and the card are one line and share
+the shorter `· раунд x/y`.
+
 The dashboard's **Фокус** module reads the same store and always shows the
 **mode**, not just the clock: the same chip plus a status line (`работа ·
-раунд N` / `перерыв` / `сессия N мин`). Without it, 25:00 on the dashboard is
-ambiguous — a Pomodoro work round and a plain 25-minute session look identical.
-See the `mode` / `phase` / `round` fields in `lib/focusStore.ts`.
+раунд x/4` / `перерыв · раунд x/4` / `сессия N мин`). Without it, 25:00 on the
+dashboard is ambiguous — a Pomodoro work round and a plain 25-minute session
+look identical. See the `mode` / `phase` / `round` fields in
+`lib/focusStore.ts`.
 
 The `/focus` timer panel is amber in every part that belongs to it — the mode
 segmented control, the selected preset, the draining clock outline and the

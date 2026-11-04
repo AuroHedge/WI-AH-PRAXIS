@@ -625,3 +625,19 @@ export function clockFraction(state: FocusSnapshot) {
 
   return total === 0 ? 0 : Math.max(0, Math.min(1, state.remaining / total));
 }
+
+/**
+ * Which round of the Pomodoro cycle is on the clock, 1-based.
+ *
+ * During work it is the round being worked; during a break it is the round that
+ * just finished, so break 1 still reads as round 1. `round` counts *completed*
+ * work rounds and wraps to 0 after the last one, which is the long break after
+ * round `cycle` — not round zero.
+ */
+export function pomodoroRound(state: FocusSnapshot) {
+  return state.phase === "work"
+    ? state.round + 1
+    : state.round === 0
+    ? POMODORO.cycle
+    : state.round;
+}

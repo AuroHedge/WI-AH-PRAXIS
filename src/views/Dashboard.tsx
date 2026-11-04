@@ -5,7 +5,12 @@ import { ArrowRight, Pause, Play } from "lucide-react";
 import { papers } from "../content";
 import { getCombinedStats } from "../lib/paperStats";
 import { loadProgress } from "../lib/storage";
-import { formatClock, useFocus } from "../lib/focusStore";
+import {
+  POMODORO,
+  formatClock,
+  pomodoroRound,
+  useFocus,
+} from "../lib/focusStore";
 
 import EduXpPanel from "../components/EduXpPanel/EduXpPanel";
 
@@ -39,6 +44,8 @@ function plural(count: number, one: string, few: string, many: string) {
 export default function Dashboard() {
   const paper = papers[0];
   const focus = useFocus();
+
+  const focusRound = pomodoroRound(focus);
 
   const saved = useMemo(() => loadProgress(paper.id), [paper.id]);
 
@@ -147,9 +154,9 @@ export default function Dashboard() {
 
             <span className="dash-focus-mode-note">
               {focus.mode === "pomodoro"
-                ? focus.phase === "work"
-                  ? `работа · раунд ${focus.round + 1}`
-                  : "перерыв"
+                ? `${
+                    focus.phase === "work" ? "работа" : "перерыв"
+                  } · раунд ${focusRound}/${POMODORO.cycle}`
                 : `сессия ${focus.minutes} мин`}
             </span>
           </div>
