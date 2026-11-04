@@ -18,6 +18,45 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Turn an error response into a sentence a person can act on.
+ *
+ * The API's own errors are `{ error: "…" }`, a string. A crash on the platform
+ * is different: Vercel answers `{ error: { code, message } }`, an *object*. Both
+ * used to reach `ApiError` as `message`, and `super(object)` stringifies to
+ * "[object Object]" — so the login form printed that instead of saying the
+ * server had failed. Unwrapping the nested shape here keeps the two cases
+ * apart, and the status is always included so a bare number is never the whole
+ * story.
+ */
+function messageFor(payload: unknown, status: number, code?: string): string {
+  const body = (payload ?? {}) as { error?: unknown; message?: unknown };
+
+  const raw = body.error ?? body.message;
+
+  if (typeof raw === "string" && raw.trim()) return raw.trim();
+
+  if (raw && typeof raw === "object") {
+    const nested = raw as { code?: unknown; message?: unknown };
+
+    if (typeof nested.message === "string" && nested.message.trim()) {
+      return nested.message.trim();
+    }
+
+    if (typeof nested.code === "string" && nested.code.trim()) {
+      return nested.code === "api-not-configured"
+        ? "Сервер Praxis ещё не подключён к базе данных"
+        : `Сервер Praxis недоступен (${nested.code})`;
+    }
+  }
+
+  if (code === "api-not-configured") {
+    return "Сервер Praxis ещё не подключён к базе данных";
+  }
+
+  return code ? `Что-то пошло не так (${code})` : `Что-то пошло не так (${status})`;
+}
+
 type Options = {
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
@@ -68,12 +107,16 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
   }
 
   if (!response.ok) {
-    const data = (payload ?? {}) as { error?: string; code?: string };
+    const data = (payload ?? {}) as { error?: unknown; code?: unknown };
 
     throw new ApiError(
       response.status,
-      data.error ?? "Что-то пошло не так",
-      data.code
+      messageFor(
+        payload,
+        response.status,
+        typeof data.code === "string" ? data.code : undefined
+      ),
+      typeof data.code === "string" ? data.code : undefined
     );
   }
 

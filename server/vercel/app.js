@@ -42,10 +42,36 @@ import { createStore, resolveDatabaseUrl } from "./kv.js";
  * The seed is read from disk rather than imported as JSON: Vercel traces
  * `readFileSync(new URL(...))` as a file dependency of the function, whereas an
  * import attribute is a looser promise to the bundler. Same bytes either way.
+ *
+ * Read lazily, and never at module scope. A throw here happens while the module
+ * is being evaluated — before the exported handler exists — so Vercel can only
+ * answer with a platform error body, which reaches the browser as
+ * "[object Object]". Deferring it to first use turns a missing file into a 500
+ * that names the file, which is a bug report instead of a mystery.
  */
-const accountsSeed = JSON.parse(
-  fs.readFileSync(new URL("./accounts.seed.json", import.meta.url), "utf8")
-);
+let seedRows = null;
+
+function loadSeed() {
+  if (seedRows) return seedRows;
+
+  try {
+    seedRows = JSON.parse(
+      fs.readFileSync(new URL("./accounts.seed.json", import.meta.url), "utf8")
+    );
+  } catch (error) {
+    throw new HttpError(
+      500,
+      "Сервер не видит accounts.seed.json — файл не попал в сборку функции.",
+      "seed-missing"
+    );
+  }
+
+  if (!Array.isArray(seedRows) || seedRows.length === 0) {
+    throw new HttpError(500, "accounts.seed.json пуст.", "seed-empty");
+  }
+
+  return seedRows;
+}
 
 /* ---------------------------------------------------------------- limits */
 
@@ -72,21 +98,30 @@ function kv() {
 }
 
 /**
- * Seed accounts, keyed by the case-insensitive name. Built once per instance
- * from the JSON module the bundler already inlined.
+ * Seed accounts, keyed by the case-insensitive name. Built on first lookup
+ * rather than at module load, so the seed file is only required to exist when
+ * something actually needs it.
  */
-const seed = new Map(
-  accountsSeed.map((row) => [
-    row.usernameKey,
-    {
-      username: row.username,
-      usernameKey: row.usernameKey,
-      passwordHash: row.passwordHash,
-      role: row.role,
-      createdAt: row.createdAt,
-    },
-  ])
-);
+let seed = null;
+
+function seedMap() {
+  if (seed) return seed;
+
+  seed = new Map(
+    loadSeed().map((row) => [
+      row.usernameKey,
+      {
+        username: row.username,
+        usernameKey: row.usernameKey,
+        passwordHash: row.passwordHash,
+        role: row.role,
+        createdAt: row.createdAt,
+      },
+    ])
+  );
+
+  return seed;
+}
 
 const userKey = (key) => `users/${key}`;
 
@@ -99,7 +134,7 @@ async function findUser(key) {
 
   if (override) return override.deleted ? null : override;
 
-  return seed.get(key) ?? null;
+  return seedMap().get(key) ?? null;
 }
 
 /* --------------------------------------------------------------- bodies */
@@ -729,14 +764,29 @@ route("GET", /^\/api\/health$/, async (_req, res) => {
 
   res.setHeader("Cache-Control", "no-store");
 
+  /**
+   * A health check that throws is not a health check. The seed is read inside
+   * the guard: a deployment whose bundle is missing the file is exactly the one
+   * someone will point this at.
+   */
+  let accounts = 0;
+  let seedError = null;
+
+  try {
+    accounts = loadSeed().length;
+  } catch (error) {
+    seedError = error instanceof HttpError ? error.code ?? "seed-error" : "seed-error";
+  }
+
   return {
     // `ok` is about whether logins can work, not about whether this route
     // answered. A deployment with no store still replies, so a 200 here is not
     // evidence that the beta is usable — `ok` is.
-    ok: store !== "none",
+    ok: store !== "none" && seedError === null,
     store,
     source: found?.source ?? null,
-    accounts: accountsSeed.length,
+    accounts,
+    ...(seedError ? { seed: seedError } : {}),
   };
 });
 
