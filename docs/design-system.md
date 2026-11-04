@@ -119,7 +119,7 @@ white just smudges.
 ### Beta ribbon
 
 A single fixed strip across the top of every page — including `/login` and the
-paper view — reads `β closed beta test | (Aurora 0.4)`. It is a status label, not
+paper view — reads `β closed beta test | (Aurora 0.5)`. It is a status label, not
 brand chrome, so it gets its own green palette rather than a brand token:
 
 | Token              | Dark      | Light     |
@@ -220,7 +220,7 @@ not a general "make inputs glassy" rule.
 
 A fourth exception, and the only **module** that is glass rather than flat: the
 **EduXP panel on the dashboard** (`.panel.eduxp-panel`). It uses
-`rgba(var(--opri-rgb), 0.085)` plus `blur(22px) saturate(1.35)`, a hairline
+`rgba(var(--opri-rgb), 0.11)` plus `blur(22px) saturate(1.35)`, a hairline
 top highlight and one soft amber radial in the corner behind the content. A flat
 amber fill at that size read as a very large label; the glass gives the ladder
 depth without introducing a second colour, since the glow is the same amber at

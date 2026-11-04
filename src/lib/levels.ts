@@ -11,7 +11,7 @@
  *     ladder without punishing practice that goes wrong.
  *   - The ladder never ends. Thresholds come from a formula, not a table, so a
  *     lifetime of practice always has a next rung to reach. Beyond the named
- *     tiers the last title is kept and numbered (Mentor II …).
+ *     tiers the last title is kept and numbered (Laureatus II …).
  *   - Nothing here reads storage or the network.
  *
  * The ladder is branded «Praxis EduXP». Titles are Latin on purpose: they are
@@ -59,22 +59,51 @@ export type LevelProgress = {
 };
 
 /**
+ * XP needed to reach level 2 — one active week.
+ *
+ * Calibrated against the content that exists today (74 tasks): a student who
+ * answers the whole paper in their first week with a realistic ~60% accuracy
+ * collects 74·6 + 44·30 ≈ 1 764 XP from answers plus ~300 from focus minutes —
+ * about 2 000. So level 2 is "one solid week", exactly as intended: reachable
+ * for anyone who actually works, out of reach for someone who opens the app
+ * once.
+ *
+ * Repeats pay much less, because the accuracy bonus is capped by the number of
+ * tasks ever mastered: a second run of the same paper is worth ~450 XP plus
+ * focus minutes. That is deliberate — the ladder rewards new work, not grinding
+ * the one paper that exists.
+ */
+export const XP_BASE = 2000;
+
+/**
+ * How much longer each level is than the one before it.
+ *
+ * 1.3 means every rung costs 30% more than the last: 2 000, then 2 600 more,
+ * then 3 380 more, and so on. That is the whole "progressively harder" rule —
+ * a constant gap would make level 1 and level 10 the same effort, which is
+ * exactly what a linear formula (`x·1000/5`) would have done.
+ */
+const XP_GROWTH = 1.3;
+
+/**
  * Cumulative XP needed to *reach* a level.
  *
- * Level 1 starts at 0. The gap between levels grows by a constant 120 XP each
- * time (240, 360, 480 …), which keeps early levels close and later ones far
- * without ever running out of rungs:
+ * Level 1 starts at 0. Each level's span is `XP_BASE · growth^(k−1)`, so the
+ * curve is geometric rather than linear:
  *
- *   `threshold(n) = 240·k + 60·k·(k−1)` where `k = n − 1`.
+ *   `threshold(n) = XP_BASE · (growth^k − 1) / (growth − 1)` where `k = n − 1`.
  *
- * Calibration against the only content that exists today (74 tasks): one
- * flawless run through the paper lands at level 6 «Expert», a realistic run
- * with gaps lands at level 5, and answering everything wrong stops at level 2.
+ * In practice: level 2 ≈ 2 000 XP, level 3 ≈ 4 600, level 4 ≈ 8 000, level 5
+ * ≈ 12 400, level 6 ≈ 18 100, level 7 ≈ 25 500, level 8 ≈ 35 200. The ladder is
+ * still unbounded — the formula always has a next rung — so there is no "max
+ * level" to run out of.
  */
 export function xpForLevel(level: number): number {
   const k = Math.max(0, level - 1);
 
-  return 240 * k + 60 * k * (k - 1);
+  if (k === 0) return 0;
+
+  return Math.round((XP_BASE * (XP_GROWTH ** k - 1)) / (XP_GROWTH - 1));
 }
 
 /** Brand name for the ladder, used wherever the score is explained. */
@@ -134,9 +163,9 @@ export function titleFor(level: number): string {
 
   if (safe <= TITLES.length) return TITLES[safe - 1];
 
-  // Level 9 is "Mentor II", level 10 "Mentor III", and so on. Past the point a
-  // numeral still reads, fall back to plain digits rather than growing an
-  // unreadable run of glyphs.
+  // Level 9 is "Laureatus II", level 10 "Laureatus III", and so on. Past the
+  // point a numeral still reads, fall back to plain digits rather than growing
+  // an unreadable run of glyphs.
   const step = safe - TITLES.length + 1;
 
   return `${TITLES[TITLES.length - 1]} ${step > 39 ? step : roman(step)}`;
@@ -144,13 +173,15 @@ export function titleFor(level: number): string {
 
 /**
  * Visual band used by the sidebar. Five bands is enough to make progress
- * visible without inventing a colour per level, and the first one lands at
- * level 2 so the name changes as soon as the ladder starts moving.
+ * visible without inventing a colour per level. The bands sit lower than the
+ * old linear ladder allowed: with the geometric curve level 7 costs ≈ 25 500 XP
+ * — most of a term of work — so the top band has to start well before the last
+ * named title or nobody would ever see it.
  */
 export function levelTier(level: number): 1 | 2 | 3 | 4 | 5 {
-  if (level >= 8) return 5;
-  if (level >= 6) return 4;
-  if (level >= 4) return 3;
+  if (level >= 6) return 5;
+  if (level >= 4) return 4;
+  if (level >= 3) return 3;
   if (level >= 2) return 2;
 
   return 1;

@@ -7,10 +7,13 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  Pause,
+  Play,
   Plus,
 } from "lucide-react";
 
 import { moduleFileUrl } from "../../lib/api";
+import { formatClock, useFocus } from "../../lib/focusStore";
 import { loadPdfJs } from "../../lib/pdf";
 import type { PdfDocument } from "../../lib/pdf";
 
@@ -59,6 +62,11 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
   const [page, setPage] = useState(1);
   const [fullscreen, setFullscreen] = useState(false);
   const [fitWidth, setFitWidth] = useState(true);
+
+  // The reader covers the whole viewport, so the sidebar's clock is behind it.
+  // Reading is one of the things the timer is for, so the toolbar carries its
+  // own copy rather than making the student close the file to check the time.
+  const focus = useFocus();
 
   const shellRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -276,6 +284,40 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
 
         <div className="pdf-title" title={title}>
           {title}
+        </div>
+
+        {/* The focus clock, because the rail's copy is hidden behind this
+            overlay. Reading is what the timer is for; making the student close
+            the file to check it would defeat the point. */}
+        <div
+          className={`pdf-timer${focus.running ? " is-running" : ""}${
+            focus.remaining > 0 && focus.remaining <= 60 ? " is-low" : ""
+          }${focus.remaining > 0 && focus.remaining <= 30 ? " is-critical" : ""}`}
+          title={focus.mode === "pomodoro" ? "Помодоро" : "Сессия"}
+        >
+          <button
+            type="button"
+            className="pdf-timer-btn"
+            onClick={focus.running ? focus.pause : focus.start}
+            aria-label={focus.running ? "Пауза" : "Запустить таймер"}
+            title={focus.running ? "Пауза" : "Запустить таймер"}
+          >
+            {focus.running ? (
+              <Pause size={11} aria-hidden="true" />
+            ) : (
+              <Play size={11} aria-hidden="true" />
+            )}
+          </button>
+
+          <span className="pdf-timer-time">
+            {formatClock(
+              focus.remaining === 0 ? focus.minutes * 60 : focus.remaining
+            )}
+          </span>
+
+          <span className="pdf-timer-mode" aria-hidden="true">
+            {focus.mode === "pomodoro" ? "помодоро" : "сессия"}
+          </span>
         </div>
 
         <div className="pdf-tools">

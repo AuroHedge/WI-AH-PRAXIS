@@ -58,11 +58,18 @@ and its transport button starts and pauses without leaving the page. Collapsed,
 the rail stacks the digits above the button and drops the label and bar.
 
 The head row shows **which timer is running**, not only the phase: a Pomodoro
-round and a plain session both read as "focus", so the chip says `помидоро` or
-`обычный`. The full word only fits the 260px rail; at ≤1100px and in collapsed
-mode the chip swaps to a two-letter form (`пом` / `обыч`) rendered as a second,
+round and a plain session both read as "focus", so the chip says `помодоро` or
+`сессия`. The full word only fits the 260px rail; at ≤1100px and in collapsed
+mode the chip swaps to a short form (`пом` / `сес`) rendered as a second,
 CSS-toggled span — no text is duplicated in the DOM's accessible name, which
 comes from the chip's `aria-label`.
+
+The PDF reader shows the same clock in its own toolbar. The reader is a
+full-viewport overlay (`z-index: 200`, above the rail's 30), so the sidebar's
+timer is physically covered while a file is open — and reading is one of the
+things the timer exists for. The toolbar copy is digits, a transport button and
+the mode word, amber while running, red in the last minute, pulsing in the last
+30 seconds, and it drops the mode word below 760px.
 
 `App.tsx` is a one-line wrapper around `Layout` and is kept only so the entry
 point has a conventional name.
@@ -247,8 +254,8 @@ corner belongs to the toast stack alone.
 Last-minute states match the `/focus` clock: `.is-low` (≤60 s) turns the
 digits red, `.is-critical` (≤30 s) pulses them, with a reduced-motion fallback.
 
-The rail's head row names the **timer type**, not just the phase: `помидоро` or
-`обычный`, amber like the rest of the timer block. Phase alone is ambiguous —
+The rail's head row names the **timer type**, not just the phase: `помодоро` or
+`сессия`, amber like the rest of the timer block. Phase alone is ambiguous —
 `работа` and a plain session are the same word for different things. The
 expanded rail has room for the full word; collapsed, the chip shows `пом` /
 `обыч` (two spans, swapped by CSS). The chip's `aria-label` and `title` always
@@ -290,7 +297,29 @@ snapshot.
 
 The ladder is lifetime and unbounded: `xpForLevel(n)` is a formula, not a table,
 so there is always a next rung. Titles come from `titleFor()` — eight named
-tiers, then the top tier is numbered (`Mentor II`, `Mentor III` …).
+tiers, then the top tier is numbered (`Laureatus II`, `Laureatus III` …).
+
+The **curve is geometric, not linear**: each level costs 30% more than the one
+before, starting at `XP_BASE = 2000` for level 2.
+
+```
+threshold(n) = 2000 · (1.3^(n−1) − 1) / 0.3
+```
+
+| Level | Cumulative XP | Gap |
+| ----: | ------------: | --: |
+| 2     | 2 000         | 2 000 |
+| 3     | 4 600         | 2 600 |
+| 4     | 7 980         | 3 380 |
+| 5     | 12 374        | 4 394 |
+| 6     | 18 086        | 5 712 |
+| 7     | 25 512        | 7 426 |
+| 8     | 35 166        | 9 654 |
+
+A linear rule (`level × 1000 / 5`) would have made every level the same effort,
+so level 10 would cost no more than level 2 — the opposite of "progressively
+harder". The growth factor is a single constant (`XP_GROWTH`) precisely so the
+slope can be retuned without touching the store, the UI or the docs table.
 
 **Titles are Latin** — Latin words, not English words that merely use the Latin
 alphabet. The ladder runs from legionary recruit to laurelled scholar: `Tiro`,
@@ -308,9 +337,15 @@ counter:
 | Answer (any)       | 6       | Practice that goes wrong still counts |
 | Focus minute       | 1       | A trickle; five hours at the timer must not outrank one run through the paper |
 
-Calibration against the 74 tasks that exist today: a flawless run lands at
-level 6 `Expert`, a realistic run at level 5, answering everything wrong at
-level 2.
+Calibration against the 74 tasks that exist today: a first run through the paper
+with ~60% accuracy pays ≈ 1 950 XP (answers plus focus minutes) — just under
+level 2, i.e. one solid week. A flawless run pays ≈ 2 800. A rerun of the same
+paper pays only ≈ 450 XP plus focus minutes, because the accuracy bonus is capped
+by `solved`, so the ladder cannot be farmed from the one paper that exists.
+
+That cap is also the honest limit of the ladder today: past the first run, XP
+comes almost entirely from `answered` and focus minutes, so levels beyond ~3 are
+reachable by steady practice but not by re-checking the same mock.
 
 Awards happen through `lib/levelStore.ts` only, and **only when the run is
 completed**:

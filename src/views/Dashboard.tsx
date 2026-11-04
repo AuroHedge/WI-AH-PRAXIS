@@ -142,7 +142,7 @@ export default function Dashboard() {
 
           <div className="dash-focus-mode">
             <span className="dash-focus-mode-chip">
-              {focus.mode === "pomodoro" ? "помидоро" : "обычный"}
+              {focus.mode === "pomodoro" ? "помодоро" : "сессия"}
             </span>
 
             <span className="dash-focus-mode-note">

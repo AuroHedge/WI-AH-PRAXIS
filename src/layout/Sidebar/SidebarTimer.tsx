@@ -38,11 +38,18 @@ export default function SidebarTimer() {
   // a plain 25-minute session and a Pomodoro work round both read as "running
   // focus", and the number cannot tell them apart.
   //
+  // The plain timer is «сессия», not «обычный»: "regular" described the settings
+  // screen poorly, while "session" is the word the rest of the app already uses
+  // for one sitting at the clock. Pomodoro is spelled the usual way — the old
+  // «помидоро» was a typo that read as "tomatoes".
+  //
   // Two labels: the rail is 260px unfolded but only 52px of content collapsed,
-  // so the mode chip swaps to a two-letter form rather than being clipped. The
-  // full word stays in the tooltip and in the aria-label either way.
-  const modeLabel = mode === "pomodoro" ? "помидоро" : "обычный";
-  const modeShort = mode === "pomodoro" ? "пом" : "обыч";
+  // so the mode chip swaps to a short form rather than being clipped. The full
+  // word stays in the tooltip and in the aria-label either way.
+  const modeLabel = mode === "pomodoro" ? "помодоро" : "сессия";
+  const modeShort = mode === "pomodoro" ? "пом" : "сес";
+  const modeTitle =
+    mode === "pomodoro" ? "Режим: помодоро" : "Режим: сессия";
 
   return (
     <div
@@ -65,8 +72,8 @@ export default function SidebarTimer() {
 
         <span
           className="sidebar-timer-mode"
-          aria-label={mode === "pomodoro" ? "Режим: помидоро" : "Режим: обычный"}
-          title={mode === "pomodoro" ? "Режим: помидоро" : "Режим: обычный"}
+          aria-label={modeTitle}
+          title={modeTitle}
         >
           <span className="sidebar-timer-mode-full">{modeLabel}</span>
 

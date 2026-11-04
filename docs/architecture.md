@@ -115,9 +115,11 @@ Nothing important lives in a React component's local state alone.
 - **`levels.ts`** — pure maths, no state: `xpFrom()` applies the mixed
   coefficient and `levelProgress()` resolves XP to `{ level, title, xpToNext,
   progress }`. The ladder is a formula (`xpForLevel`) rather than a table, so it
-  is unbounded; titles are eight Latin ranks (`Tiro` … `Laureatus`) and then
-  numbered. `grading.ts` checks answers against the key already in the
-  content — silently, since showing correctness mid-paper would leak the key.
+  is unbounded; the curve is geometric (`XP_BASE · growth^k`, 1.3× per level), so
+  every rung costs more than the last. Titles are eight Latin ranks (`Tiro` …
+  `Laureatus`) and then numbered. `grading.ts` checks answers against the key
+  already in the content — silently, since showing correctness mid-paper would
+  leak the key.
 - **`password.ts`** — pure: `PASSWORD_MIN` / `PASSWORD_MAX`, the UI hint, and
   `checkPassword()`. It mirrors `server/validate.js` so a form can reject a weak
   password before the round trip; the server remains the authority.

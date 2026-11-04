@@ -54,6 +54,88 @@
   flex-shrink: 0;
 }
 
+/* ---------- focus clock ---------- */
+
+/* The rail's countdown is hidden by this overlay, so the toolbar carries a
+   compact copy: transport button, digits, mode. Amber, like every other timer
+   surface, and mono digits because that is the app's rule for clocks. */
+.pdf-timer {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px 0 4px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--sunken);
+  color: var(--text-secondary);
+}
+
+.pdf-timer.is-running {
+  border-color: var(--opri-border);
+  color: var(--opri);
+}
+
+.pdf-timer.is-low .pdf-timer-time {
+  color: var(--danger);
+}
+
+.pdf-timer.is-critical .pdf-timer-time {
+  animation: pdfTimerPulse 1s ease-in-out infinite;
+}
+
+@keyframes pdfTimerPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.pdf-timer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.pdf-timer-btn:hover {
+  background: var(--panel-bg-hover);
+}
+
+.pdf-timer-time {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.pdf-timer-mode {
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pdf-timer.is-running .pdf-timer-mode {
+  color: var(--opri-hover);
+}
+
 .pdf-btn {
   display: inline-flex;
   align-items: center;
@@ -302,6 +384,16 @@
      conveniences, while page navigation and zoom are the reader itself. */
   .pdf-tools .pdf-download,
   .pdf-tools .pdf-fullscreen {
+    display: none;
+  }
+
+  /* The clock keeps its digits — that is the part that is read — and loses the
+     mode word, which is already in the tooltip. */
+  .pdf-timer {
+    padding-right: 6px;
+  }
+
+  .pdf-timer-mode {
     display: none;
   }
 
