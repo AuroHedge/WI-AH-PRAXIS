@@ -4,7 +4,6 @@ import { ArrowRight, RotateCcw } from "lucide-react";
 
 import { useReview } from "../../lib/reviewStore";
 import { useAllAttempts } from "../../lib/attemptStore";
-import { EDUXP_NAME } from "../../lib/levels";
 
 import "./CheckPanel.css";
 
@@ -63,8 +62,8 @@ export default function CheckPanel({ onRestart }: Props) {
         </div>
 
         <div className="check-xp">
-          <span className="check-xp-name">{EDUXP_NAME}</span>
-          <span className="check-xp-value">+{attempt.xp} XP</span>
+          <span className="check-xp-value">+{attempt.xp}</span>
+          <span className="check-xp-name">EduXP</span>
         </div>
 
         <div className="check-actions">

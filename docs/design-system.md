@@ -205,12 +205,13 @@ Two documented exceptions, where translucency earns its keep:
 A third, narrower case: **answer controls inside a task** (`.mcq-option`,
 `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
 `.transformation-row`, `.correction-row`, `.qp-bank`) are liquid glass —
-`rgba(var(--elevated-rgb), 0.34)` plus `blur(10px) saturate(1.15)`. The reason is
+`rgba(var(--elevated-rgb), 0.26)` plus `blur(10px) saturate(1.15)`. The reason is
 the watermark: a solid control punches an opaque hole through the OPRI mark
-behind it, so the controls let it read through. The fill sits at `0.34` alpha on
-purpose — at the older `0.55` the mark was only just visible, and the point of
-the layer is that both the mark and the label win. This applies only inside
-`.paper-view`; it is not a general "make inputs glassy" rule.
+behind it, so the controls let it read through. The fill has been walked down
+twice on purpose — `0.55`, then `0.34`, now `0.26` — because each step up in
+opacity made the mark harder to see, and the point of the layer is that both the
+mark and the label win. Legibility is held by the blur, not the fill. This
+applies only inside `.paper-view`; it is not a general "make inputs glassy" rule.
 
 ### Glows
 
