@@ -58,20 +58,22 @@ controls.
 
 Two brand colours, and a module picks **one** of them rather than mixing:
 
-- **Purple** (`--accent`) is the app's primary: CTAs, active navigation, the
-  dashboard's EduXP module, the current questions, progress bars.
+- **Purple** (`--accent`) is the app's primary: CTAs, active navigation, current
+  questions, progress bars.
 - **Amber** (`--opri`) is secondary: the paper's own chrome (header rule, timer,
   check/result strip), bookmarks, the focus timer.
 
-A module that mixes them reads as two modules. Concretely, the dashboard's
-`EduXpPanel` is purple in its bar, its rank name and its heading — it does not
-turn amber at high tiers. The focus timer is an amber module end to end,
-including its `Старт` button: a purple CTA inside the amber panel looked like a
-second module stapled to the first. The paper view's `CheckPanel` is amber
-throughout, including its primary CTA, because it sits inside the amber paper
-sheet. The only intentional exception is the paper navigator, where bookmark
-flags stay amber while progress fills are purple — a flag is a marker, not the
-module's accent.
+The one-colour rule is **scoped to the dashboard**, not the whole site. On the
+dashboard, a module is one colour end to end: `EduXpPanel` and the focus module
+(`.dash-focus`) are solid amber — border, fill, heading, chip, value and CTA all
+switch together — while the paper and sections modules are purple. A module that
+mixes them reads as two modules stapled together.
+
+Elsewhere amber is ordinary interface colour, so the rule does not force it out.
+The paper view's `CheckPanel` is amber throughout, including its primary CTA,
+because it sits inside the amber paper sheet. The only intentional mixed case is
+the paper navigator, where bookmark flags stay amber while progress fills are
+purple — a flag is a marker, not the module's accent.
 
 Semantic colours (`--danger` red, `--success` green) are for verdicts and
 nothing else. During a timed paper the navigator deliberately does **not** use
@@ -107,7 +109,31 @@ white just smudges.
 --fast: .18s;     --normal: .28s;    --slow: .45s;
 --shadow-soft: 0 10px 30px rgba(0,0,0,.25);   /* dark */
 --scrim: rgba(10, 9, 14, .72);                /* dark; light uses a softer ink */
+--ribbon-h: 30px;                             /* beta ribbon, see below */
 ```
+
+### Beta ribbon
+
+A single fixed strip across the top of every page — including `/login` and the
+paper view — reads `β closed beta test | (Aurora 0.4)`. It is a status label, not
+brand chrome, so it gets its own green palette rather than a brand token:
+
+| Token              | Dark      | Light     |
+| ------------------ | --------- | --------- |
+| `--ribbon-bg`      | `#163a26` | `#d8f5e2` |
+| `--ribbon-fg`      | `#b8f2cd` | `#0f5132` |
+| `--ribbon-line`    | mint @ 34% | green @ 20% |
+| `--ribbon-mark-bg` | mint @ 14% | green @ 9%  |
+
+All five live in `tokens.css` alongside `--ribbon-h`, because shell padding and
+every sticky surface read them; keeping them in the component stylesheet would
+make layout depend on which CSS chunk happened to load.
+
+The ribbon is `position: fixed; top: 0; z-index: 500` and the shell reserves its
+height (`--ribbon-h`). **Nothing sticky may use `top: 0`** — offset it by
+`var(--ribbon-h)` instead, or the surface slides under the ribbon. The paper
+navigator, the sticky paper top sheet and the pinned watermark all follow this.
+At ≤560px the token drops to 27px and the strip's type shrinks with it.
 
 ## Typography
 
@@ -179,9 +205,11 @@ Two documented exceptions, where translucency earns its keep:
 A third, narrower case: **answer controls inside a task** (`.mcq-option`,
 `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
 `.transformation-row`, `.correction-row`, `.qp-bank`) are liquid glass —
-translucent elevated fill plus `blur(10px)`. The reason is the watermark: a
-solid control punches an opaque hole through the OPRI mark behind it, so the
-controls let it read through softly instead. This applies only inside
+`rgba(var(--elevated-rgb), 0.34)` plus `blur(10px) saturate(1.15)`. The reason is
+the watermark: a solid control punches an opaque hole through the OPRI mark
+behind it, so the controls let it read through. The fill sits at `0.34` alpha on
+purpose — at the older `0.55` the mark was only just visible, and the point of
+the layer is that both the mark and the label win. This applies only inside
 `.paper-view`; it is not a general "make inputs glassy" rule.
 
 ### Glows
@@ -237,8 +265,9 @@ shape of the container *is* the progress bar.
 - `src/layout/Sidebar/Sidebar.css` — the rail, collapsed mode, active pill.
 
 Z-index order is fixed: page content < sticky paper top sheet (12) <
-notifications (400) < confetti layer (450). No floating widget lives above the
-page any more — the focus countdown sits in the sidebar rail, see
+notifications (400) < confetti layer (450) < level-up overlay (460) < beta
+ribbon (500). No floating widget lives above the page any more — the focus
+countdown sits in the sidebar rail, see
 [frontend.md](frontend.md#focus-timer).
 
 ## Theme switching
@@ -317,7 +346,9 @@ collapsing it to a definite one, so `PaperView` measures the card with a
 ```css
 .question-card[data-mark="pin"] .question-mark::before {
   position: sticky;
-  top: calc(50vh - var(--mark-h) / 2);   /* --mark-h = --mark-w / 4.942 */
+  /* --mark-h = --mark-w / 4.942. The visible viewport starts under the beta
+     ribbon, so the centre line moves down by half its height. */
+  top: calc(50vh + var(--ribbon-h) / 2 - var(--mark-h) / 2);
 }
 
 .question-card[data-mark="center"] .question-mark {
@@ -358,6 +389,18 @@ rectangle without the control needing to be split into a fill and a label.
 must be non-essential. Interactions animate individually via `transition` on the
 properties they actually change — a blanket `* { transition: all }` would also
 animate layout and theme switches.
+
+Two celebratory layers sit above the page, both dismissed by pointer or Escape
+and both purely additive:
+
+- **Confetti** (`src/lib/confetti.ts`) — every positive XP award. Covers the
+  whole viewport and falls slowly enough to read as celebration rather than a
+  flash.
+- **Level-up overlay** (`src/components/LevelUp/`) — fires only when an award
+  crosses a threshold, never on a plain gain. It shows the old and new level,
+  the Latin title and the XP to the next rank, and auto-dismisses after 3.4 s.
+  The trigger is `levelUpIfCrossed(before, after)` inside `announceXp()`, which
+  is the single award path, so no caller can forget it.
 
 ## Adding a component
 

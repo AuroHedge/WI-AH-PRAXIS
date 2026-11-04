@@ -34,10 +34,21 @@ export default function SidebarTimer() {
   const phaseLabel =
     mode === "pomodoro" ? (phase === "work" ? "работа" : "перерыв") : "фокус";
 
+  // The rail shows the mode as well as the phase. «фокус» alone was ambiguous:
+  // a plain 25-minute session and a Pomodoro work round both read as "running
+  // focus", and the number cannot tell them apart.
+  //
+  // Two labels: the rail is 260px unfolded but only 52px of content collapsed,
+  // so the mode chip swaps to a two-letter form rather than being clipped. The
+  // full word stays in the tooltip and in the aria-label either way.
+  const modeLabel = mode === "pomodoro" ? "помидоро" : "обычный";
+  const modeShort = mode === "pomodoro" ? "пом" : "обыч";
+
   return (
     <div
       className={[
         "sidebar-timer",
+        mode === "pomodoro" ? "is-pomodoro" : "is-plain",
         running ? "is-running" : "",
         done ? "is-done" : "",
         !running && !untouched && !done ? "is-paused" : "",
@@ -50,6 +61,18 @@ export default function SidebarTimer() {
       <div className="sidebar-timer-head">
         <span className="sidebar-timer-label">
           {done ? "готово" : phaseLabel}
+        </span>
+
+        <span
+          className="sidebar-timer-mode"
+          aria-label={mode === "pomodoro" ? "Режим: помидоро" : "Режим: обычный"}
+          title={mode === "pomodoro" ? "Режим: помидоро" : "Режим: обычный"}
+        >
+          <span className="sidebar-timer-mode-full">{modeLabel}</span>
+
+          <span className="sidebar-timer-mode-short" aria-hidden="true">
+            {modeShort}
+          </span>
         </span>
 
         <span className="sidebar-timer-total">{minutes} мин</span>

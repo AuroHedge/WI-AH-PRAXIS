@@ -9,6 +9,8 @@ import { PASSWORD_HINT, checkPassword } from "../lib/password";
 import { papers } from "../content";
 import { getCombinedStats } from "../lib/paperStats";
 
+import BetaRibbon from "../components/BetaRibbon/BetaRibbon";
+
 import logoDark from "../assets/praxis-logo-dark-theme.svg";
 import logoLight from "../assets/praxis-logo-light-theme.svg";
 import opriLogo from "../assets/opri site.svg";
@@ -116,6 +118,8 @@ export default function Login() {
 
   return (
     <div className="login-page">
+      <BetaRibbon />
+
       <div className="login-main">
         <div className="login-card">
           <div className="login-brand">

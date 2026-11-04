@@ -10,7 +10,13 @@ export type BaseQuestion = {
    */
   task?: string;
 
-  userAnswer: any;
+  /**
+   * Whatever the task renderer stores: a string, a number, a boolean, a map of
+   * sub-answers or `{ highlights }`. `unknown` on purpose — every reader narrows
+   * it with `typeof` / `Array.isArray` before use, and a union here would have
+   * to be widened by each new task type.
+   */
+  userAnswer: unknown;
 };
 
 export type MCQQuestion = BaseQuestion & {

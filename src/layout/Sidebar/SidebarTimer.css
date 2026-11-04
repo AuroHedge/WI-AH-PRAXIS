@@ -25,6 +25,28 @@
   min-width: 0;
 }
 
+/* Which timer is on the clock, not just how long is left. Same chip language
+   as the dashboard's focus card, and amber like the rest of the timer block. */
+.sidebar-timer-mode {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--opri-border);
+  background: rgba(var(--opri-rgb), 0.16);
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--opri-hover);
+  white-space: nowrap;
+}
+
+/* Full word when the rail is open, two letters when it is not. */
+.sidebar-timer-mode-short {
+  display: none;
+}
+
 .sidebar-timer-label {
   min-width: 0;
   overflow: hidden;
@@ -174,8 +196,29 @@
   gap: 8px;
 }
 
+/* The label and the total give way, but the mode chip stays: the digits alone
+   cannot say whether this is a Pomodoro round or a plain session. At 52px of
+   content the full word does not fit, so the chip shows its short form. */
 .sidebar.collapsed .sidebar-timer-head {
+  justify-content: center;
+}
+
+.sidebar.collapsed .sidebar-timer-label,
+.sidebar.collapsed .sidebar-timer-total {
   display: none;
+}
+
+.sidebar.collapsed .sidebar-timer-mode-full {
+  display: none;
+}
+
+.sidebar.collapsed .sidebar-timer-mode-short {
+  display: inline;
+}
+
+.sidebar.collapsed .sidebar-timer-mode {
+  padding: 1px 4px;
+  letter-spacing: 0.04em;
 }
 
 .sidebar.collapsed .sidebar-timer-row {
@@ -200,8 +243,29 @@
     gap: 8px;
   }
 
+  /* Same as the collapsed rail: the chip survives, the rest of the head row
+     does not. */
   .sidebar .sidebar-timer-head {
+    justify-content: center;
+  }
+
+  .sidebar .sidebar-timer-label,
+  .sidebar .sidebar-timer-total {
     display: none;
+  }
+
+  .sidebar .sidebar-timer-mode-full {
+    display: none;
+  }
+
+  .sidebar .sidebar-timer-mode-short {
+    display: inline;
+  }
+
+  .sidebar .sidebar-timer-mode {
+    padding: 1px 4px;
+    font-size: 8px;
+    letter-spacing: 0.04em;
   }
 
   .sidebar .sidebar-timer-row {

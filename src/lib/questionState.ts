@@ -1,4 +1,5 @@
 import type { Question } from "../types/paper";
+import { highlightList } from "./userAnswer";
 
 export function isAnswered(q: Question) {
   const a = q.userAnswer;
@@ -17,7 +18,7 @@ export function isAnswered(q: Question) {
       return typeof a === "string" && a.trim().length > 5;
 
     case "error-highlight":
-      return Array.isArray(a?.highlights) && a.highlights.length > 0;
+      return (highlightList(a)?.length ?? 0) > 0;
 
     default:
       return false;

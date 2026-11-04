@@ -1,6 +1,7 @@
 import { XP_NOTIFICATIONS } from "../content/notifications";
 import { levelProgress } from "./levels";
 import type { Award } from "./levelStore";
+import { levelUpIfCrossed } from "./levelUp";
 import { notify } from "./notify";
 
 /**
@@ -10,6 +11,10 @@ import { notify } from "./notify";
  * focus session — and both go through here, so every award looks the same
  * wherever it came from. The card is keyed: two awards in one tick replace each
  * other instead of stacking, and the number the student sees is the latest one.
+ *
+ * A level crossing is layered on top of the award: the toast still reports the
+ * XP, and `LevelUpOverlay` takes the screen for its beat. The overlay listens
+ * for the event this module raises, so the detection lives here once.
  */
 export function announceXp(award: Award, options: { force?: boolean } = {}) {
   if (award.gained <= 0) {
@@ -22,6 +27,10 @@ export function announceXp(award: Award, options: { force?: boolean } = {}) {
 
     return;
   }
+
+  // `award.xp` is the total after the award, so the previous total is the
+  // difference. Comparing them is what detects the crossing.
+  levelUpIfCrossed(award.xp - award.gained, award.xp);
 
   const progress = levelProgress(award.xp);
 

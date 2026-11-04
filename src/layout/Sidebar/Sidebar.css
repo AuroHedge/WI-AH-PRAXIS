@@ -12,6 +12,9 @@
   width: 260px;
   height: 100vh;
   height: 100dvh;
+  /* The ribbon owns the top strip; the rail starts below it and still fits a
+     viewport, rather than being pushed off the bottom edge. */
+  max-height: calc(100dvh - var(--ribbon-h));
   z-index: 30;
   padding: 16px;
   overflow: hidden;
@@ -334,7 +337,9 @@
   gap: 0;
 }
 
-.sidebar.collapsed span {
+/* Nav labels give way in the rail. Scoped to `.sidebar-item span` on purpose:
+   the rail also contains the timer's mode chip, which must stay legible. */
+.sidebar.collapsed .sidebar-item span {
   max-width: 0;
   opacity: 0;
   overflow: hidden;

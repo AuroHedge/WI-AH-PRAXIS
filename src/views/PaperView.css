@@ -45,10 +45,12 @@
 
 .paper-view .question-sidebar {
   position: sticky;
-  top: 24px;
+  /* Every sticky surface in the shell starts below the fixed beta ribbon, so
+     the navigator parks under it instead of behind it. */
+  top: calc(24px + var(--ribbon-h));
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - 48px);
+  max-height: calc(100vh - 48px - var(--ribbon-h));
   padding: 16px 14px;
   border-radius: 18px;
   gap: 14px;
@@ -443,7 +445,8 @@
    the same sheet instead of a separate card that the questions scroll between. */
 .paper-view .paper-top {
   position: sticky;
-  top: 0;
+  /* Pins just below the fixed beta ribbon, which owns the top strip. */
+  top: var(--ribbon-h);
   z-index: 12;
   display: flex;
   flex-direction: column;
@@ -656,10 +659,11 @@
 
 /* Tall card: pin to the middle of the viewport and travel within the card.
    `top` is offset by half the mark's height so the mark is centred on the
-   screen line, not hanging below it. */
+   screen line, not hanging below it. The visible viewport starts under the
+   ribbon, so the centre line moves down by half of it. */
 .paper-view .question-card[data-mark="pin"] .question-mark::before {
   position: sticky;
-  top: calc(50vh - var(--mark-h) / 2);
+  top: calc(50vh + var(--ribbon-h) / 2 - var(--mark-h) / 2);
 }
 
 /* Short card: nothing to pin, so centre it in the card. */
@@ -1912,6 +1916,11 @@
    translucent fill plus the blur is what keeps the mark reading through a
    control without hard artwork edges running under its letters.
 
+   The fill is light — a third of the elevated surface — because a heavier one
+   made the mark vanish under every control and turned the paper back into a
+   grid of opaque boxes. The blur is what keeps the letters legible; the fill
+   only has to stop the artwork from touching them.
+
    Listed once, late, so it wins over the per-control rules above without them
    having to repeat the same three declarations.
    ------------------------------------------------------------ */
@@ -1928,7 +1937,7 @@
 .paper-view .transformation-row,
 .paper-view .correction-row,
 .paper-view .qp-bank {
-  background: rgba(var(--elevated-rgb), 0.55);
+  background: rgba(var(--elevated-rgb), 0.34);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
   backdrop-filter: blur(10px) saturate(1.15);
 }

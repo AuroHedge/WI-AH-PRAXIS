@@ -3,6 +3,7 @@ import type { AttemptResult } from "./attemptStore";
 
 import { isCorrect } from "./grading";
 import { extractSentence, tokenizeSentence } from "./questionPrompt";
+import { highlightList } from "./userAnswer";
 
 /**
  * Turning committed answers into text.
@@ -68,10 +69,11 @@ export function givenText(question: Question): string {
         ? clip(answer)
         : EMPTY;
 
-    case "error-highlight":
-      return Array.isArray(answer?.highlights)
-        ? clip(highlighted(question, answer.highlights)) || EMPTY
-        : EMPTY;
+    case "error-highlight": {
+      const picked = highlightList(answer) ?? [];
+
+      return picked.length ? clip(highlighted(question, picked)) || EMPTY : EMPTY;
+    }
 
     default:
       return EMPTY;

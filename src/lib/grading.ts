@@ -1,6 +1,7 @@
 import type { Question, PaperSection } from "../types/paper";
 
 import { isAnswered } from "./questionState";
+import { highlightList } from "./userAnswer";
 
 /**
  * Answer checking.
@@ -47,9 +48,7 @@ export function isCorrect(question: Question): boolean | undefined {
         : false;
 
     case "error-highlight": {
-      const picked: number[] = Array.isArray(answer?.highlights)
-        ? answer.highlights
-        : [];
+      const picked = highlightList(answer) ?? [];
 
       if (picked.length === 0) return false;
 

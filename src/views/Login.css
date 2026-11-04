@@ -6,6 +6,9 @@
 .login-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* The ribbon is fixed; the page reserves its height so nothing slides under
+     the strip. */
+  padding-top: var(--ribbon-h);
   min-height: 100vh;
   background: var(--bg);
 }

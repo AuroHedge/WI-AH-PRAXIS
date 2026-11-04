@@ -27,7 +27,7 @@ export default function EduXpPanel() {
   return (
     <section className="panel panel--12 eduxp-panel">
       <div className="panel-head">
-        <h2 className="panel-title panel-title--accent">{EDUXP_NAME}</h2>
+        <h2 className="panel-title panel-title--opri">{EDUXP_NAME}</h2>
         <Link className="panel-link" to="/papers">
           К заданиям
         </Link>

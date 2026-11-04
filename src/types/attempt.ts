@@ -16,7 +16,7 @@ export interface PaperAttempt {
 
   bookmarked: string[];
 
-  answers: Record<string, any>;
+  answers: Record<string, unknown>;
 
   submitted: boolean;
 

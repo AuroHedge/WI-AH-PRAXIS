@@ -168,6 +168,7 @@ server/                 API (Node built-ins only)
   index.js              router, auth, progress/notes, static SPA
   config.js             env-driven config; no secrets read here
   db.js                 SQLite handle, schema, WAL pragmas, pruning
+  modules.js            PDF library: upload, stream with Range, delete
   sessions.js           issue / resolve / revoke sessions, cookie handling
   crypto.js             scrypt password hashing, token hashing, sha256
   http.js               HttpError, JSON/cookie helpers, CSRF, security headers
@@ -177,14 +178,14 @@ scripts/dev.mjs         run Vite + API together
 src/
   app/                  Router, Layout, layout.css
   auth/                 AuthProvider, AuthContext, RequireAuth
-  components/           Notifications, QuestionRenderer, task renderers, cards
-  content/              papers, resources and the notification catalogue
+  components/           Notifications, PdfReader, BetaRibbon, LevelUp, cards
+  content/              papers, resources, notifications, release metadata
   design/               tokens, typography, glass, stroke, motion
   exam/                 empty placeholder files (see contributing.md)
-  layout/Sidebar/       navigation rail
-  lib/                  api client, stores, parsing and formatting helpers
+  layout/Sidebar/       navigation rail and its timer
+  lib/                  api client, stores, XP, parsing and formatting helpers
   styles/               globals, page scaffold, utilities, animations
-  types/                Paper, Question, attempt types
+  types/                Paper, Question, attempt, pdf.js shims
   views/                one file + one stylesheet per page
 docs/                   this documentation
 ```
@@ -206,8 +207,25 @@ revocation problem entirely.
 in process memory, so a restart does not reset a lockout and multiple processes
 sharing the file enforce the same limit.
 
+**PDF bytes on disk, catalogue in SQLite.** A module row is a few hundred bytes;
+the file beside it can be 40 MB. Storing bytes as a BLOB would make every list
+query read the whole library through SQLite, make the WAL grow without bound, and
+force a full read before a ranged response could be served. On disk, listing is
+one table scan, opening is a file stream with `Range`, and a backup is a database
+copy plus a directory copy. The cost is that the two can drift — so upload writes
+the file first and removes it if the row insert fails, and delete removes the row
+first and tolerates a missing file.
+
 **CSS custom properties over a framework.** The theme is a set of variables on
 `:root` and `[data-theme="light"]`. Everything "white at 8%" is written as
 `rgba(var(--fg-rgb), .08)`, so flipping `--fg-rgb` flips the whole interface.
 A utility framework would have re-implemented the same idea with worse ergonomics
 for this size of project.
+
+**pdf.js for parsing, nothing else.** The reader is 40 kB of hand-written React
+around a lazy-loaded `pdfjs-dist` chunk; the alternative — a prebuilt viewer — would
+ship its own toolbar, its own CSS and its own opinions about the page. All the
+library needs is "render these pages, let me page and zoom", and that is less
+code than configuring someone else's viewer. The engine is loaded with a dynamic
+`import()` behind `src/lib/pdf.ts`, so the 1.6 MB worker never reaches a student
+who does not open a module.

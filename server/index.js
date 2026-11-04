@@ -34,6 +34,7 @@ import {
   usernameKey,
   validatePassword,
 } from "./validate.js";
+import { registerModuleRoutes } from "./modules.js";
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -141,7 +142,11 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
   clearFailures(ipBucket(req), `user:${key}`);
   issueSession(req, res, userId);
 
-  sendJson(res, 201, { user: { username } });
+  // A brand-new account is an ordinary student; the admin list is opt-in by
+  // the operator, not something registration can ask for.
+  const role = config.adminUsernames.includes(key) ? "admin" : "student";
+
+  sendJson(res, 201, { user: { username, role } });
 });
 
 route("POST", /^\/api\/auth\/login$/, async (req, res) => {
@@ -172,7 +177,7 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
 
   const user = db
     .prepare(
-      "SELECT id, username, password_hash FROM users WHERE username_key = ?"
+      "SELECT id, username, password_hash, role FROM users WHERE username_key = ?"
     )
     .get(key);
 
@@ -196,7 +201,12 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
 
   issueSession(req, res, user.id);
 
-  sendJson(res, 200, { user: { username: user.username } });
+  sendJson(res, 200, {
+    user: {
+      username: user.username,
+      role: user.role === "admin" ? "admin" : "student",
+    },
+  });
 });
 
 route("POST", /^\/api\/auth\/logout$/, async (req, res) => {
@@ -218,7 +228,9 @@ route("GET", /^\/api\/auth\/me$/, async (req, res) => {
     return;
   }
 
-  sendJson(res, 200, { user: { username: session.username } });
+  sendJson(res, 200, {
+    user: { username: session.username, role: session.role },
+  });
 });
 
 route("POST", /^\/api\/auth\/password$/, async (req, res) => {
@@ -434,11 +446,19 @@ route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
   sendEmpty(res, 204);
 });
 
+/* ---- module library (developer PDFs) ---- */
+
+registerModuleRoutes(route, { requireUser, assertAuthRequest });
+
 /* ---- static SPA (production) ---- */
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  /* Vite emits the pdf.js worker as `.mjs`. Serving it as octet-stream makes the
+     browser refuse to start it as a module worker, which silently drops pdf.js
+     onto its fake-worker fallback and fails every document. */
+  ".mjs": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
@@ -612,6 +632,27 @@ const pruner = setInterval(pruneExpired, 60 * 60 * 1000);
 pruner.unref();
 
 pruneExpired();
+
+/**
+ * Promote the accounts named in ADMIN_USERNAMES.
+ *
+ * Run on every boot rather than once, because the operator can add a name to
+ * the env file later and restart. Names not in the list are demoted, so
+ * removing an admin from the env is all it takes to take the rights away.
+ */
+for (const row of db.prepare("SELECT id, username_key FROM users").all()) {
+  const shouldBeAdmin = config.adminUsernames.includes(row.username_key);
+  const isAdmin =
+    db.prepare("SELECT role FROM users WHERE id = ?").get(row.id)?.role ===
+    "admin";
+
+  if (shouldBeAdmin !== isAdmin) {
+    db.prepare("UPDATE users SET role = ? WHERE id = ?").run(
+      shouldBeAdmin ? "admin" : "student",
+      row.id
+    );
+  }
+}
 
 server.listen(config.port, config.host, () => {
   console.log(

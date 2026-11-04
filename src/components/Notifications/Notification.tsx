@@ -70,8 +70,12 @@ function confettiPieces() {
             left: column + ((index % 3) - 1) * 0.8,
             drift,
             rotate: 420 + ((index * 53) % 720),
-            delay: (index % 11) * 55,
-            duration: 2100 + ((index * 29) % 900),
+            delay: (index % 11) * 65,
+            // Slower than the original 2100–3000: the burst is meant to read as
+            // a celebration, and at the old speed it was over before the eye
+            // landed on the score. Nothing waits on it — it is pointer-events:
+            // none and the toast dismisses independently.
+            duration: 2600 + ((index * 29) % 1000),
             width: 5 + (index % 4),
             height: 9 + (index % 6),
             colour: CONFETTI_COLOURS[index % CONFETTI_COLOURS.length],

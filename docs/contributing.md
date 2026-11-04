@@ -87,7 +87,6 @@ These are real and documented so nobody rediscovers them as bugs:
 | Gap | Detail |
 | --- | --- |
 | Listening audio | Content uses `<audiofile>` markers; the renderer shows a placeholder card. No audio files ship. |
-| `/modules` | Stub page. The route and sidebar entry exist, the content does not. |
 | Answer keys live in the bundle | Checking is client-side against `correctAnswer` / `correctHighlights`, so a determined student can read the key out of `dist/`. This is a trainer, not a proctored exam. |
 | No cross-device answer draft | Answers are in memory until «Проверить», so a reload mid-paper returns with the clock but blank answers. |
 | `src/exam/` | Six empty files (`bookmarks.ts`, `ExamContext.tsx`, `marking.ts`, `progress.ts`, `timer.ts`, `useExam.ts`) left over from an abandoned attempt layer. Safe to delete once nothing imports them — currently nothing does. |
@@ -98,6 +97,8 @@ These are real and documented so nobody rediscovers them as bugs:
 | `oldmunic.ts` | An older variant, not in the content registry, so never rendered. |
 | Route param name | `/paper/:attemptId` actually receives the paper id. Renaming it is safe but touches the router and `PaperView`. |
 | Answers and switching | Opening a section in practice and returning to the mock loses what you typed there. Position and clock survive. |
+| Module PDFs and the database | The `modules` table is only a catalogue; the bytes live in `DATA_DIR/modules/pdf/`. A database backup alone does not back up the library. |
+| No PDF text layer | The reader rasterises pages to canvas, so module PDFs cannot be searched, selected or copied. Fine for reading, not a document tool. |
 | No CI | `build` and `lint` are local habits, not a pipeline. |
 | Mock clock is relative | `timeLeft` is stored as remaining seconds rather than an absolute deadline, so a backgrounded tab loses the seconds it was asleep. The focus timer does better; the paper clock should follow it. |
 

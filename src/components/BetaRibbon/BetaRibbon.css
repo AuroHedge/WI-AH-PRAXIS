@@ -1,0 +1,95 @@
+/* ------------------------------------------------------------
+   BETA RIBBON
+
+   A single green line across the top of the viewport, on every
+   page. Fixed rather than in the flow so nothing sticky can cover
+   it, and the shell reserves its height with `--ribbon-h` so the
+   sidebar and the page start below it.
+   ------------------------------------------------------------ */
+
+/* `--ribbon-h` and the two palettes live in `design/tokens.css` with the other
+   layout and brand tokens: shell padding, sticky offsets and the reader all
+   read them, so they should not depend on this stylesheet being loaded. */
+
+.beta-ribbon {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: var(--ribbon-h);
+  padding: 0 14px;
+  border-bottom: 1px solid var(--ribbon-line);
+  background: var(--ribbon-bg);
+  color: var(--ribbon-fg);
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* The Greek letter, boxed so it reads as a badge rather than a stray glyph. */
+.beta-ribbon-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1px solid var(--ribbon-line);
+  background: var(--ribbon-mark-bg);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding-bottom: 1px;
+}
+
+.beta-ribbon-text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.beta-ribbon-channel {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 10px;
+}
+
+.beta-ribbon-sep {
+  opacity: 0.45;
+}
+
+.beta-ribbon-version {
+  opacity: 0.85;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 560px) {
+  :root {
+    --ribbon-h: 27px;
+  }
+
+  .beta-ribbon {
+    font-size: 10px;
+    gap: 6px;
+  }
+
+  .beta-ribbon-channel {
+    font-size: 9px;
+  }
+
+  .beta-ribbon-version {
+    font-size: 9.5px;
+  }
+}

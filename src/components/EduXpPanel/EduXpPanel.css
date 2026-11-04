@@ -1,4 +1,4 @@
-/* ------------------------------------------------------------
+﻿/* ------------------------------------------------------------
    EDUXP PANEL
    The ladder's main surface on the dashboard.
 
@@ -6,6 +6,10 @@
    main block, sitting under the paper and the focus timer. Flat like
    every other panel — no gradient, no glass — with the accent rule
    under the rank being the progress bar itself.
+
+   Amber end to end. It is the dashboard's second and last amber
+   rectangle: the paper and the section list stay purple, so the page
+   has two colours across four cards and no card carries both.
    ------------------------------------------------------------ */
 
 /* Two classes so this beats `.panel` regardless of stylesheet order (page.css
@@ -13,7 +17,8 @@
 .panel.eduxp-panel {
   gap: 22px;
   padding: 30px 32px 28px;
-  border-color: var(--accent-border);
+  border-color: var(--opri-border);
+  background: var(--opri-soft);
 }
 
 .eduxp-body {
@@ -52,7 +57,7 @@
   font-weight: 500;
   line-height: 0.8;
   letter-spacing: -0.045em;
-  color: var(--accent-hover);
+  color: var(--opri-hover);
   font-variant-numeric: lining-nums;
 }
 
@@ -96,7 +101,7 @@
 }
 
 .eduxp-bar-pct {
-  color: var(--accent-hover);
+  color: var(--opri-hover);
 }
 
 .eduxp-bar {
@@ -110,7 +115,7 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--opri);
   transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -164,10 +169,11 @@
 /* ------------------------------------------------------------
    COLOUR
 
-   One accent for the whole module. The ladder is purple everywhere
+   One accent for the whole module. The ladder is amber everywhere
    it appears — bar, rank name, level — so the block reads as one
    object rather than a mix of brand colours. Rank is carried by the
-   number and the name, not by repainting the panel.
+   number and the name, not by repainting the panel. The bar's empty
+   track stays neutral: that is absence of progress, not a colour.
    ------------------------------------------------------------ */
 
 @media (max-width: 860px) {

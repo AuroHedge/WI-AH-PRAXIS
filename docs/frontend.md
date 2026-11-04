@@ -13,7 +13,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | ----------------------------------- | ----------- | -------------------------------------------------- |
 | `/login`                            | `Login`     | credentials + live site counters                   |
 | `/dashboard`                        | `Dashboard` | paper progress, focus widget, per-section progress |
-| `/modules`                          | `Modules`   | stub                                               |
+| `/modules`                          | `Modules`   | PDF library; upload panel for admins only          |
 | `/papers`                           | `Papers`    | full variant + section practice grid               |
 | `/paper/:attemptId`                 | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
@@ -36,11 +36,19 @@ the **paper id** (`/paper/municipal-2024`). In `PaperView` the presence of
 
 ```
 .app-shell
+  <BetaRibbon />              fixed green strip, z-index 500, every page
   <Sidebar />                 fixed navigation rail, collapsible
     <SidebarTimer />          the focus countdown, bottom of the rail
   <main class="app-main">     <Outlet />
   <NotificationCenter />      toasts, bottom-right, z-index 400
+  <LevelUpOverlay />          level-up celebration, z-index 460
 ```
+
+`BetaRibbon` sits outside the authenticated subtree as well — `Login` renders it
+too — so the build label is present on *every* screen, including the paper view.
+It is `position: fixed` and the shell pads itself by `--ribbon-h`; sticky
+surfaces offset by the same token (see
+[design-system.md](design-system.md#beta-ribbon)).
 
 The focus countdown lives in the **sidebar rail**, not in a floating dock and
 not in the browser tab. It is the only place the timer surfaces outside
@@ -48,6 +56,13 @@ not in the browser tab. It is the only place the timer surfaces outside
 corner belongs to the toast stack alone. The clock itself links to `/focus`,
 and its transport button starts and pauses without leaving the page. Collapsed,
 the rail stacks the digits above the button and drops the label and bar.
+
+The head row shows **which timer is running**, not only the phase: a Pomodoro
+round and a plain session both read as "focus", so the chip says `помидоро` or
+`обычный`. The full word only fits the 260px rail; at ≤1100px and in collapsed
+mode the chip swaps to a two-letter form (`пом` / `обыч`) rendered as a second,
+CSS-toggled span — no text is duplicated in the DOM's accessible name, which
+comes from the chip's `aria-label`.
 
 `App.tsx` is a one-line wrapper around `Layout` and is kept only so the entry
 point has a conventional name.
@@ -215,13 +230,13 @@ the account row:
 
 | State                    | Rail shows                          |
 | ------------------------ | ----------------------------------- |
-| running                  | amber digits, phase label, play head |
+| running                  | amber digits, phase + mode chip, play head |
 | paused part-way          | dimmed digits, play button          |
 | untouched or finished    | neutral digits, play button         |
 
 The digits link to `/focus`; the transport button starts and pauses in place.
 Collapsed (72 px, or ≤1100 px), the rail hides the label and total, stacks the
-digits under the button and keeps the progress bar.
+digits under the button and keeps the progress bar and the mode chip.
 
 The clock was previously mirrored into `document.title`. That was removed: a
 tab title is a poor timer — it is invisible while the app is focused, it
@@ -232,17 +247,23 @@ corner belongs to the toast stack alone.
 Last-minute states match the `/focus` clock: `.is-low` (≤60 s) turns the
 digits red, `.is-critical` (≤30 s) pulses them, with a reduced-motion fallback.
 
+The rail's head row names the **timer type**, not just the phase: `помидоро` or
+`обычный`, amber like the rest of the timer block. Phase alone is ambiguous —
+`работа` and a plain session are the same word for different things. The
+expanded rail has room for the full word; collapsed, the chip shows `пом` /
+`обыч` (two spans, swapped by CSS). The chip's `aria-label` and `title` always
+carry the full phrase.
+
 The dashboard's **Фокус** module reads the same store and always shows the
-**mode**, not just the clock: a chip reading `помидоро` or `обычный`, plus a
-status line (`работа · раунд N` / `перерыв` / `сессия N мин`). Without it, 25:00
-on the dashboard is ambiguous — a Pomodoro work round and a plain 25-minute
-session look identical. See the `mode` / `phase` / `round` fields in
-`lib/focusStore.ts`.
+**mode**, not just the clock: the same chip plus a status line (`работа ·
+раунд N` / `перерыв` / `сессия N мин`). Without it, 25:00 on the dashboard is
+ambiguous — a Pomodoro work round and a plain 25-minute session look identical.
+See the `mode` / `phase` / `round` fields in `lib/focusStore.ts`.
 
 The `/focus` timer panel is amber in every part that belongs to it — the mode
 segmented control, the selected preset, the draining clock outline and the
-`Старт` button. Only the sidebar mirror stays purple-neutral: it is part of the
-rail, not of the timer module.
+`Старт` button. The dashboard focus module is amber end to end too; the sidebar
+mirror stays rail-neutral so it does not compete with the navigation.
 
 ## Stores
 
@@ -327,17 +348,47 @@ dashboard, an amber-tinted toast when an award lands, and the sidebar account
 row. `levelTier()` maps a level to one of five bands for the **sidebar name
 effect only**; the username shifts colour and gains a halo at the top band.
 
-The dashboard panel is **one colour** — purple throughout, bar, rank name and
-number alike. It deliberately does *not* repaint itself amber at high tiers: a
-module that mixes brand colours reads as two modules, and rank is already
-carried by the number and the name. See
-[design-system.md](design-system.md#colour-rules).
+The dashboard panel is **one colour end to end** — and on the dashboard that
+colour is amber: border, fill, level number, rank name, progress bar and
+percentage all take `--opri`. The focus module next to it is amber too, while the
+paper and section modules stay purple. The one-colour rule is dashboard-scoped;
+see [design-system.md](design-system.md#colour-rules).
 
 It is also the dashboard's **largest module**, and the last thing in the grid
 after the paper, the focus timer and the section list. The rung is set at 76px
 and the panel uses wider padding than `.panel` (hence the `.panel.eduxp-panel`
 selector — `page.css` is injected after the component stylesheets, so a
 single-class rule would lose the padding/border overrides).
+
+## Modules — the PDF library
+
+`/modules` is developer-curated course material, not per-account content: the
+bytes and catalogue live on the server, and every signed-in account reads the
+same list. There is no add/edit UI for students because there is nothing personal
+to add.
+
+- `src/views/Modules.tsx` — the list, the admin upload panel and the reader host.
+- `src/components/PdfReader/` — the viewer. pdf.js (via `src/lib/pdf.ts`) does
+  the parsing and rasterising; **all chrome is hand-built**: toolbar, pager,
+  zoom, fit-width, fullscreen, keyboard map and page tracking.
+- `src/lib/pdf.ts` — the only place that imports `pdfjs-dist`. It is a dynamic
+  `import()`, so pdf.js ships as its own lazy chunk and never loads for someone
+  who does not open a file.
+
+The viewer renders **only pages near the viewport**, driven by an
+`IntersectionObserver` rather than by scroll maths, so a 200-page scan does not
+allocate 200 canvases on open. The pager follows the scroll position in the other
+direction; jump-to-page scrolls the target into view. Escape closes, arrow keys
+step pages, `+`/`-` zoom. The reader sits below the beta ribbon (`inset:
+var(--ribbon-h) 0 0`), so it never covers the release label.
+
+Upload is a **raw `application/pdf` POST**, not multipart: metadata rides in
+`X-PDF-Filename`, `X-Module-Title` and `X-Module-Note` (URI-encoded), which keeps
+the server free of a multipart parser. Only `role === "admin"` sees the upload
+panel or may call the write routes; the server enforces the same rule. Page
+counts are not stored at upload time — the reader reports `numPages` on first
+open and, if the account is an admin, the view persists it so the list can show
+`12 стр.` next time.
 
 ## Notifications
 
@@ -387,6 +438,22 @@ announced. **Every XP payout fires a confetti notification** — never call it
 quietly — and it passes `force: true` so an award earned by checking a timed
 paper is not swallowed by quiet mode.
 
+Award and level-up are inseparable there: `announceXp()` computes the level the
+account had *before* the payout (`award.xp - award.gained`) and calls
+`levelUpIfCrossed(before, after)`. Because every award goes through this one
+function, no caller can grant XP and forget the celebration — and a payout that
+crosses two thresholds announces the final level once, not twice.
+
+### Level up
+
+`src/lib/levelUp.ts` is a tiny event bus mirroring `notify`'s shape
+(`announceLevelUp` / `onLevelUp`), and `LevelUpOverlay` — mounted in `Layout` —
+renders the card. It shows the old → new level, the new Latin title and the XP
+remaining to the next rank, then dismisses itself after 3.4 s or on pointer /
+Escape. It sits at `z-index: 460`: above confetti (450) so the message is never
+buried in it, below the beta ribbon (500) so it can never cover the release
+label.
+
 ### Confetti
 
 One burst, one place: `Notification.tsx` portals a `.confetti-layer` to
@@ -394,10 +461,12 @@ One burst, one place: `Notification.tsx` portals a `.confetti-layer` to
 falling from above the viewport to below it with per-piece `--x / --drift /
 --rot / --delay / --dur`. The portal is not decoration — the toast card clips
 its own overflow, so a burst rendered inside it would be cut off at the corner.
+The layer covers the **whole viewport**, not the toast's corner.
 
-Durations are 2100–3000 ms: long enough to read as a celebration, short enough
-not to get in the way of the score the student is about to look at. The layer is
-hidden entirely under `prefers-reduced-motion: reduce`.
+Durations are 2600–3600 ms: long enough to read as a celebration rather than a
+flash, short enough not to get in the way of the score the student is about to
+look at. The layer covers the whole viewport and is hidden entirely under
+`prefers-reduced-motion: reduce`.
 
 ### Quiet mode
 

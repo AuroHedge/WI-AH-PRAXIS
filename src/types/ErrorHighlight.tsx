@@ -1,6 +1,7 @@
 import type { ErrorHighlightQuestion } from "../types/paper.ts";
 
 import { extractSentence, tokenizeSentence } from "../lib/questionPrompt";
+import { highlightList } from "../lib/userAnswer";
 
 type Props = {
   question: ErrorHighlightQuestion;
@@ -11,9 +12,10 @@ export default function ErrorHighlight({ question, setAnswer }: Props) {
   const sentence = extractSentence(question.prompt);
   const words = tokenizeSentence(sentence);
 
-  const selected: number[] = Array.isArray(question.userAnswer?.highlights)
-    ? question.userAnswer.highlights
-    : question.userHighlights ?? [];
+  const picked = highlightList(question.userAnswer);
+  // `null` = never answered, so the prompt's initial highlights show. An empty
+  // array is a real answer meaning "I cleared every selection".
+  const selected = picked ?? question.userHighlights ?? [];
 
   const toggle = (index: number) => {
     const highlights = selected.includes(index)

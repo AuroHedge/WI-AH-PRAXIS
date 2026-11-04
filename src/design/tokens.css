@@ -81,6 +81,17 @@
 
   /* Dim scrim behind pause / modal layers. */
   --scrim: rgba(10, 9, 14, 0.72);
+
+  /* Height of the fixed beta ribbon. Shell padding and every sticky surface
+     read this, so changing the ribbon's height moves them all together. */
+  --ribbon-h: 30px;
+
+  /* The beta ribbon's light green. A status colour, not a brand one: it has to
+     read as a system label above the product chrome in both themes. */
+  --ribbon-fg: #b8f2cd;
+  --ribbon-bg: #163a26;
+  --ribbon-line: rgba(120, 226, 158, 0.34);
+  --ribbon-mark-bg: rgba(120, 226, 158, 0.14);
 }
 
 [data-theme="light"] {
@@ -136,4 +147,11 @@
   --success-rgb: 26, 127, 75;
 
   --scrim: rgba(20, 17, 28, 0.45);
+
+  /* Pale mint strip with dark green ink: on white the dark strip read as a
+     browser chrome bar rather than a product label. */
+  --ribbon-fg: #0f5132;
+  --ribbon-bg: #d8f5e2;
+  --ribbon-line: rgba(15, 81, 50, 0.2);
+  --ribbon-mark-bg: rgba(15, 81, 50, 0.09);
 }

@@ -1,0 +1,180 @@
+/* ------------------------------------------------------------
+   LEVEL UP
+
+   One full-screen beat per crossing. The overlay is portalled to
+   <body>, so it is fixed and cannot be clipped by a panel.
+
+   The card is amber, like the ladder: this is the EduXP moment, and
+   the toast underneath is amber too, so the two agree instead of
+   introducing a third colour.
+   ------------------------------------------------------------ */
+
+.level-up {
+  position: fixed;
+  inset: 0;
+  z-index: 460;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(
+    circle at 50% 46%,
+    rgba(var(--opri-rgb), 0.16),
+    rgba(0, 0, 0, 0.62) 58%
+  );
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: levelUpScrim 0.28s ease forwards;
+}
+
+.level-up-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 30px 46px 26px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--opri-border);
+  background: rgba(var(--elevated-rgb), 0.92);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42),
+    0 0 46px rgba(var(--opri-rgb), 0.22);
+  text-align: center;
+  animation: levelUpCard 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.level-up-brand {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.level-up-kicker {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--opri-hover);
+}
+
+.level-up-rank {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 2px 0 2px;
+}
+
+.level-up-from,
+.level-up-arrow {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--text-muted);
+}
+
+.level-up-arrow {
+  font-size: 20px;
+  opacity: 0.6;
+}
+
+/* The number that matters, at the scale the dashboard gives it. */
+.level-up-to {
+  font-family: var(--font-display);
+  font-size: 76px;
+  font-weight: 500;
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+  color: var(--opri-hover);
+  font-variant-numeric: lining-nums;
+  animation: levelUpNumber 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.level-up-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  animation: levelUpText 0.5s ease 0.16s both;
+}
+
+.level-up-foot {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+  animation: levelUpText 0.5s ease 0.24s both;
+}
+
+@keyframes levelUpScrim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Rises and settles: a small overshoot reads as arrival, not as a bounce. */
+@keyframes levelUpCard {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes levelUpNumber {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.7);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes levelUpText {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .level-up,
+  .level-up-card,
+  .level-up-to,
+  .level-up-title,
+  .level-up-foot {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .level-up-card {
+    padding: 24px 26px 22px;
+  }
+
+  .level-up-to {
+    font-size: 56px;
+  }
+
+  .level-up-title {
+    font-size: 23px;
+  }
+}

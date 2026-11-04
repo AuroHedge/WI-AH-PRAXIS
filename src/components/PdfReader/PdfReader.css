@@ -1,0 +1,311 @@
+/* ------------------------------------------------------------
+   PDF READER
+
+   A full-bleed column under a sticky toolbar. The page background is
+   dimmed so white paper reads as paper, and the rail theme still shows
+   through at the edges.
+
+   Nothing here uses a gradient on a rectangle: the toolbar is a flat
+   surface with a hairline, like every other bar in the app.
+   ------------------------------------------------------------ */
+
+.pdf-reader {
+  position: fixed;
+  inset: var(--ribbon-h) 0 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.pdf-reader:fullscreen {
+  inset: 0;
+}
+
+/* ---------- toolbar ---------- */
+
+.pdf-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  min-height: 52px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--panel-border);
+  background: var(--bg-elevated);
+}
+
+.pdf-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.pdf-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.pdf-btn:hover:not(:disabled) {
+  background: var(--panel-bg-hover);
+  border-color: var(--panel-border);
+  color: var(--text);
+}
+
+.pdf-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.pdf-btn--ghost {
+  border-color: var(--panel-border);
+}
+
+.pdf-divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--panel-border);
+}
+
+/* Page cursor: number field plus a static total. */
+.pdf-pager {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 2px;
+}
+
+.pdf-pager-input {
+  width: 42px;
+  padding: 4px 2px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: var(--sunken);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: center;
+  outline: none;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.pdf-pager-input::-webkit-outer-spin-button,
+.pdf-pager-input::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.pdf-pager-input:focus {
+  border-color: var(--accent-border);
+}
+
+.pdf-pager-total {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Zoom readout doubles as the fit-width toggle. */
+.pdf-zoom {
+  min-width: 62px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.pdf-zoom:hover {
+  background: var(--panel-bg-hover);
+  border-color: var(--panel-border);
+  color: var(--text);
+}
+
+.pdf-zoom.is-fit {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+/* ---------- scroll area ---------- */
+
+.pdf-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 22px 16px 40px;
+  background: var(--sunken);
+  scroll-behavior: auto;
+}
+
+.pdf-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+/* Zoomed: pages keep the scaled width and may overflow horizontally. */
+.pdf-pages:not(.is-fit) {
+  align-items: flex-start;
+  overflow-x: auto;
+}
+
+/* ---------- one page ---------- */
+
+.pdf-page {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+  /* The aspect ratio is set inline from the page's own viewport size, so the
+     placeholder is exactly as tall as the page and the scrollbar does not jump
+     when the bitmap lands. */
+  transition: box-shadow 0.2s ease;
+}
+
+.pdf-pages.is-fit .pdf-page {
+  width: 100%;
+}
+
+/* When zoomed, the intrinsic width wins over the column. */
+.pdf-pages:not(.is-fit) .pdf-page {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+}
+
+.pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pdf-pages:not(.is-fit) .pdf-page canvas {
+  width: auto;
+  max-width: none;
+}
+
+/* A quiet placeholder until the bitmap arrives; no spinner per page. */
+.pdf-page:not(.is-drawn)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--sunken);
+}
+
+.pdf-page-number {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.78);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* ---------- states ---------- */
+
+.pdf-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40vh;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.pdf-spinner {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--panel-border);
+  border-top-color: var(--accent);
+  animation: pdfSpin 0.7s linear infinite;
+}
+
+@keyframes pdfSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pdf-spinner {
+    animation: none;
+  }
+}
+
+/* ---------- narrow ---------- */
+
+@media (max-width: 760px) {
+  .pdf-bar {
+    gap: 8px;
+    padding: 0 8px;
+    min-height: 48px;
+  }
+
+  .pdf-title {
+    font-size: 12px;
+  }
+
+  .pdf-divider {
+    display: none;
+  }
+
+  /* The download and fullscreen buttons are the first to go: they are
+     conveniences, while page navigation and zoom are the reader itself. */
+  .pdf-tools .pdf-download,
+  .pdf-tools .pdf-fullscreen {
+    display: none;
+  }
+
+  .pdf-scroll {
+    padding: 12px 8px 28px;
+  }
+}

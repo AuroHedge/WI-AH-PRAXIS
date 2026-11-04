@@ -88,7 +88,40 @@
 
 /* ------------------------------------------------------------
    FOCUS PANEL
+
+   The one amber rectangle on the dashboard. Purple is the page's primary, so
+   exactly one card takes the secondary colour and every mark inside it —
+   heading, chip, clock, button, corner link — is amber. Nothing here mixes.
    ------------------------------------------------------------ */
+
+.dash-focus.panel {
+  border-color: var(--opri-border);
+  background: var(--opri-soft);
+}
+
+.dash-focus .panel-title {
+  color: var(--opri-hover);
+}
+
+.dash-focus .panel-link:hover {
+  color: var(--opri-hover);
+}
+
+.dash-focus .dash-focus-time {
+  color: var(--opri-hover);
+}
+
+.dash-focus .dash-cta {
+  border-color: var(--opri);
+  background: var(--opri);
+  color: var(--on-amber);
+}
+
+.dash-focus .dash-cta:hover {
+  border-color: var(--opri-hover);
+  background: var(--opri-hover);
+  color: var(--on-amber);
+}
 
 .dash-focus-time {
   font-family: var(--font-mono);
@@ -113,14 +146,14 @@
 .dash-focus-mode-chip {
   padding: 3px 8px;
   border-radius: 6px;
-  border: 1px solid var(--accent-border);
-  background: var(--accent-soft);
+  border: 1px solid var(--opri-border);
+  background: rgba(var(--opri-rgb), 0.16);
   font-family: var(--font-display);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent-hover);
+  color: var(--opri-hover);
 }
 
 .dash-focus-mode-note {

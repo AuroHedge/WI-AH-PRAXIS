@@ -56,6 +56,21 @@ db.exec(`
     PRIMARY KEY (user_id, slot)
   );
 
+  /* Developer-curated PDF library. Files live on disk under
+     DATA_DIR/modules/pdf; the row is the catalogue entry. Uploading is
+     restricted to accounts with role = 'admin'. */
+  CREATE TABLE IF NOT EXISTS modules (
+    id          TEXT PRIMARY KEY,
+    title       TEXT NOT NULL,
+    note        TEXT NOT NULL DEFAULT '',
+    filename    TEXT NOT NULL,
+    bytes       INTEGER NOT NULL,
+    pages       INTEGER,
+    uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at  INTEGER NOT NULL,
+    updated_at  INTEGER NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS login_attempts (
     bucket     TEXT PRIMARY KEY,
     failures   INTEGER NOT NULL,
@@ -63,6 +78,17 @@ db.exec(`
     last_at    INTEGER NOT NULL
   );
 `);
+
+/**
+ * `role` arrived after the first accounts existed, so `CREATE TABLE IF NOT
+ * EXISTS` cannot add it. Add the column when it is missing; the default makes
+ * every pre-existing account an ordinary student.
+ */
+const userColumns = db.prepare("PRAGMA table_info(users)").all();
+
+if (!userColumns.some((column) => column.name === "role")) {
+  db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'student'");
+}
 
 /** Remove sessions and throttle buckets that can no longer matter. */
 export function pruneExpired() {
