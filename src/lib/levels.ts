@@ -80,16 +80,22 @@ export function xpForLevel(level: number): number {
 /** Brand name for the ladder, used wherever the score is explained. */
 export const EDUXP_NAME = "Praxis EduXP";
 
-/** Named tiers. Past the end, the last name is numbered instead of invented. */
+/**
+ * Named tiers — Latin words, not English ones that merely look Latin.
+ *
+ * `Tiro` is the recruit of a legion, `Discipulus` the learner, `Peritus` the
+ * one who has done the work, `Magister` the one who can teach it. The ladder
+ * climbs from soldier to scholar, which is the progression the trainer wants.
+ */
 const TITLES = [
-  "Novice",
-  "Student",
-  "Practitioner",
-  "Adept",
-  "Seasoned",
-  "Expert",
-  "Master",
-  "Mentor",
+  "Tiro",
+  "Discipulus",
+  "Peritus",
+  "Eruditus",
+  "Exercitatus",
+  "Doctus",
+  "Magister",
+  "Laureatus",
 ] as const;
 
 const ROMAN: ReadonlyArray<readonly [number, string]> = [

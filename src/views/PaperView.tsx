@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Bookmark, TimerOff } from "lucide-react";
@@ -28,7 +28,7 @@ import { setQuiet } from "../lib/quiet";
 import { gradeSection } from "../lib/grading";
 import { awardRun } from "../lib/levelStore";
 import { collectResults } from "../lib/answerReview";
-import { recordAttempt } from "../lib/attemptStore";
+import { recordAttempt, useAllAttempts } from "../lib/attemptStore";
 import { announceXp } from "../lib/xpAnnounce";
 import { setReview, useReview } from "../lib/reviewStore";
 import CheckPanel from "../components/CheckPanel/CheckPanel";
@@ -138,6 +138,40 @@ export default function PaperView() {
 
   const navScrollRef = useRef<HTMLDivElement | null>(null);
   const activeDotRef = useRef<HTMLButtonElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * Whether the mark can pin.
+   *
+   * A watermark only earns its name on a task taller than the screen — on a
+   * short one there is nothing to scroll, so pinning it would just shove it
+   * into the card's bottom edge. CSS cannot measure itself without collapsing
+   * to a definite height, so the measurement happens here and the card carries
+   * the answer as `data-mark`.
+   */
+  const [markMode, setMarkMode] = useState<"pin" | "center">("center");
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+
+    if (!card) return;
+
+    const measure = () => {
+      setMarkMode(card.offsetHeight > window.innerHeight ? "pin" : "center");
+    };
+
+    measure();
+
+    const observer = new ResizeObserver(measure);
+
+    observer.observe(card);
+    window.addEventListener("resize", measure);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [stepKey]);
 
   // Keep the current question visible in the navigator.
   useEffect(() => {
@@ -172,6 +206,23 @@ export default function PaperView() {
    */
   const review = useReview();
   const reviewing = review !== null;
+
+  /**
+   * Per-question verdicts for the checked run, keyed by question id.
+   *
+   * `null` until the run is checked: the navigator must not be able to colour
+   * a step before the paper stops being an exam. The store already owns these
+   * rows, so this is a lookup rather than a second grading pass.
+   */
+  const attempts = useAllAttempts();
+
+  const verdicts = useMemo(() => {
+    if (!review) return null;
+
+    const row = attempts.find((item) => item.id === review.attemptId);
+
+    return row ? new Map(row.results.map((result) => [result.id, result.correct])) : null;
+  }, [attempts, review]);
 
   // A paper open is a new run. Answers were never persisted, so re-answering
   // this time is genuinely new work; the run id is what the level store uses to
@@ -668,23 +719,47 @@ export default function PaperView() {
                     const active =
                       sectionIdx === sectionIndex && step.key === currentStep.key;
 
-                    const answeredInStep = step.questions.filter((question) =>
+                    const stepQuestions = step.questions.filter(
+                      (question) => question.type !== "none"
+                    );
+
+                    const stepTotal = stepQuestions.length;
+
+                    /**
+                     * Before the check the dot only knows how much of the task
+                     * is filled in. After the check it knows the verdict — and
+                     * that is the only time it is allowed to: a green/red dot
+                     * during a timed paper would be an answer key in the
+                     * sidebar.
+                     */
+                    const verdictState = (() => {
+                      if (!verdicts || stepTotal === 0) return null;
+
+                      const graded = stepQuestions
+                        .map((question) => verdicts.get(question.id))
+                        .filter((value): value is boolean => typeof value === "boolean");
+
+                      if (graded.length === 0) return "is-empty";
+
+                      const right = graded.filter(Boolean).length;
+
+                      if (right === graded.length) return "is-correct";
+                      if (right === 0) return "is-wrong";
+
+                      return "is-half";
+                    })();
+
+                    const answeredInStep = stepQuestions.filter((question) =>
                       isAnswered(question)
                     ).length;
 
-                    const stepTotal = step.questions.filter(
-                      (question) => question.type !== "none"
-                    ).length;
-
-                    // Three states, no correctness: the navigator is a heads-up
-                    // display, and a green/red verdict here would be an answer
-                    // key sitting in the sidebar during a timed paper.
                     const progressState =
-                      stepTotal === 0 || answeredInStep === 0
+                      verdictState ??
+                      (stepTotal === 0 || answeredInStep === 0
                         ? "is-empty"
                         : answeredInStep >= stepTotal
                           ? "is-done"
-                          : "is-partial";
+                          : "is-partial");
 
                     const bookmarked = bookmarks.includes(
                       `${sectionIdx}-${step.key}`
@@ -722,15 +797,28 @@ export default function PaperView() {
         </div>
 
         <div className="q-nav-legend">
-          <span>
-            <i className="legend-dot legend-dot--empty" /> пусто
-          </span>
-          <span>
-            <i className="legend-dot legend-dot--partial" /> частично
-          </span>
-          <span>
-            <i className="legend-dot legend-dot--done" /> отвечено
-          </span>
+          {verdicts ? (
+            <>
+              <span>
+                <i className="legend-dot legend-dot--correct" /> верно
+              </span>
+              <span>
+                <i className="legend-dot legend-dot--half" /> частично
+              </span>
+              <span>
+                <i className="legend-dot legend-dot--wrong" /> неверно
+              </span>
+            </>
+          ) : (
+            <>
+              <span>
+                <i className="legend-dot legend-dot--empty" /> пусто
+              </span>
+              <span>
+                <i className="legend-dot legend-dot--filled" /> отвечено
+              </span>
+            </>
+          )}
           <span>
             <i className="legend-dot legend-dot--active" /> текущий
           </span>
@@ -804,7 +892,12 @@ export default function PaperView() {
         {/* QUESTION */}
 
         <div key={stepKey} className="question-fade">
-          <div className="glass question-card">
+          <div className="glass question-card" ref={cardRef} data-mark={markMode}>
+            {/* Watermark overlay: between the rounded rectangles and the text.
+                `data-mark` above decides whether it pins to the screen or sits
+                centred in the card. */}
+            <span className="question-mark" aria-hidden="true" />
+
             <div className="question-header">
               <div className="question-heading">
                 <h1 className="question-title">

@@ -240,33 +240,60 @@
 
 /* Navigator state.
 
-   Three levels of "how far in am I", each with its own glow so the rail reads
-   at a glance: red — untouched, amber — partly answered, green — answered.
-   The current task is a filled purple dot, so it is still distinguishable from
-   every answered state: the glow says how the task is going, the fill says
-   where you are.
+   Two modes, and the difference matters:
 
-   The state is progress, never correctness. A green/red verdict here would be
-   an answer key sitting in the sidebar during a timed paper. */
+   **Before the check** the rail is a progress display only. Emptiness is
+   neutral, a filled dot is a quiet accent tint. No red, no green, no amber:
+   a colour verdict during a timed paper is an answer key in the sidebar.
+
+   **After the check** the run is finished and the keys are already on screen,
+   so the rail becomes a verdict: green — every graded item in the task is
+   right, amber — some are, red — none are. The current task stays a filled
+   purple dot in both modes so "where you are" never competes with "how it
+   went". */
 .paper-view .q-dot.is-empty {
-  color: rgba(var(--danger-rgb), 0.85);
-  background: rgba(var(--danger-rgb), 0.09);
-  border-color: rgba(var(--danger-rgb), 0.32);
-  box-shadow: 0 0 9px rgba(var(--danger-rgb), 0.12);
+  color: var(--text-muted);
+  background: var(--sunken);
+  border-color: var(--panel-border);
+  box-shadow: none;
 }
 
+/* Partly filled in, not yet checked: a hint, not a warning. */
 .paper-view .q-dot.is-partial {
-  color: var(--opri-hover);
-  background: rgba(var(--opri-rgb), 0.13);
-  border-color: rgba(var(--opri-rgb), 0.42);
-  box-shadow: 0 0 10px rgba(var(--opri-rgb), 0.16);
+  color: var(--text-secondary);
+  background: rgba(var(--fg-rgb), 0.085);
+  border-color: var(--panel-border);
+  box-shadow: none;
 }
 
+/* Fully filled in, not yet checked. Accent, because "answered" is progress. */
 .paper-view .q-dot.is-done {
+  color: var(--accent-hover);
+  background: rgba(var(--accent-rgb), 0.14);
+  border-color: rgba(var(--accent-rgb), 0.34);
+  box-shadow: none;
+}
+
+/* Verdicts. These classes are only ever applied when a checked attempt exists. */
+.paper-view .q-dot.is-correct {
   color: var(--success);
   background: rgba(var(--success-rgb), 0.13);
   border-color: rgba(var(--success-rgb), 0.42);
-  box-shadow: 0 0 10px rgba(var(--success-rgb), 0.18);
+  box-shadow: 0 0 10px rgba(var(--success-rgb), 0.2);
+}
+
+.paper-view .q-dot.is-half {
+  color: var(--opri-hover);
+  background: rgba(var(--opri-rgb), 0.14);
+  border-color: rgba(var(--opri-rgb), 0.44);
+  box-shadow: 0 0 10px rgba(var(--opri-rgb), 0.18);
+}
+
+.paper-view .q-dot.is-wrong {
+  color: rgba(var(--danger-rgb), 0.9);
+  background: rgba(var(--danger-rgb), 0.11);
+  border-color: rgba(var(--danger-rgb), 0.36);
+  box-shadow: 0 0 9px rgba(var(--danger-rgb), 0.16);
 }
 
 .paper-view .q-dot-label {
@@ -283,6 +310,31 @@
   border-color: var(--accent-hover);
   box-shadow: 0 0 14px rgba(var(--accent-rgb), 0.45);
   transform: translateY(-1px);
+}
+
+/* After a check, "where you are" must not erase "how it went". The active dot
+   keeps its verdict fill and takes the accent as a ring instead of a fill. */
+.paper-view .q-dot.is-active:is(.is-correct, .is-half, .is-wrong) {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px rgba(var(--accent-rgb), 0.4);
+  transform: translateY(-1px);
+}
+
+.paper-view .q-dot.is-active.is-correct {
+  color: var(--success);
+  background: rgba(var(--success-rgb), 0.2);
+  border-color: rgba(var(--success-rgb), 0.6);
+}
+
+.paper-view .q-dot.is-active.is-half {
+  color: var(--opri-hover);
+  background: rgba(var(--opri-rgb), 0.2);
+  border-color: rgba(var(--opri-rgb), 0.6);
+}
+
+.paper-view .q-dot.is-active.is-wrong {
+  color: rgba(var(--danger-rgb), 1);
+  background: rgba(var(--danger-rgb), 0.18);
+  border-color: rgba(var(--danger-rgb), 0.55);
 }
 
 /* A bookmarked dot keeps its state colour: the flag already carries "saved",
@@ -306,6 +358,11 @@
 
 .paper-view .q-dot.is-bookmarked.is-active::after {
   background: var(--on-accent);
+}
+
+/* Verdict dots keep the flag readable in its own colour rather than white. */
+.paper-view .q-dot.is-bookmarked:is(.is-correct, .is-half, .is-wrong)::after {
+  background: var(--opri);
 }
 
 .paper-view .q-nav-legend {
@@ -332,18 +389,26 @@
 }
 
 .paper-view .legend-dot--empty {
-  background: rgba(var(--danger-rgb), 0.55);
-  box-shadow: 0 0 6px rgba(var(--danger-rgb), 0.35);
+  background: rgba(var(--fg-rgb), 0.18);
 }
 
-.paper-view .legend-dot--partial {
+.paper-view .legend-dot--filled {
+  background: rgba(var(--accent-rgb), 0.75);
+}
+
+.paper-view .legend-dot--correct {
+  background: rgba(var(--success-rgb), 0.8);
+  box-shadow: 0 0 6px rgba(var(--success-rgb), 0.35);
+}
+
+.paper-view .legend-dot--half {
   background: rgba(var(--opri-rgb), 0.75);
   box-shadow: 0 0 6px rgba(var(--opri-rgb), 0.35);
 }
 
-.paper-view .legend-dot--done {
-  background: rgba(var(--success-rgb), 0.8);
-  box-shadow: 0 0 6px rgba(var(--success-rgb), 0.35);
+.paper-view .legend-dot--wrong {
+  background: rgba(var(--danger-rgb), 0.7);
+  box-shadow: 0 0 6px rgba(var(--danger-rgb), 0.3);
 }
 
 .paper-view .legend-dot--active {
@@ -519,16 +584,22 @@
 /* ------------------------------------------------------------
    WATERMARK
 
-   The OPRI mark is a mask on a pseudo-element that covers the card
-   exactly, so it is always painted behind the content and can never
-   slide out of the card's box. The old version was a sticky <img>
-   with a negative margin: it worked on a tall task and escaped the
-   card on a short one.
+   The mark is its own layer between the rectangles and the text,
+   and it stays on screen while a long task is scrolled.
 
-   `mask-size`/`mask-position` are relative to the card, which means
-   the mark is centred in the task rather than in the viewport. That
-   is the trade for never clipping: a watermark that leaves its box
-   is a watermark over the paper margin.
+   `position: sticky` is what pins it, but sticky has one awkward
+   property: it can only push an element *down* from where layout
+   put it, and it is clamped by its containing block. On a card
+   taller than the viewport that is exactly what we want — the
+   mark parks in the middle of the screen and travels down the
+   card. On a card shorter than the viewport there is nothing to
+   pin, and the clamp would shove the mark into the card's bottom
+   edge and half-clip it.
+
+   So the card carries the decision: `data-mark="pin"` (tall) or
+   `data-mark="center"` (short). `PaperView` sets it from the
+   card's measured height, because CSS cannot ask an element how
+   tall it is without collapsing it to a definite size first.
    ------------------------------------------------------------ */
 
 .paper-view .question-card {
@@ -541,35 +612,100 @@
   background: var(--bg-elevated);
   border: 1px solid rgba(var(--fg-rgb), 0.075);
   box-shadow: none;
-  /* Single source of truth for the watermark's size. */
-  --mark-w: clamp(300px, 40vw, 620px);
-  /* The mark sits at z-index -1 so it lands under every descendant, however
-     deeply nested. `isolate` keeps it inside this card instead of dropping
+  /* Single source of truth for the watermark's size. The height is derived
+     from the artwork's 1196 × 242 ratio. */
+  --mark-w: min(clamp(300px, 40vw, 620px), 84vw);
+  --mark-h: calc(var(--mark-w) / 4.942);
+  /* Trim the mark at the card's rounded edge rather than letting it spill into
+     the page. `clip` (not `hidden`) leaves sticky resolving against the page. */
+  overflow: clip;
+  /* Keeps the mark inside this card's stacking context instead of dropping
      behind the page background. */
   isolation: isolate;
 }
 
-.paper-view .question-card::before {
-  content: "";
+/* Full-card overlay. Absolutely positioned, so it takes no space in the card's
+   flex column and the header keeps sitting at the padding edge. It is a
+   positioned layer, which is what puts it above every flat rectangle. */
+.paper-view .question-mark {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  border-radius: inherit;
+  z-index: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.paper-view .question-mark::before {
+  content: "";
+  flex: 0 0 auto;
+  width: var(--mark-w);
+  aspect-ratio: 1196 / 242;
   background-color: var(--text);
-  opacity: 0.058;
+  opacity: 0.062;
   -webkit-mask-image: url("../assets/opri site.svg");
   mask-image: url("../assets/opri site.svg");
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
   -webkit-mask-position: center;
   mask-position: center;
-  -webkit-mask-size: min(var(--mark-w), 84%) auto;
-  mask-size: min(var(--mark-w), 84%) auto;
-  pointer-events: none;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
 }
 
-[data-theme="light"] .paper-view .question-card::before {
-  opacity: 0.06;
+/* Tall card: pin to the middle of the viewport and travel within the card.
+   `top` is offset by half the mark's height so the mark is centred on the
+   screen line, not hanging below it. */
+.paper-view .question-card[data-mark="pin"] .question-mark::before {
+  position: sticky;
+  top: calc(50vh - var(--mark-h) / 2);
+}
+
+/* Short card: nothing to pin, so centre it in the card. */
+.paper-view .question-card[data-mark="center"] .question-mark {
+  align-items: center;
+}
+
+[data-theme="light"] .paper-view .question-mark::before {
+  opacity: 0.07;
+}
+
+/* ------------------------------------------------------------
+   MARK LAYER
+
+   The overlay sits at z-index 0 as a positioned layer, so it
+   paints above every flat rectangle — card fills, banners, banks
+   — because an unpositioned block's background paints long
+   before a positioned layer does.
+
+   Text and controls are lifted into that later band with
+   `position: relative` (no z-index, so tree order still decides
+   and the overlay — being the first child — stays underneath):
+
+     card fill  <  rectangles  <  OPRI mark  <  text  <  controls
+
+   Controls are listed separately because they must ALSO be glass:
+   the mark is under them, and the blur is what lets it read
+   through without the hard artwork edges running under the
+   letters.
+   ------------------------------------------------------------ */
+
+.paper-view
+  .question-card
+  :is(h1, h2, h3, h4, p, li, label, b, strong, em, i, span, small, td, th, dt, dd):not(
+    .question-mark
+  ) {
+  position: relative;
+}
+
+/* Controls sit above the mark — and being glass, they show it through. */
+.paper-view .question-card button,
+.paper-view .question-card input,
+.paper-view .question-card textarea,
+.paper-view .question-card select,
+.paper-view .question-card [contenteditable="true"] {
+  position: relative;
 }
 
 /* Header mark: small, neutral, before the clock. */
@@ -1771,14 +1907,13 @@
 /* ------------------------------------------------------------
    ANSWER SURFACES — liquid glass
 
-   The watermark sits on the card's own layer, behind everything,
-   and these controls are deliberately translucent so it still
-   reads through them instead of being curtained off. The blur is
-   what keeps the text crisp: it smears the mark rather than
-   letting hard logo edges run under the letters.
+   The mark paints over the flat rectangles and under the text, and these
+   controls are the one kind of surface that is deliberately see-through: the
+   translucent fill plus the blur is what keeps the mark reading through a
+   control without hard artwork edges running under its letters.
 
-   Listed once, late, so it wins over the per-control rules above
-   without them having to repeat the same three declarations.
+   Listed once, late, so it wins over the per-control rules above without them
+   having to repeat the same three declarations.
    ------------------------------------------------------------ */
 
 .paper-view .mcq-option,
@@ -1796,6 +1931,17 @@
   background: rgba(var(--elevated-rgb), 0.55);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
   backdrop-filter: blur(10px) saturate(1.15);
+}
+
+/* Group wrappers are rectangles that carry no text of their own; a translucent
+   fill is all they need, and skipping the blur keeps their children's own blur
+   from compounding into a smear. */
+.paper-view .letter-grid,
+.paper-view .tf-task,
+.paper-view .transformation-list,
+.paper-view .correction-table,
+.paper-view .cloze-passage {
+  background: transparent;
 }
 
 /* Selected states stay translucent too, or checking an option would punch an

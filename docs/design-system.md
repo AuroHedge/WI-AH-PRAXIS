@@ -69,8 +69,9 @@ turn amber at high tiers. The paper view's `CheckPanel` is amber throughout,
 including its primary CTA, because it sits inside the amber paper sheet.
 
 Semantic colours (`--danger` red, `--success` green) are for verdicts and
-nothing else, and they must never appear during a timed paper: the navigator
-uses them for *progress*, not correctness.
+nothing else. During a timed paper the navigator deliberately does **not** use
+them — it shows progress only. They appear in the task rail exclusively *after*
+a run is checked, when the keys are already on screen.
 
 ### Semantic
 
@@ -289,31 +290,61 @@ appears as a credit, not a brand. It has exactly three placements:
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Inside the question card  | `.question-card::before` | mask of the mark, ~6% of `--text`, centred |
+| Inside the question card  | `.question-mark`      | mask of the mark, ~6% of `--text` |
 
-The card watermark is a **mask on a pseudo-element**, not an `<img>`. The
-pseudo covers the card exactly (`inset: 0`), so the mark is sized and positioned
-relative to the card and can never slide out of a short task or leak past the
-card's edge on a long one — both of which the old `position: sticky` `<img>`
-did. `mask-size: min(var(--mark-w), 84%) auto` keeps it inside the padding even
-on a narrow phone, and `--mark-w: clamp(300px, 40vw, 620px)` keeps it legible on
-a wide display (a fixed pixel width made it a postage stamp).
+The card watermark is a **mask inside its own overlay layer**, not an `<img>`
+and not a background on the card. `.question-mark` is an absolutely positioned
+`inset: 0` layer, so it takes no space in the card's flex column, and the
+artwork is a `mask` on its `::before`. `width: var(--mark-w)` with
+`aspect-ratio: 1196 / 242` keeps the mark proportional, and
+`--mark-w: min(clamp(300px, 40vw, 620px), 84vw)` keeps it legible on a wide
+display (a fixed pixel width made it a postage stamp) without letting it touch
+the card's padding on a phone.
 
-Layering is the subtle part. The card sets `isolation: isolate` and the pseudo
-sits at `z-index: -1`: inside its own stacking context, a negative-index child
-paints above the element's background but **below every descendant**. That is
-the only reliable way to keep the mark under the content, because
-`.answer-surface` is `display: contents` and therefore untouchable by a
-`> *` z-index rule.
+**Pinning is a measured decision, not a CSS trick.** Sticky can only push an
+element *down* and is clamped by its containing block: on a card taller than the
+viewport that parks the mark mid-screen and walks it down the task, which is what
+a watermark should do; on a shorter card the clamp shoves it into the bottom edge
+and half-clips it. CSS cannot ask an element its own height without first
+collapsing it to a definite one, so `PaperView` measures the card with a
+`ResizeObserver` and writes `data-mark="pin" | "center"`:
 
-Colour comes from `background-color: var(--text)` at ~5.8% opacity, so the theme
+```css
+.question-card[data-mark="pin"] .question-mark::before {
+  position: sticky;
+  top: calc(50vh - var(--mark-h) / 2);   /* --mark-h = --mark-w / 4.942 */
+}
+
+.question-card[data-mark="center"] .question-mark {
+  align-items: center;
+}
+```
+
+`overflow: clip` on the card trims the mark at the rounded edge — `clip` and not
+`hidden`, because `hidden` would create a scrollport and break sticky.
+
+Layering is the other subtle part, and it is deliberately *three* bands rather
+than "behind everything":
+
+```
+card fill  <  rectangles  <  OPRI mark  <  text  <  controls
+```
+
+The overlay is `z-index: 0` as a positioned layer, which already puts it above
+every unpositioned block's background (card fills, banners, banks). Everything
+that must stay legible gets `position: relative` with **no** `z-index`, so tree
+order still decides and the overlay — being the card's first child — stays
+underneath. The card keeps `isolation: isolate` so the mark belongs to its
+stacking context rather than the page's.
+
+Colour comes from `background-color: var(--text)` at ~6.2% opacity, so the theme
 supplies the ink: white on the dark card, near-black on the white one. The
 source artwork is amber and its canvas was trimmed to `viewBox="44 238 1196
 242"` so it fills the mask box.
 
 Answer controls over the mark are liquid glass (see
-[Surfaces](#surfaces)): a translucent fill would be pointless if the controls
-themselves were opaque.
+[Surfaces](#surfaces)): that is how the mark reads *through* a control's
+rectangle without the control needing to be split into a fill and a label.
 
 ## Motion
 

@@ -102,14 +102,25 @@ per type — a `long` answer needs more than five characters, an `error-highligh
 needs at least one highlight, and so on. Both the dashboard counters and the
 navigator dots use it.
 
-**Navigator.** Three progress states, drawn as coloured glows so the rail reads
-at a glance: red `is-empty` (nothing answered), amber `is-partial`, green
-`is-done`. The current step is a filled purple dot. These are **progress only,
-never correctness** — a green/red verdict here would leak the answer key during
-a timed paper. A step whose questions are all `type: "none"` (the Writing task)
-cannot be answered, so it stays neutral rather than red. Bookmarks are an amber
-corner flag on top of whatever state the dot is in. The legend under the rail
-lists all five: пусто / частично / отвечено / текущий / закладка.
+**Navigator.** Two modes, and the difference matters.
+
+*Before a check* the rail is a progress display only: `is-empty` is neutral,
+`is-partial` is a slightly brighter fill, `is-done` is a quiet accent tint. No
+red, no green, no amber — a colour verdict during a timed paper would leak the
+answer key. A step whose questions are all `type: "none"` (the Writing task)
+cannot be answered, so it stays neutral like an empty one.
+
+*After a check* the run is finished and the keys are already on screen, so the
+rail becomes a verdict: green `is-correct` (every graded item in the step is
+right), amber `is-half`, red `is-wrong` (none are). `PaperView` reads those
+straight from `attemptStore` — it does not re-grade — and the verdict classes are
+only ever applied when `useReview()` returns an attempt.
+
+The current step is a filled purple dot in progress mode; once verdicts exist it
+keeps its verdict fill and takes the accent as a **ring**, so "where you are"
+never erases "how it went". Bookmarks are an amber corner flag in every mode.
+The legend swaps with the mode: пусто / отвечено before, верно / частично /
+неверно after, plus текущий / закладка in both.
 
 **Bookmarks.** Keys are `` `${sectionIndex}-${step.key}` `` and live in
 `PaperProgress.bookmarks` on the server. In the navigator a bookmark renders as
@@ -152,21 +163,44 @@ twice.
 
 ### Watermark
 
-The OPRI mark is a `::before` on `.question-card` using the logo SVG as a
-**mask**, so it is sized and positioned relative to the card and can never slide
-out of a short task. The card gets `isolation: isolate` and the pseudo sits at
-`z-index: -1`: it paints above the card's own background but below every
-descendant, however deeply nested. (The previous `<img>` + `position: sticky`
-escaped short cards and drifted on scroll; a per-child `z-index` fix failed
-because `.answer-surface` is `display: contents`.)
+The OPRI mark is its own layer inside the card, and it stays on screen while a
+long task is scrolled.
+
+It renders as `.question-mark`, an absolutely positioned overlay at `z-index: 0`
+that fills the card, with the artwork as a **mask** on its `::before`. The card
+gets `overflow: clip` (so the mark is trimmed at the rounded edge instead of
+spilling into the page) and `isolation: isolate` (so it belongs to the card's
+stacking context rather than the page's).
+
+**Pinning.** Sticky can only push an element down, and it is clamped by its
+containing block — which is right on a card taller than the viewport (the mark
+parks mid-screen and travels down the card) and wrong on a shorter one (the
+clamp shoves it into the bottom edge and half-clips it). CSS cannot measure
+itself, so `PaperView` measures the card with a `ResizeObserver` and sets
+`data-mark="pin" | "center"`; the stylesheet switches the `::before` between
+`position: sticky; top: calc(50vh - var(--mark-h) / 2)` and a centred flex item.
+Only the mark's own box is sticky — the overlay stays full-card, so it never
+takes space in the flex column and the header keeps sitting at the padding edge.
+
+**Layer order** is explicit, because the design asks for the mark *between* the
+visual rectangles and the text:
+
+```
+card fill  <  rectangles  <  OPRI mark  <  text  <  controls
+```
+
+The overlay paints above unpositioned block backgrounds by virtue of being
+positioned. Everything that must stay legible is lifted with `position:
+relative` (no `z-index`, so tree order still decides and the overlay — being the
+first child — stays underneath).
 
 Answer controls are **liquid glass** — `.mcq-option`, `.mcq-letter`,
-`.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
-`.transformation-row`, `.correction-row`, `.qp-bank` — using a translucent
-elevated fill plus `backdrop-filter: blur(10px)`. The mark therefore stays
-visible *through* the controls instead of being curtained off, and the blur
-keeps the text crisp. Selected states keep the blur rather than switching to an
-opaque fill.
+`.letter-tile`, `.tf-btn`, `.tf-pill`, `.short-input`, `.long-input`,
+`.eh-sentence`, `.transformation-row`, `.correction-row`, `.qp-bank` — using a
+translucent elevated fill plus `backdrop-filter: blur(10px)`. That is how the
+mark reads *through* a control's rectangle without the control needing to be
+split into a fill and a label. Selected states keep the blur rather than
+switching to an opaque fill.
 
 
 ## Focus timer
@@ -232,11 +266,12 @@ The ladder is lifetime and unbounded: `xpForLevel(n)` is a formula, not a table,
 so there is always a next rung. Titles come from `titleFor()` — eight named
 tiers, then the top tier is numbered (`Mentor II`, `Mentor III` …).
 
-**Titles are Latin.** They are ranks, not prose, and one alphabet keeps the
-dashboard panel, the sidebar chip, the toast and these docs agreeing. The names
-are `Novice`, `Student`, `Practitioner`, `Adept`, `Seasoned`, `Expert`, `Master`,
-`Mentor`. `EDUXP_NAME` (`"Praxis EduXP"`) is the brand string used wherever the
-score is labelled.
+**Titles are Latin** — Latin words, not English words that merely use the Latin
+alphabet. The ladder runs from legionary recruit to laurelled scholar: `Tiro`,
+`Discipulus`, `Peritus`, `Eruditus`, `Exercitatus`, `Doctus`, `Magister`,
+`Laureatus`. Past the end, the top name is numbered in Roman numerals
+(`Laureatus II`, `Laureatus III` …). `EDUXP_NAME` (`"Praxis EduXP"`) is the
+brand string used wherever the score is labelled.
 
 XP is a **mixed coefficient** (`XP_WEIGHTS` in `lib/levels.ts`), not a click
 counter:
@@ -269,6 +304,12 @@ keys, the Writing task has none and is effort-only. **Nothing is shown back to
 the student until «Проверить»** — a level that rose on a correct click, or a
 green navigator dot, would be an answer key sitting on screen during a timed
 paper.
+
+The navigator is not exempt from that, but it is allowed to stop pretending once
+the paper is over: when `useReview()` returns an attempt, `PaperView` reads the
+stored per-question verdicts from `attemptStore` and colours the rail green /
+amber / red. Before that moment it shows progress only. The verdict classes are
+derived from stored results, never re-graded in the view.
 
 Counters are three numbers plus a key list: `answered`, `solved`, `focusMinutes`.
 Answers themselves stay in memory. `solved` is a set of mastered task keys, so
