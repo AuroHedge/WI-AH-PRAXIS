@@ -41,6 +41,8 @@ export default function WordFormationTask({ items, setAnswer }: Props) {
           .join("\n")}
       />
 
+      {task.title ? <h2 className="cloze-title">{task.title}</h2> : null}
+
       {task.example ? (
         <p className="cloze-example">
           <span className="qp-example-label">Пример</span>{" "}

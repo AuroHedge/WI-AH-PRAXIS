@@ -336,10 +336,11 @@ export function useAllAttempts() {
  * UI shows them as two tables, and a section run is not comparable to a whole
  * paper on the clock.
  */
-export function useAttempts(paperId: string, sectionId?: string) {
+export function useAttempts(paperId: string | string[], sectionId?: string) {
   const attempts = useAllAttempts();
+  const ids = Array.isArray(paperId) ? paperId : [paperId];
 
-  const forPaper = attempts.filter((row) => row.paperId === paperId);
+  const forPaper = attempts.filter((row) => ids.includes(row.paperId));
 
   return {
     mock: forPaper.filter((row) => row.scope === "mock"),

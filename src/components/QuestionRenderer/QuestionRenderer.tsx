@@ -1,6 +1,7 @@
 import type { Question } from "../../types/paper";
 
 import MCQ from "../../types/MCQ";
+import Multi from "../../types/Multi";
 import ShortAnswer from "../../types/ShortAnswer";
 import LongAnswer from "../../types/LongAnswer";
 import TrueFalse from "../../types/TrueFalse";
@@ -24,6 +25,14 @@ export default function QuestionRenderer({ question, setAnswer }: Props) {
         <div className="question-body">
           <QuestionPrompt text={question.prompt} stripOptions />
           <MCQ question={question} setAnswer={setAnswer} />
+        </div>
+      );
+
+    case "multi":
+      return (
+        <div className="question-body">
+          <QuestionPrompt text={question.prompt} stripOptions />
+          <Multi question={question} setAnswer={setAnswer} />
         </div>
       );
 

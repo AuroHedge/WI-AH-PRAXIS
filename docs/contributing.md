@@ -93,9 +93,9 @@ These are real and documented so nobody rediscovers them as bugs:
 | `PaperResults.tsx` / `PaperReview.tsx` / `PaperAttempt.tsx` | Old results screens, not routed. `CheckPanel` + `AnswerKey` replaced them. |
 | Duplicate stylesheets | `src/styles/tokens.css`, `typography.css`, `utilities.css`, `animations.css` are superseded by `src/design/` and not imported by `main.tsx`. |
 | Unused assets | `src/assets/hero.png`, `praxis dark site.svg`, `praxis dark small site.svg`, `praxis light site.svg`, `praxis light small site.svg` are not referenced. |
-| Paper id mismatch | `municipal2025.ts` exports `id: "municipal-2024"`, so the route is `/paper/municipal-2024`. Changing it orphans saved progress rows. |
-| `oldmunic.ts` | An older variant, not in the content registry, so never rendered. |
-| Route param name | `/paper/:attemptId` actually receives the paper id. Renaming it is safe but touches the router and `PaperView`. |
+| Paper ids | Ids are year-and-grade (`municipal-2025-10-11`). The 10–11 paper used to be `municipal-2024`; it keeps that key in `legacyIds`, and every progress/history read walks `paperStorageIds()`. Never change an `id` without adding the old one there. |
+| `QuestionRenderer.css` | Lives in `src/components/QuestionRenderer/` but is imported from `src/views/PaperView.tsx`. Importing it from a widget left it out of the bundle and every answer control rendered unstyled. |
+| Route param name | `/paper/:paperId` was called `:attemptId` for historical reasons. The URL shape never changed, so renaming the param was internal only. |
 | Answers and switching | Opening a section in practice and returning to the mock loses what you typed there. Position and clock survive. |
 | Module PDFs and the database | The library is the folder `DATA_DIR/modules/` — it is not in SQL at all. A database backup alone does not back up the library. |
 | No PDF text layer | The reader rasterises pages to canvas, so module PDFs cannot be searched, selected or copied. Fine for reading, not a document tool. |

@@ -106,7 +106,7 @@ interprets it; it is written by `src/lib/storage.ts`.
 ```json
 {
   "progress": {
-    "municipal-2024": { "data": { … }, "updatedAt": 1730000000000 }
+    "municipal-2025-10-11": { "data": { … }, "updatedAt": 1730000000000 }
   }
 }
 ```

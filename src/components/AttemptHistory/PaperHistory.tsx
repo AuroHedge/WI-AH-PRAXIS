@@ -1,6 +1,8 @@
 import type { Paper } from "../../types/paper";
 
 import { useAttempts } from "../../lib/attemptStore";
+import { paperStorageIds } from "../../content";
+import { plural } from "../../lib/plural";
 
 import AttemptHistory from "../AttemptHistory/AttemptHistory";
 
@@ -18,7 +20,7 @@ type Props = {
  * get lost under "how is my Listening".
  */
 export default function PaperHistory({ paper }: Props) {
-  const { mock, all } = useAttempts(paper.id);
+  const { mock, all } = useAttempts(paperStorageIds(paper));
 
   const sections = paper.sections
     .filter((section) =>
@@ -71,14 +73,4 @@ export default function PaperHistory({ paper }: Props) {
       </div>
     </section>
   );
-}
-
-function plural(count: number, one: string, few: string, many: string) {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-
-  return many;
 }

@@ -35,7 +35,7 @@ type ParseOptions = {
   stripLetterPrompt?: boolean;
 };
 
-const isLetterOption = (line: string) => /^[A-K]\)\s*/.test(line);
+const isLetterOption = (line: string) => /^[A-N]\)\s*/.test(line);
 const isNumberedItem = (line: string) => /^\d+\.\s*/.test(line);
 
 export function parsePrompt(
@@ -119,11 +119,11 @@ export function parsePrompt(
 
       while (index < lines.length && isLetterOption(lines[index].trim())) {
         const line = lines[index].trim();
-        const match = line.match(/^([A-K])\)\s*/);
+        const match = line.match(/^([A-N])\)\s*/);
 
         items.push({
           letter: match ? match[1] : "",
-          text: line.replace(/^[A-K]\)\s*/, ""),
+          text: line.replace(/^[A-N]\)\s*/, ""),
         });
         index += 1;
       }

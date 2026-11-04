@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Pause, Play } from "lucide-react";
 
 import { papers } from "../content";
-import { getCombinedStats } from "../lib/paperStats";
-import { loadProgress } from "../lib/storage";
+import { getCombinedStats, loadPaperProgress } from "../lib/paperStats";
+import { taskWordGenitive } from "../lib/plural";
 import {
   POMODORO,
   formatClock,
@@ -31,23 +31,13 @@ const today = new Intl.DateTimeFormat("ru-RU", {
   month: "long",
 }).format(new Date());
 
-function plural(count: number, one: string, few: string, many: string) {
-  const mod10 = count % 10;
-  const mod100 = count % 100;
-
-  if (mod10 === 1 && mod100 !== 11) return one;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few;
-
-  return many;
-}
-
 export default function Dashboard() {
   const paper = papers[0];
   const focus = useFocus();
 
   const focusRound = pomodoroRound(focus);
 
-  const saved = useMemo(() => loadProgress(paper.id), [paper.id]);
+  const saved = useMemo(() => loadPaperProgress(paper), [paper]);
 
   // Answers are not persisted, so the counts come from the snapshots written on
   // every save; untimed practice runs contribute too.
@@ -104,8 +94,7 @@ export default function Dashboard() {
           <div className="dash-progress">
             <div className="dash-progress-head">
               <span>
-                {stats.answered} из {stats.total}{" "}
-                {plural(stats.total, "задания", "заданий", "заданий")}
+                {stats.answered} из {stats.total} {taskWordGenitive(stats.total)}
               </span>
               <span className="dash-progress-pct">{stats.progress}%</span>
             </div>

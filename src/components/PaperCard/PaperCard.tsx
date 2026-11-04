@@ -55,8 +55,7 @@ import "./PaperCard.css";
 import { Link } from "react-router-dom"; 
 import { ArrowRight, Clock3 } from "lucide-react";
 import type { Paper } from "../../types/paper";
-import { getCombinedStats } from "../../lib/paperStats";
-import { loadProgress } from "../../lib/storage";
+import { getCombinedStats, loadPaperProgress } from "../../lib/paperStats";
 import { playCue } from "../../lib/uiSound";
 
 type Props = {
@@ -79,7 +78,7 @@ export default function PaperCard({ paper }: Props) {
   
   // Answers are not persisted, so the card reads the counters written on the
   // last save; once the paper is open the live state takes over.
-  const saved = loadProgress(paper.id);
+  const saved = loadPaperProgress(paper);
   const stats = getCombinedStats(paper);
 
   const {

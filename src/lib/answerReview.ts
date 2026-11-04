@@ -1,4 +1,4 @@
-import type { PaperSection, Question } from "../types/paper";
+import type { PaperSection, Question, ShortQuestion } from "../types/paper";
 import type { AttemptResult } from "./attemptStore";
 
 import { isCorrect } from "./grading";
@@ -29,12 +29,41 @@ function clip(value: string) {
 
 /** `2` → `B. option text`, so an index reads like the paper printed it. */
 function optionLabel(question: Question, index: number) {
-  if (question.type !== "mcq") return String(index);
+  const options =
+    question.type === "mcq" || question.type === "multi"
+      ? question.options
+      : [];
 
   const letter = LETTERS[index] ?? String(index + 1);
-  const text = question.options[index];
+  const text = options[index];
 
   return text ? `${letter}. ${text}` : letter;
+}
+
+/** Plain letters for the multi-select verdict ("C, E"). */
+function letterList(indexes: number[]) {
+  return [...indexes]
+    .sort((a, b) => a - b)
+    .map((index) => LETTERS[index] ?? String(index + 1))
+    .join(", ");
+}
+
+/** The key line for a short answer, with every accepted spelling. */
+function shortKey(question: ShortQuestion) {
+  const seen = new Set<string>();
+
+  return [question.correctAnswer, ...(question.accept ?? [])]
+    .map((value) => value.trim())
+    .filter((value) => {
+      if (!value) return false;
+
+      const key = value.toLowerCase();
+      if (seen.has(key)) return false;
+
+      seen.add(key);
+      return true;
+    })
+    .join(" / ");
 }
 
 function highlighted(question: Question, indexes: number[]) {
@@ -58,6 +87,12 @@ export function givenText(question: Question): string {
     case "mcq":
       return typeof answer === "number"
         ? clip(optionLabel(question, answer))
+        : EMPTY;
+
+    case "multi":
+      return Array.isArray(answer)
+        ? letterList(answer.filter((value): value is number => typeof value === "number")) ||
+            EMPTY
         : EMPTY;
 
     case "truefalse":
@@ -86,11 +121,14 @@ export function keyText(question: Question): string | null {
     case "mcq":
       return clip(optionLabel(question, question.correctAnswer));
 
+    case "multi":
+      return letterList(question.correctAnswers) || EMPTY;
+
     case "truefalse":
       return question.correctAnswer ? "TRUE" : "FALSE";
 
     case "short":
-      return clip(question.correctAnswer) || EMPTY;
+      return clip(shortKey(question)) || EMPTY;
 
     case "error-highlight":
       return clip(highlighted(question, question.correctHighlights)) || EMPTY;

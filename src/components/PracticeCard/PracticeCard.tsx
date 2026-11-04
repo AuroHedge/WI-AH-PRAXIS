@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
 import type { Paper, PaperSection } from "../../types/paper";
-import { getPracticeStats } from "../../lib/paperStats";
+import { getPracticeStats, practiceStorageId } from "../../lib/paperStats";
+import { taskWord } from "../../lib/plural";
 import { loadProgress } from "../../lib/storage";
 
 import "./PracticeCard.css";
@@ -15,8 +16,7 @@ type Props = {
 };
 
 export default function PracticeCard({ paper, section, index }: Props) {
-  const key = `${paper.id}-${section.id}`;
-  const saved = loadProgress(`practice-${key}`);
+  const saved = loadProgress(practiceStorageId(paper, section.id));
   const stats = getPracticeStats(paper, section);
 
   const minutes = (() => {
@@ -40,7 +40,7 @@ export default function PracticeCard({ paper, section, index }: Props) {
       <h3>{title}</h3>
 
       <p>
-        {stats.total} {stats.total === 1 ? "задание" : "заданий"}
+        {stats.total} {taskWord(stats.total)}
         {minutes > 0 ? ` · ~${minutes} мин` : ""}
       </p>
 

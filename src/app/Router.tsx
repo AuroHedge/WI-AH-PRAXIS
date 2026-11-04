@@ -28,11 +28,9 @@ import NotFound from "../views/NotFound";
  * section's answers and position.
  */
 function PaperRoute() {
-  const { attemptId, paperId, sectionId } = useParams();
+  const { paperId, sectionId } = useParams();
 
-  return (
-    <PaperView key={`${paperId ?? ""}/${sectionId ?? attemptId ?? ""}`} />
-  );
+  return <PaperView key={`${paperId ?? ""}/${sectionId ?? ""}`} />;
 }
 
 export default function Router() {
@@ -50,7 +48,7 @@ export default function Router() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/modules" element={<Modules />} />
               <Route path="/papers" element={<Papers />} />
-              <Route path="/paper/:attemptId" element={<PaperRoute />} />
+              <Route path="/paper/:paperId" element={<PaperRoute />} />
               <Route
                 path="/practice/:paperId/:sectionId"
                 element={<PaperRoute />}

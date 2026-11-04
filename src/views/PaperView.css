@@ -1954,6 +1954,7 @@
    ------------------------------------------------------------ */
 
 .paper-view .mcq-option,
+.paper-view .multi-option,
 .paper-view .mcq-letter,
 .paper-view .letter-tile,
 .paper-view .letter-tile-mark,
@@ -1964,6 +1965,9 @@
 .paper-view .eh-sentence,
 .paper-view .transformation-row,
 .paper-view .correction-row,
+.paper-view .match-row,
+.paper-view .choice-gap-option,
+.paper-view .task-context,
 .paper-view .qp-bank {
   background: rgba(var(--elevated-rgb), 0.185);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
@@ -1985,6 +1989,10 @@
    opaque hole in the watermark. */
 .paper-view .mcq-option.is-selected,
 .paper-view .mcq-option.is-selected .mcq-letter,
+.paper-view .multi-option.is-selected,
+.paper-view .multi-option.is-selected .multi-box,
+.paper-view .match-letter.is-selected,
+.paper-view .choice-gap-option.is-selected,
 .paper-view .letter-tile.is-selected,
 .paper-view .letter-tile.is-selected .letter-tile-mark,
 .paper-view .tf-btn--true.is-selected,

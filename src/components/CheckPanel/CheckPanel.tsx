@@ -37,7 +37,16 @@ export default function CheckPanel({ onRestart }: Props) {
       ? 0
       : Math.round((attempt.correct / attempt.graded) * 100);
 
+  /**
+   * Unanswered questions are graded wrong on purpose — a half-blank paper is not
+   * a good paper. But they are not *mistakes*, and the strip sits over the run
+   * the student just sat, so they are counted apart from the answers that were
+   * actually wrong.
+   */
   const wrong = attempt.results.filter((row) => row.correct === false).length;
+
+  const skipped = Math.max(0, attempt.graded - attempt.answered);
+  const mistakes = Math.max(0, wrong - skipped);
 
   const sameScope = attempts.filter(
     (row) =>
@@ -90,7 +99,7 @@ export default function CheckPanel({ onRestart }: Props) {
           {attempt.answered} / {attempt.total} отвечено
         </span>
 
-        <span>{wrong === 0 ? "без ошибок" : `${wrong} ошибочных`}</span>
+        <span>{mistakes === 0 ? "без ошибок" : `${mistakes} ошибочных`}</span>
 
         <span>{formatSpent(attempt.spentSec)}</span>
 

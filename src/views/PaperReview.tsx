@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Check, ChevronRight, X } from "lucide-react";
 
-import { papers } from "../content";
+import { paperById } from "../content";
 import { useAllAttempts } from "../lib/attemptStore";
 import type { Attempt, AttemptResult } from "../lib/attemptStore";
 import type { Paper, PaperSection, Question } from "../types/paper";
@@ -158,8 +158,8 @@ export default function PaperReview() {
   );
 
   const paper = useMemo(
-    () => papers.find((item) => item.id === attempt?.paperId) ?? null,
-    [attempt?.paperId]
+    () => (attempt ? paperById(attempt.paperId) ?? null : null),
+    [attempt]
   );
 
   const sections = useMemo(
@@ -295,16 +295,25 @@ export default function PaperReview() {
                       </div>
                     </div>
 
-                    {question?.prompt ? (
+                    {question?.context || question?.prompt ? (
                       <details className="review-task">
                         <summary className="review-task-toggle">
                           Показать задание
                         </summary>
 
-                        <QuestionPrompt
-                          text={question.prompt}
-                          className="review-prompt"
-                        />
+                        {question.context ? (
+                          <QuestionPrompt
+                            text={question.context}
+                            className="review-context"
+                          />
+                        ) : null}
+
+                        {question.prompt ? (
+                          <QuestionPrompt
+                            text={question.prompt}
+                            className="review-prompt"
+                          />
+                        ) : null}
                       </details>
                     ) : null}
                   </li>

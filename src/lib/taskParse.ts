@@ -75,8 +75,10 @@ export type CorrectionRow = {
  * every line — one request instead of fifteen near-identical ones.
  */
 export function correctionRows(items: ShortQuestion[]): CorrectionRow[] {
-  const last = clean(items[items.length - 1]?.prompt);
-  const body = last.split("\n");
+  const lead = items[0];
+  const last = items[items.length - 1];
+  const raw = clean(lead?.context ?? last?.prompt);
+  const body = raw.split("\n");
   const heading = body.findIndex((line) => /^#\s+/.test(line.trim()));
 
   const textByNumber = new Map<number, string>();
@@ -233,6 +235,8 @@ export type GapRow = { number: number; question?: ShortQuestion; cue: string };
 
 export type WordFormationTask = {
   instructions: string[];
+  /** Passage title ("Five horror film clichés"), when the text carries one. */
+  title?: string;
   /** Passage with `(n) ____` markers and cue words stripped. */
   passage: string;
   gaps: GapRow[];
@@ -240,7 +244,8 @@ export type WordFormationTask = {
 };
 
 export function wordFormationTask(items: ShortQuestion[]): WordFormationTask {
-  const raw = clean(items[items.length - 1]?.prompt);
+  const lead = items[0];
+  const raw = clean(lead?.context || items[items.length - 1]?.prompt);
   const rows = raw.split("\n");
 
   const answerIndex = rows.findIndex((line) => /^Answer:\s*"/.test(line.trim()));
@@ -248,16 +253,43 @@ export function wordFormationTask(items: ShortQuestion[]): WordFormationTask {
   const exampleLine = rows
     .slice(0, Math.max(answerIndex, 0))
     .reverse()
-    .find((line) => /\d\)\s*_+/.test(line));
+    .find((line) => /\(\d\)\s*_+/.test(line));
 
-  const exampleCue = exampleLine?.match(/\[([^\]]+)\]/)?.[1];
+  const exampleCue = exampleLine?.match(/\[([^\]]+)\]\s*$/)?.[1];
   const exampleAnswer = rows[answerIndex]?.match(/"([^"]+)"/)?.[1];
 
-  const passage = rows
-    .slice(answerIndex + 1)
-    .filter((line) => line.trim() && !/^\s*Comment\s*:/i.test(line))
+  /**
+   * The passage is every line of the shared context that is not the instruction
+   * block and not the worked example ("0. … (0) ____ [CUE]" plus its Answer
+   * line). The heading above it stays: it is the passage's title.
+   */
+  const exampleStart = rows.findIndex((line) => /^0{1,2}\.\s+/.test(line.trim()));
+
+  const body = rows.filter((line, index) => {
+    const trimmed = line.trim();
+
+    if (/^\s*[|<]/.test(line)) return false;
+    if (/^Answer:\s*"/i.test(trimmed)) return false;
+    if (exampleStart !== -1 && index >= exampleStart && index <= answerIndex) {
+      return false;
+    }
+
+    return true;
+  });
+
+  /**
+   * A leading "# Title" line names the passage. It is lifted out so the
+   * renderer can print it as a heading rather than as the first line of body
+   * text; everything after it is the text with its gaps.
+   */
+  const heading = body.find((line) => /^#{1,2}\s+/.test(line.trim()));
+  const title = heading?.trim().replace(/^#{1,2}\s+/, "");
+
+  const passage = body
+    .filter((line) => line !== heading)
+    .map((line) => line.replace(/^#{1,2}\s+/, ""))
     .join("\n")
-    .replace(/\s*\[[^\]]+\]\s*$/, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 
   const gaps: GapRow[] = items.map((question) => {
@@ -273,7 +305,8 @@ export function wordFormationTask(items: ShortQuestion[]): WordFormationTask {
   });
 
   return {
-    instructions: taskInstructions(raw),
+    instructions: taskInstructions(items[0]?.prompt),
+    title,
     passage,
     gaps,
     example:
@@ -288,6 +321,90 @@ export function wordFormationTask(items: ShortQuestion[]): WordFormationTask {
           }
         : undefined,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Task 4 — matching (items 1–10 to phenomena A–N)                     */
+/* ------------------------------------------------------------------ */
+
+export type MatchRow = { question: ShortQuestion; number: number; label: string };
+
+/** The A)–N) bank of a passage/bank block, in order. */
+export function bankOptions(
+  text: string | undefined
+): Array<{ letter: string; text: string }> {
+  const items: Array<{ letter: string; text: string }> = [];
+
+  for (const line of lines(text)) {
+    const match = line.match(/^([A-N])\)\s+(.+)$/);
+
+    if (match && !items.some((item) => item.letter === match[1])) {
+      items.push({ letter: match[1], text: match[2] });
+    }
+  }
+
+  return items;
+}
+
+/**
+ * Rows of a matching task. The item name may sit in the question's own prompt
+ * ("1. Greenwich") or in the shared numbered list in `context`; reading gaps
+ * have neither, so their rows carry just a number.
+ */
+export function matchRows(items: ShortQuestion[]): MatchRow[] {
+  const lead = items[0];
+
+  if (!lead) return [];
+
+  const last = items[items.length - 1];
+  const source = last.context ?? lead.context ?? "";
+  const textByNumber = new Map<number, string>();
+
+  lines(source).forEach((line) => {
+    const match = line.match(/^(\d{1,2})\.\s+(.+)$/);
+    if (!match) return;
+
+    const number = Number(match[1]);
+    if (number > 0 && !textByNumber.has(number)) {
+      textByNumber.set(number, match[2]);
+    }
+  });
+
+  return items.map((question) => {
+    const number = idNumber(question.id);
+
+    return {
+      question,
+      number,
+      label: numberedText(question.prompt, number) || textByNumber.get(number) || "",
+    };
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Answer table — a list of prompts each answered in its own field      */
+/* ------------------------------------------------------------------ */
+
+export type TableRow = { question: ShortQuestion; number: number; label: string };
+
+/**
+ * The label of a table item is the last plain line of its prompt: the word to
+ * give an antonym for ("danger"), or the line of a poem to finish. Its number
+ * is the question id, shown in a separate column.
+ */
+export function tableRows(items: ShortQuestion[]): TableRow[] {
+  return items.map((question) => {
+    const label = lines(question.prompt)
+      .filter((line) => !line.startsWith("|"))
+      .pop() ?? "";
+
+    return {
+      question,
+      number: idNumber(question.id),
+      // The number is shown in its own column, so drop any "3. " prefix.
+      label: label.replace(/^\d{1,2}\.\s+/, ""),
+    };
+  });
 }
 
 /* ------------------------------------------------------------------ */

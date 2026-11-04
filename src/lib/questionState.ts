@@ -8,6 +8,9 @@ export function isAnswered(q: Question) {
     case "mcq":
       return a !== null && a !== undefined;
 
+    case "multi":
+      return Array.isArray(a) && a.length > 0;
+
     case "truefalse":
       return a === true || a === false;
 

@@ -27,9 +27,8 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 `paperId/sectionId` changes, so switching section starts from that section's own
 saved state instead of inheriting the previous one.
 
-Note: the route segment is called `attemptId` for historical reasons; it receives
-the **paper id** (`/paper/municipal-2024`). In `PaperView` the presence of
-`sectionId` is what distinguishes practice from a mock — not the route name.
+Note: `/paper/:paperId` is the timed mock; the presence of `sectionId` in
+`/practice/:paperId/:sectionId` is what distinguishes practice from a mock.
 
 ## Shell
 
@@ -108,11 +107,20 @@ steps get `rangeLabel` equal to the task number ("1"), single questions keep
 their own id ("2.7").
 
 **Rendering.** `src/components/QuestionRenderer/QuestionRenderer.tsx` dispatches
-on `question.type`: `mcq`, `short`, `long`, `truefalse`, `error-highlight`,
-`none`. Grouped steps go through `TaskGroup.tsx`, which recognises specific task
-shapes (line correction, sentence transformation, word formation) and renders a
-purpose-built table for each. `QuestionPrompt.tsx` renders the shared prompt
-markup.
+on `question.type`: `mcq`, `multi`, `short`, `long`, `truefalse`,
+`error-highlight`, `none`. Grouped steps go through `TaskGroup.tsx`, which
+recognises the task shapes (line correction, sentence transformation, word
+formation, table, matching, cloze-with-options) and renders a purpose-built
+layout for each. `QuestionPrompt.tsx` renders the shared prompt markup, and
+`TaskContext.tsx` prints a grouped task's `context` (passage, bank, word box)
+once above the items.
+
+`QuestionRenderer.css` holds the widget styles. It is imported from
+`src/views/PaperView.tsx` — the exam page is the only place an answer surface is
+rendered, and `PaperView.css` refines the widgets afterwards. Do not move that
+import into `QuestionRenderer.tsx`: the file is not reachable from the entry
+graph on its own, and an orphaned stylesheet means every widget renders
+unstyled.
 
 **Prompt parsing.** `src/lib/taskParse.ts` turns the prompt convention into
 structured rows. It is intentionally tolerant: it matches numbered lines rather
@@ -179,10 +187,14 @@ paper header, where the student already looks for section and time.
 `paper-top` wraps `CheckPanel` and `.paper-header-bar` in one `position: sticky;
 top: 0` glass sheet, so the score stays on screen while the student walks the
 keys. The strip itself is two lines: percent + fraction + EduXP award + actions,
-then a muted facts line (scope, answered/total, wrong count, time, attempt
-number). It is a summary, not a report — the `AnswerKey` under each task carries
-the per-question detail, and a second mistakes table would be the same data
-twice.
+then a muted facts line (scope, answered/total, mistakes, time, attempt number).
+It is a summary, not a report — the `AnswerKey` under each task carries the
+per-question detail, and a second mistakes table would be the same data twice.
+
+"Wrong" and "skipped" are counted apart. Unanswered questions grade as wrong on
+purpose — a half-blank paper is not a good paper — but they are not mistakes, and
+a mostly empty run reporting "11 ошибочных" after one item is answered reads as a
+bug rather than a verdict. `mistakes = wrong − (graded − answered)`.
 
 ### Watermark
 
@@ -301,6 +313,8 @@ There is no Redux/Zustand. State is module-level stores plus context:
 | `lib/levels.ts`       | pure functions, no state         | none — XP maths and the ladder only      |
 | `lib/grading.ts`      | pure functions, no state         | none — grades one question against its key |
 | `lib/storage.ts`      | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
+| `lib/paperStats.ts`   | pure functions, no state         | reads progress through `paperStorageIds` |
+| `lib/plural.ts`       | pure functions, no state         | none — Russian plural forms              |
 | `lib/reviewStore.ts`  | tiny `useSyncExternalStore`      | none — the current review, in memory     |
 | `auth/AuthContext`    | React context                    | server session cookie                   |
 
@@ -353,15 +367,16 @@ counter:
 | Answer (any)       | 6       | Practice that goes wrong still counts |
 | Focus minute       | 1       | A trickle; five hours at the timer must not outrank one run through the paper |
 
-Calibration against the 74 tasks that exist today: a first run through the paper
-with ~60% accuracy pays ≈ 1 950 XP (answers plus focus minutes) — just under
-level 2, i.e. one solid week. A flawless run pays ≈ 2 800. A rerun of the same
-paper pays only ≈ 450 XP plus focus minutes, because the accuracy bonus is capped
-by `solved`, so the ladder cannot be farmed from the one paper that exists.
+Calibration against the 233 tasks across the three papers: a first run through
+one paper with ~60% accuracy pays ≈ 1 950 XP (answers plus focus minutes) — just
+under level 2, i.e. one solid week. A flawless run pays ≈ 2 800. A rerun of the
+same paper pays only ≈ 450 XP plus focus minutes, because the accuracy bonus is
+capped by `solved`, so the ladder cannot be farmed by re-checking one mock.
 
 That cap is also the honest limit of the ladder today: past the first run, XP
 comes almost entirely from `answered` and focus minutes, so levels beyond ~3 are
-reachable by steady practice but not by re-checking the same mock.
+reachable by steady practice across the three papers rather than by re-checking
+the same mock.
 
 Awards happen through `lib/levelStore.ts` only, and **only when the run is
 completed**:

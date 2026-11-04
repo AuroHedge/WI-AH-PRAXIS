@@ -6,12 +6,16 @@ import type {
 } from "../../types/paper.ts";
 
 import QuestionRenderer from "./QuestionRenderer";
+import TaskContext from "./TaskContext";
 
 import TrueFalseTask from "../../types/TrueFalseTask";
 import McqTask from "../../types/McqTask";
+import ClozeChoiceTask from "../../types/ClozeChoiceTask";
 import CorrectionTask from "../../types/CorrectionTask";
 import TransformationTask from "../../types/TransformationTask";
 import WordFormationTask from "../../types/WordFormationTask";
+import TableTask from "../../types/TableTask";
+import MatchTask from "../../types/MatchTask";
 
 type Props = {
   questions: Question[];
@@ -20,27 +24,49 @@ type Props = {
 
 /**
  * A run of questions sharing one `task` id, rendered as a single page. The
- * layout is inferred from the question types and the prompt markup, so the
- * content stays plain text:
+ * layout is inferred from the question types, the optional `format` on a short
+ * task, and the prompt markup, so the content stays plain text:
  *
  *   all truefalse             → straight TRUE/FALSE list
  *   all mcq                   → stems with options, one audio slot
+ *   all mcq + gapped context  → passage with a picker under every gap
+ *   short + format "table"    → numbered prompt | input rows
+ *   short + format "match"    → items 1–10 each pick a letter A–N
  *   short + "V as a tick"     → line-correction table (passage | input)
  *   short + "complete the 2nd"→ sentence transformation
  *   anything else             → cloze passage with inline gaps
+ *
+ * Shared material (a reading passage, a sentence bank) lives in the first
+ * question's `context` and prints once above the inputs.
  */
+const isCorrection = (text: string) => /letter "V" as a tick/i.test(text);
+
 export default function TaskGroup({ questions, setAnswer }: Props) {
   if (questions.every((question) => question.type === "truefalse")) {
     return (
-      <TrueFalseTask
-        items={questions as TrueFalseQuestion[]}
-        setAnswer={setAnswer}
-      />
+      <>
+        <TaskContext question={questions[0]} />
+        <TrueFalseTask
+          items={questions as TrueFalseQuestion[]}
+          setAnswer={setAnswer}
+        />
+      </>
     );
   }
 
   if (questions.every((question) => question.type === "mcq")) {
-    return <McqTask items={questions as MCQQuestion[]} setAnswer={setAnswer} />;
+    const mcqs = questions as MCQQuestion[];
+
+    if (mcqs[0]?.context && /\(\d{1,2}\)\s*_{2,}/.test(mcqs[0].context)) {
+      return <ClozeChoiceTask items={mcqs} setAnswer={setAnswer} />;
+    }
+
+    return (
+      <>
+        <TaskContext question={questions[0]} />
+        <McqTask items={mcqs} setAnswer={setAnswer} />
+      </>
+    );
   }
 
   const shorts = questions.filter(
@@ -48,9 +74,19 @@ export default function TaskGroup({ questions, setAnswer }: Props) {
   );
 
   if (shorts.length === questions.length && shorts.length > 0) {
-    const prompt = shorts[0].prompt ?? "";
+    const first = shorts[0];
 
-    if (/letter "V" as a tick/i.test(prompt)) {
+    if (first.format === "table") {
+      return <TableTask items={shorts} setAnswer={setAnswer} />;
+    }
+
+    if (first.format === "match") {
+      return <MatchTask items={shorts} setAnswer={setAnswer} />;
+    }
+
+    const prompt = first.prompt ?? "";
+
+    if (isCorrection(prompt)) {
       return <CorrectionTask items={shorts} setAnswer={setAnswer} />;
     }
 
@@ -65,6 +101,7 @@ export default function TaskGroup({ questions, setAnswer }: Props) {
   // one-question renderer stacked in order.
   return (
     <div className="question-body">
+      <TaskContext question={questions[0]} />
       {questions.map((question) => (
         <QuestionRenderer
           key={question.id}

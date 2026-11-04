@@ -1,5 +1,6 @@
 import type { Paper, PaperSection } from "../types/paper";
 import type { PaperProgress } from "./storage";
+import { paperStorageIds } from "../content";
 import { isAnswered } from "./questionState";
 import { loadProgress } from "./storage";
 
@@ -20,6 +21,27 @@ export type PaperStat = {
   minutes: number;
   sections: SectionStat[];
 };
+
+/** Opens a paper's saved progress, falling back to an id it was renamed from. */
+export function loadPaperProgress(paper: Paper): PaperProgress | null {
+  for (const id of paperStorageIds(paper)) {
+    const progress = loadProgress(id);
+    if (progress) return progress;
+  }
+
+  return null;
+}
+
+/**
+ * Storage slot for a single-section run. A renamed paper keeps practising in
+ * the slot it already has, so a half-finished section is not reset to zero by
+ * the rename; otherwise the current id names a fresh slot.
+ */
+export function practiceStorageId(paper: Paper, sectionId: string): string {
+  const slots = paperStorageIds(paper).map((id) => `practice-${id}-${sectionId}`);
+
+  return slots.find((slot) => loadProgress(slot)) ?? slots[0];
+}
 
 /** Sections carry their duration in the title, e.g. "Reading (45 min)". */
 function minutesOf(section: PaperSection) {
@@ -82,7 +104,11 @@ export function getPracticeStats(
   paper: Paper,
   section: PaperSection
 ): SectionStat & { progress: number } {
-  const saved = loadProgress(`practice-${paper.id}-${section.id}`);
+  // A renamed paper keeps its practice runs under the old id as well.
+  const saved = paperStorageIds(paper)
+    .map((id) => loadProgress(`practice-${id}-${section.id}`))
+    .find(Boolean);
+
   const questions = section.questions.filter(
     (question) => question.type !== "none"
   );
@@ -112,7 +138,7 @@ export function getPracticeStats(
  * mode, so the dashboard reflects practice runs too.
  */
 export function getCombinedStats(paper: Paper): PaperStat {
-  const mock = getPaperStats(paper, loadProgress(paper.id));
+  const mock = getPaperStats(paper, loadPaperProgress(paper));
 
   const sections = mock.sections.map((section) => {
     const source = paper.sections.find((entry) => entry.id === section.id);

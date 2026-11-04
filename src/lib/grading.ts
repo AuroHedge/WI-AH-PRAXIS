@@ -1,4 +1,4 @@
-import type { Question, PaperSection } from "../types/paper";
+import type { Question, PaperSection, ShortQuestion } from "../types/paper";
 
 import { isAnswered } from "./questionState";
 import { highlightList } from "./userAnswer";
@@ -26,6 +26,11 @@ function normalize(value: string) {
     .trim();
 }
 
+/** Every accepted spelling of a short answer, normalized in one place. */
+function acceptedKeys(question: ShortQuestion): string[] {
+  return [question.correctAnswer, ...(question.accept ?? [])].map(normalize);
+}
+
 /**
  * `true` / `false` for a gradeable question, `undefined` when the content has
  * no key (the long Writing task) or the question is a `none` divider.
@@ -37,6 +42,20 @@ export function isCorrect(question: Question): boolean | undefined {
     case "mcq":
       return typeof answer === "number" ? answer === question.correctAnswer : false;
 
+    case "multi": {
+      if (!Array.isArray(answer)) return false;
+
+      const picked = [...new Set(answer.filter((v) => typeof v === "number"))].sort(
+        (a, b) => a - b
+      );
+      const expected = [...new Set(question.correctAnswers)].sort((a, b) => a - b);
+
+      return (
+        picked.length === expected.length &&
+        expected.every((value, index) => value === picked[index])
+      );
+    }
+
     case "truefalse":
       return answer === true || answer === false
         ? answer === question.correctAnswer
@@ -44,7 +63,7 @@ export function isCorrect(question: Question): boolean | undefined {
 
     case "short":
       return typeof answer === "string" && answer.trim()
-        ? normalize(answer) === normalize(question.correctAnswer)
+        ? acceptedKeys(question).includes(normalize(answer))
         : false;
 
     case "error-highlight": {

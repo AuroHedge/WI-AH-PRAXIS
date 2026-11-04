@@ -31,11 +31,14 @@ export default function TrueFalseTask({ items, setAnswer }: Props) {
   };
 
   const instructions = taskInstructions(items[0]?.prompt).join(" ");
+  const hasAudio = /<audiofile>/i.test(items[0]?.prompt ?? "");
 
   return (
     <div className="question-body">
       <QuestionPrompt
-        text={`${instructions ? `| ${instructions}\n\n` : ""}<audiofile>`}
+        text={`${instructions ? `| ${instructions}\n\n` : ""}${
+          hasAudio ? "<audiofile>" : ""
+        }`}
       />
 
       <div className="tf-task">

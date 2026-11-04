@@ -1,7 +1,14 @@
 export type BaseQuestion = {
   id: string;
   title: string;
-  type: "mcq" | "short" | "long" | "truefalse" | "error-highlight" | "none";
+  type:
+    | "mcq"
+    | "multi"
+    | "short"
+    | "long"
+    | "truefalse"
+    | "error-highlight"
+    | "none";
 
   /**
    * Groups consecutive questions that belong to the same numbered exam task.
@@ -9,6 +16,13 @@ export type BaseQuestion = {
    * of inputs (e.g. all ten TRUE/FALSE statements of Listening Task 1).
    */
   task?: string;
+
+  /**
+   * Shared material printed once above a grouped task: a reading passage, a
+   * sentence bank, the box of words for a gap fill. Lives on the first question
+   * of the group; every item still carries its own prompt.
+   */
+  context?: string;
 
   /**
    * Whatever the task renderer stores: a string, a number, a boolean, a map of
@@ -26,15 +40,39 @@ export type MCQQuestion = BaseQuestion & {
   correctAnswer: number;
 };
 
+/**
+ * "Mark all the people who …" — several options are right at once.
+ *
+ * The key is a set, so the verdict is all-or-nothing: the selection has to
+ * match exactly. Partial credit would need a points model the paper does not
+ * have (every other item is worth one question), and silently rounding a
+ * half-right set to "correct" would flatter the score.
+ */
+export type MultiQuestion = BaseQuestion & {
+  type: "multi";
+  prompt?: string;
+  options: string[];
+  correctAnswers: number[];
+};
+
 export type ShortQuestion = BaseQuestion & {
   type: "short";
   prompt?: string;
   correctAnswer: string;
   /**
-   * Render as a grid of letter widgets instead of a text field — used by
-   * tasks that say "enter the capital letter of the sentence you chose".
+   * Other spellings/wording the official key also accepts, e.g. "psychopath" /
+   * "psycho" or "went on to become" / "went on to be". Grading accepts any of
+   * them; the key panel prints them joined with " / ".
    */
-  format?: "letters";
+  accept?: string[];
+  /**
+   * How to render a grouped set of short answers:
+   *
+   *   "letters" a grid of A–K sentence cards (choose the sentence for a gap);
+   *   "table"   numbered prompt | input rows (antonyms, poem lines);
+   *   "match"   items 1–10 pick a letter from a shared A–N bank.
+   */
+  format?: "letters" | "table" | "match";
 };
 
 export type LongQuestion = BaseQuestion & {
@@ -62,6 +100,7 @@ export type NoQuestion = BaseQuestion & {
 
 export type Question =
   | MCQQuestion
+  | MultiQuestion
   | ShortQuestion
   | LongQuestion
   | TrueFalseQuestion
@@ -79,6 +118,13 @@ export interface PaperSection {
 
 export interface Paper {
   id: string;
+
+  /**
+   * Ids this paper was stored under before the library grew. Saved progress and
+   * attempt history written under an old id must still resolve, so lookups walk
+   * this list too.
+   */
+  legacyIds?: string[];
 
   title: string;
 

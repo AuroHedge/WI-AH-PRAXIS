@@ -161,7 +161,10 @@ Papers live in `src/content/papers/*.ts` as typed objects and are registered in
 `src/content/index.ts`. They are bundled at build time — no CMS, no fetch. The
 trade-off is deliberate: content is versioned with the code, typechecked, and
 cannot drift from the renderer that understands its markup. Adding a paper means
-editing one array and redeploying. See [content.md](content.md).
+editing one array and redeploying. Shared task shapes are built with
+`src/content/papers/authoring.ts` rather than hand-written objects, and a renamed
+paper keeps its old ids in `legacyIds` so stored progress still resolves. See
+[content.md](content.md).
 
 ## Directory map
 

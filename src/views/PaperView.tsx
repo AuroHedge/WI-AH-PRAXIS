@@ -12,10 +12,16 @@ import opriLogo from "../assets/opri site.svg";
 
 import "./PaperView.css";
 
-import municipal2025 from "../content/papers/municipal2025";
+import { paperById, papers } from "../content";
 
 import QuestionRenderer from "../components/QuestionRenderer/QuestionRenderer";
 import GroupedTask from "../components/QuestionRenderer/TaskGroup";
+import TaskContext from "../components/QuestionRenderer/TaskContext";
+
+// Base widget styles. Imported here rather than in `QuestionRenderer.tsx`
+// because `PaperView.css` is the file that refines them for the exam page, and
+// this is the only page that renders an answer surface.
+import "../components/QuestionRenderer/QuestionRenderer.css";
 
 import { isAnswered } from "../lib/questionState";
 import { getPrefs } from "../lib/prefs";
@@ -23,6 +29,7 @@ import { notify } from "../lib/notify";
 import { playCue } from "../lib/uiSound";
 import { TIMER_NOTIFICATIONS } from "../content/notifications";
 import { loadProgress, saveProgress } from "../lib/storage";
+import { loadPaperProgress, practiceStorageId } from "../lib/paperStats";
 import { useCopyGuard } from "../lib/useCopyGuard";
 import { setQuiet } from "../lib/quiet";
 import { gradeSection } from "../lib/grading";
@@ -64,12 +71,18 @@ export default function PaperView() {
 
   const navigate = useNavigate();
 
-  // `/paper/:attemptId` is the timed mock; `/practice/:paperId/:sectionId`
+  // `/paper/:paperId` is the timed mock; `/practice/:paperId/:sectionId`
   // opens one section with the timer disabled.
-  const { sectionId } = useParams();
+  const { paperId, sectionId } = useParams();
 
   const isPractice = Boolean(sectionId);
-  const paper = municipal2025;
+
+  // Unknown id in the URL: fall back to the first paper rather than crashing,
+  // and let the effect below send the reader back to the list.
+  const resolved = paperById(paperId ?? "");
+  const paper = resolved ?? papers[0];
+
+  const missingPaper = !resolved;
 
   const practiceSection = isPractice
     ? paper.sections.find((section) => section.id === sectionId)
@@ -80,8 +93,10 @@ export default function PaperView() {
   const missingPracticeSection = isPractice && !practiceSection;
 
   useEffect(() => {
-    if (missingPracticeSection) navigate("/papers", { replace: true });
-  }, [missingPracticeSection, navigate]);
+    if (missingPaper || missingPracticeSection) {
+      navigate("/papers", { replace: true });
+    }
+  }, [missingPaper, missingPracticeSection, navigate]);
 
   /** Single-section slice of the paper used for practice runs. */
   const activePaper = useMemo(() => {
@@ -92,10 +107,10 @@ export default function PaperView() {
 
   /** Practice runs keep their own progress slot per section. */
   const storageId = isPractice
-    ? `practice-${paper.id}-${practiceSection?.id ?? sectionId}`
+    ? practiceStorageId(paper, practiceSection?.id ?? sectionId ?? "")
     : paper.id;
 
-  const saved = loadProgress(storageId);
+  const saved = isPractice ? loadProgress(storageId) : loadPaperProgress(paper);
 
   const [paperState, setPaperState] = useState(() => structuredClone(activePaper));
   const [sectionIndex, setSectionIndex] = useState(
@@ -543,7 +558,7 @@ export default function PaperView() {
    * back to zero — the snapshot tracks the furthest the user has reached.
    */
   function snapshotCounts() {
-    const previous = loadProgress(storageId);
+    const previous = isPractice ? loadProgress(storageId) : loadPaperProgress(paper);
 
     const perSection = sectionAnsweredCounts.map((count, index) =>
       Math.max(count, previous?.sectionAnswered?.[index] ?? 0)
@@ -950,10 +965,17 @@ export default function PaperView() {
                   setAnswer={setAnswer}
                 />
               ) : (
-                <QuestionRenderer
-                  question={currentQuestion}
-                  setAnswer={setAnswer}
-                />
+                <>
+                  {/* A single question can still carry shared material (a
+                      reading passage several items refer to), which prints
+                      above the inputs exactly as it does in a grouped task. */}
+                  <TaskContext question={currentQuestion} />
+
+                  <QuestionRenderer
+                    question={currentQuestion}
+                    setAnswer={setAnswer}
+                  />
+                </>
               )}
             </div>
 

@@ -25,10 +25,16 @@ export default function McqTask({ items, setAnswer }: Props) {
     setAnswer(next);
   };
 
+  // Listening tasks carry an audio slot; a reading one must not.
+  const hasAudio = /<audiofile>/i.test(items[0]?.prompt ?? "");
+  const instructions = taskInstructions(items[0]?.prompt).join(" ");
+
   return (
     <div className="question-body">
       <QuestionPrompt
-        text={`| ${taskInstructions(items[0]?.prompt).join(" ")}\n\n<audiofile>`}
+        text={`${instructions ? `| ${instructions}\n\n` : ""}${
+          hasAudio ? "<audiofile>" : ""
+        }`}
       />
 
       <div className="mcq-task">

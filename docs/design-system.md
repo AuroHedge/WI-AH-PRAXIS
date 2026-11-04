@@ -224,8 +224,9 @@ Two documented exceptions, where translucency earns its keep:
    they use the same recipe plus a per-variant tinted border and halo.
 
 A third, narrower case: **answer controls inside a task** (`.mcq-option`,
-`.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`, `.eh-sentence`,
-`.transformation-row`, `.correction-row`, `.qp-bank`) are liquid glass —
+`.multi-option`, `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`,
+`.eh-sentence`, `.transformation-row`, `.correction-row`, `.match-row`,
+`.choice-gap-option`, `.task-context`, `.qp-bank`) are liquid glass —
 `rgba(var(--elevated-rgb), 0.185)` plus `blur(10px) saturate(1.15)`. The reason is
 the watermark: a solid control punches an opaque hole through the OPRI mark
 behind it, so the controls let it read through. The fill has been walked on
@@ -235,6 +236,12 @@ row read as a hole in the card, `0.24` was a touch too opaque over the mark, and
 `0.21` still read as a box on the lighter themes. Legibility is held by the
 blur, not the fill. This applies only inside `.paper-view`; it is not a general
 "make inputs glassy" rule.
+
+The grouped task contexts (`.task-context`) and the matching/cloze rows are on
+the same list: a reading passage sits directly over the mark, and a solid box
+under it would cut the artwork in half. Selected states stay on the list too —
+`is-selected` adds a tint, never an opaque fill, or checking an option would
+punch the hole back open.
 
 A fourth exception: the **two amber dashboard panels** — the **EduXP panel**
 (`.panel.eduxp-panel`) and the **focus timer** (`.dash-focus.panel`). Both use an
@@ -459,3 +466,11 @@ and both purely additive:
 4. Add focus-visible styles; the codebase uses a 2px `--accent-hover` outline with
    an offset.
 5. No gradients. If you think you need one, re-read the surfaces section.
+
+The exam widgets are the exception to rule 1: they live in `src/types/` and their
+styles sit together in
+`src/components/QuestionRenderer/QuestionRenderer.css`, because they are one
+family that has to stay visually consistent and are refined afterwards by
+`PaperView.css`. That stylesheet is imported from `src/views/PaperView.tsx`;
+importing it from a widget would leave it out of the bundle on the paper route
+and every answer control would render unstyled.

@@ -5,12 +5,25 @@ Papers are TypeScript modules in `src/content/papers/`, registered in
 
 ```ts
 import municipal2025 from "./papers/municipal2025";
+import municipal2025Nine from "./papers/municipal2025Nine";
+import municipal2025Eight from "./papers/municipal2025Eight";
 
-export const papers = [municipal2025];
+export const papers = [municipal2025, municipal2025Nine, municipal2025Eight];
 ```
 
-Order matters only for display: `papers[0]` is what the dashboard shows as
-"the current variant".
+The library holds three municipal-stage papers from the same year — 10–11, 9 and
+7–8 — so a student can sit the variant for their own grade. Order matters only
+for display: `papers[0]` is what the dashboard features as "the current
+variant". Hardest first, so the dashboard leads with the oldest student's paper.
+
+Two lookups walk the list rather than assuming one paper:
+
+- `paperById(id)` also matches `Paper.legacyIds`, so a renamed paper still
+  resolves from an old URL or a stored attempt row;
+- `paperStorageIds(paper)` returns every id its saved state may live under.
+
+Anything that reads progress or history by id must go through these — see
+[Renaming a paper](#renaming-a-paper).
 
 The resource library is content too, and follows the same rule: it is edited in
 `src/content/resources.ts` and ships with the build, so there is nothing to
@@ -25,10 +38,11 @@ what you get from the link rather than repeat its title. See
 
 ```ts
 interface Paper {
-  id: string;            // URL-safe, e.g. "municipal-2024"
+  id: string;            // URL-safe, e.g. "municipal-2025-10-11"
+  legacyIds?: string[];  // ids it was stored under before a rename
   title: string;         // "Муниципальный этап ВсОШ"
   year: number;
-  level: string;         // "10-11 классы"
+  level: string;         // "10–11 классы"
   duration: number;      // whole-paper clock, minutes
   sections: PaperSection[];
 }
@@ -50,7 +64,8 @@ dashboard to show per-section minutes.
 | `type`            | Fields                                          | Renderer                        |
 | ----------------- | ----------------------------------------------- | ------------------------------- |
 | `"mcq"`           | `options: string[]`, `correctAnswer: number`     | `types/MCQ`                     |
-| `"short"`         | `correctAnswer: string`, optional `format`       | `types/ShortAnswer` / `LetterChoice` |
+| `"multi"`         | `options: string[]`, `correctAnswers: number[]`  | `types/Multi`                   |
+| `"short"`         | `correctAnswer: string`, optional `accept`, `format` | `types/ShortAnswer` / `LetterChoice` / `TableTask` / `MatchTask` |
 | `"long"`          | — (free text, needs >5 chars to count as answered) | `types/LongAnswer`            |
 | `"truefalse"`     | `correctAnswer: boolean`                         | `types/TrueFalse`               |
 | `"error-highlight"` | `correctHighlights: number[]`                  | `types/ErrorHighlight`          |
@@ -66,11 +81,29 @@ Every question also has:
   for a grouped page; keep the `- Item N` suffix so the strip works.
 - `task` — optional grouping key. Consecutive questions with the same `task`
   collapse into one page (see `buildSteps` in `src/lib/taskSteps.ts`).
+- `context` — optional shared material (reading passage, sentence bank, word
+  box). Printed once above a grouped task by
+  `components/QuestionRenderer/TaskContext.tsx`; the renderers that already own
+  the context (`ClozeChoiceTask`, `WordFormationTask`) read it themselves.
 - `prompt` — the markup block, see below.
 - `userAnswer` — must be present as a literal; the renderer mutates it.
 
 `"none"` questions are section intro pages (rules, points, credits). They are
 excluded from every count in `getPaperStats`, so they never inflate the total.
+
+### Multiple answers
+
+Two shapes, deliberately different:
+
+- **Alternative spellings** — `accept?: string[]` on a `"short"` question. Every
+  entry is graded as equal to `correctAnswer`, after `normalize()` folds case,
+  spacing and trailing punctuation. Use it for answers the paper prints in more
+  than one form (`hurry` / `Hurry on`, `15` / `(15)`).
+- **Select all that apply** — `type: "multi"` with `correctAnswers: number[]`.
+  Graded as an **exact set**: a superset is wrong. `Multi` renders checkboxes,
+  not radios, and is never conflated with `"mcq"`.
+
+Do not fake a multi-select with several `"mcq"` items — one item means one point.
 
 ## Prompt markup
 
@@ -109,37 +142,99 @@ Several tasks are parsed structurally rather than line by line
   passage | input table. The last item's prompt must contain the whole passage
   (that is what `correctionRows` reads).
 - **Sentence transformation.** A block shaped `1. original` / `[cue]` /
-  `target ___ (N words)`, with an optional `Comment: …`. The worked example is
-  `0. …` with a `<bracketed>` target.
+  `target ___ (N words)`. The worked example is `0. …` with a `<bracketed>`
+  target.
 - **Word formation.** The passage follows `Answer: "…"`, gaps are marked
-  `(n) ____`, cues sit in `[brackets]` at the end of each item's prompt.
-- **Gapped-text / letter choice.** A bank `A) … K) …` plus a passage with
+  `(n) ____`, cues sit in `[brackets]` at the end of each item's prompt. A
+  leading `# Title` line is lifted into the passage heading, not printed as body
+  text.
+- **Gapped-text / letter choice.** A bank `A) … N) …` plus a passage with
   `(1) ____` markers. If the answer is a single letter and the prompt says
   "enter the capital letter", `isLetterChoice` switches the widget to the card
   grid automatically — no `format: "letters"` needed (that flag also works).
+- **Cloze with options.** A `"mcq"` group whose `context` contains `(n) ____`
+  gaps renders as `ClozeChoiceTask`: the passage prints once with its gaps
+  numbered, then one row of A–D choices per gap. A leading `# Title` becomes the
+  passage heading.
+- **Table and matching sets.** `format: "table"` gives label | input rows;
+  `format: "match"` gives a letter picker per row, taken from the `A–N` bank in
+  `context`. `matching()` items may omit `label` — a gap-fill task keeps its
+  numbered blanks in the passage, and the row then prints the number beside the
+  picker on one line.
 
 Keep the marker syntax exactly. `error-highlight` relies on `extractSentence`
 picking the last plain line of the prompt, so end the prompt with the sentence
 to be marked up.
+
+## Authoring helpers
+
+`src/content/papers/authoring.ts` turns a shared task header into the whole run
+of questions. Hand-writing those objects makes it easy to drift the item number,
+the `task` id and the passage apart; the builders take each once.
+
+```ts
+const group = {
+  prefix: "2",              // first segment of every id → "2.1", "2.6"
+  task: "reading-2",        // shared grouping key; defaults to the prefix
+  title: "Task 2",
+  instructions: "Read the text and …",
+  context: SPEEDAWAY_AD,    // printed once above the items
+  start: 9,                 // first item number, when the source starts late
+  audio: true,              // listening: one audio slot above the items
+};
+```
+
+| Builder | Produces |
+| --- | --- |
+| `trueFalse(group, [{ text, answer }])` | a TRUE/FALSE run |
+| `choices(group, [{ stem?, options, answer }])` | a multiple-choice run (omit `stem` inside a gapped passage) |
+| `checkboxes(base, options, answers)` | one `"multi"` question, graded as a set |
+| `blanks(group, [{ label?, answer, accept?, format? }])` | one-line answers; `format` picks table/match |
+| `table(group, [{ label, answer, accept? }])` | `blanks` with `format: "table"` |
+| `matching(group, [{ label?, answer }])` | `blanks` with `format: "match"` |
+| `correction(group, items, examples)` | a line-correction table |
+| `transformations(group, items)` | sentence transformation blocks |
+| `wordFormation(group, items)` | a word-formation cloze |
+| `intro(id, title, prompt)` | the "you may earn up to N points" card |
+| `writing(id, title, prompt)` | a hand-graded long answer |
+
+Conventions the builders encode, and the renderers rely on:
+
+- the instruction lines live in the **first** item's prompt, marked with `|`;
+- every item of a grouped task shares one `task` id, which puts them on a single
+  page;
+- `context` is the reading passage, sentence bank or word box, printed once;
+- the item's own number in its prompt matches the last segment of its id,
+  because `numberedText` looks the line up by that number.
 
 ## Adding a paper
 
 1. Copy an existing module as a template:
    `src/content/papers/municipal2025.ts`.
 2. Give it a unique `id` matching `^[a-z0-9][a-z0-9-]{0,63}$` — it becomes the
-   URL segment **and** the progress row key.
+   URL segment **and** the progress row key. Use the year-and-grade form
+   (`municipal-2025-9`), not the year alone.
 3. Add `"none"` intro questions at the start of each section, one per section.
 4. Group multi-item tasks with a shared `task` id on **consecutive** questions.
 5. Register it in `src/content/index.ts`.
 6. Check the counts: `getPaperStats` drops `"none"`, so the dashboard total
    should equal the sum of the real items.
 
-Known inconsistency: `municipal2025.ts` exports a 2025 paper with
-`id: "municipal-2024"`, so its route is `/paper/municipal-2024`. Fixing the id
-would orphan existing progress rows; it was left alone deliberately.
+`scripts/dump-papers.mjs` prints each paper's step count, item keys and bank
+sizes through Vite's SSR loader — useful for checking a transcription against the
+source without clicking through the UI.
 
-`src/content/papers/oldmunic.ts` is an older, unreferenced variant. It is not in
-the registry, so it is not bundled into any page — Vite still typechecks it.
+## Renaming a paper
+
+Never just change `id`. Saved progress, practice slots and attempt rows are all
+keyed by it. Instead:
+
+1. Set the new `id`.
+2. Put every previous id in `legacyIds`.
+
+Everything that reads by id already walks both lists: `paperById`,
+`paperStorageIds`, `loadPaperProgress`, `practiceStorageId`, `getPracticeStats`
+and `useAttempts`. A paper with no `legacyIds` simply has one slot.
 
 ## Adding a resource
 
