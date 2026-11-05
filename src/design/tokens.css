@@ -34,8 +34,8 @@
   --panel-bg-hover: rgba(var(--fg-rgb), 0.05);
   --panel-border: rgba(var(--fg-rgb), 0.085);
   --sunken: rgba(0, 0, 0, 0.2);
-  --glass: rgba(var(--fg-rgb), 0.14);
-  --glass-hover: rgba(var(--fg-rgb), 0.17);
+  --glass: rgba(var(--fg-rgb), 0.13);
+  --glass-hover: rgba(var(--fg-rgb), 0.16);
   --glass-border: rgba(var(--fg-rgb), 0.085);
 
   /* Text */
@@ -129,11 +129,12 @@
   --panel-bg-hover: #fff;
   --panel-border: rgba(var(--fg-rgb), 0.11);
   --sunken: rgba(var(--fg-rgb), 0.04);
-  /* Light mode's card is a solid white sheet, so a `#fff` glass is invisible
-     on it. Frosting needs something to show through, which on a white page
-     means a dark tint: the same 0.16 the dark theme uses, via `--fg-rgb`. */
-  --glass: rgba(var(--fg-rgb), 0.14);
-  --glass-hover: rgba(var(--fg-rgb), 0.17);
+  /* Light mode's card is a solid white sheet on the `#f5f4f7` page: the
+     elevation comes from that white-vs-page contrast, not from a tint. A dark
+     `--fg-rgb` tint here greys the card out instead of frosting it, so light
+     mode keeps the opaque surface. */
+  --glass: #fff;
+  --glass-hover: #fff;
   --glass-border: rgba(var(--fg-rgb), 0.11);
 
   --text: #14111c;
