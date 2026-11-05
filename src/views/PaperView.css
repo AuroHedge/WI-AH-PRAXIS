@@ -646,7 +646,7 @@
   width: var(--mark-w);
   aspect-ratio: 1196 / 242;
   background-color: var(--text);
-  opacity: 0.08;
+  opacity: 0.1;
   -webkit-mask-image: url("../assets/opri site.svg");
   mask-image: url("../assets/opri site.svg");
   -webkit-mask-repeat: no-repeat;
@@ -672,7 +672,7 @@
 }
 
 [data-theme="light"] .paper-view .question-mark::before {
-  opacity: 0.09;
+  opacity: 0.11;
 }
 
 /* ------------------------------------------------------------
