@@ -40,7 +40,8 @@ export type Group = {
   /** Listening tasks show one audio slot above the items. */
   audio?: boolean;
   /**
-   * Track id inside `DATA_DIR/listening`, e.g. "municipal-2025/listening-1.mp3".
+   * Track id under `public/listening`, e.g. "municipal-2025/listening-1" — the
+   * `.mp3` is appended by `listeningFileUrl()`.
    * Implies `audio`. Omit it while the recording does not exist yet: the slot
    * then renders a calm "not added" card instead of a dead player.
    */

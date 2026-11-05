@@ -209,40 +209,24 @@ application/pdf`, `Content-Disposition: inline`.
 the library uses it for the `12 стр.` label. The write is **first-write-wins**,
 so a later number cannot drift, and it only ever affects a hint.
 
-### Listening audio (authenticated, read-only)
+### Listening audio (static, no API)
 
-`DATA_DIR/listening/` is the audio library, and it works like the PDF one: the
-folder is the catalogue, the relative path is the id. No upload route exists —
-the API may run on a read-only filesystem with only a per-instance `/tmp`, so an
-upload would not survive a restart. A recording is added by copying it onto the
-volume:
+Listening audio is **not** an API resource. Recordings ship in
+`public/listening/<paper-id>/`, Vite copies `public/` into `dist/`, and every
+host serves them as ordinary static files with range support:
 
 ```
-DATA_DIR/listening/municipal-2025-10-11/listening-1.mp3
+public/listening/municipal-2025-10-11/listening-1.mp3
 ```
 
-The walk is depth ≤ 4 and accepts `.mp3`, `.m4a`, `.aac`, `.ogg`, `.opus`,
-`.wav`, `.flac`. Hidden files and unsupported extensions are skipped.
+There is deliberately no `/api/listening` route and no upload path. The
+contrast with the PDF library is the point: a developer uploads documents after
+deploy, so those need a server and a persistent volume; a recording is exam
+content that changes only when the paper does, so it belongs in the build next
+to the paper that uses it. `listeningFileUrl()` appends `.mp3`.
 
-#### `GET /api/listening`
-
-```json
-{ "tracks": [ { "id": "municipal-2025-10-11/listening-1.mp3",
-                "title": "Listening 1", "folder": "municipal-2025-10-11",
-                "bytes": 2457600, "modifiedAt": 173… } ] }
-```
-
-Sorted by folder, then title.
-
-#### `GET /api/listening/:id/file`
-
-`id` is the relative path. It may carry an extension, or omit it and name a
-track by **stem** — the first matching supported container is used. That is what
-lets content say `audioFile: "municipal-2025-10-11/listening-1"` and lets the
-host supply `.mp3`, `.m4a` or `.wav` without a content edit. Anything absolute,
-escaping the root, or carrying an unsupported extension is a `404`. Streams with
-`Accept-Ranges` and honours `Range`, so seeking does not restart the download.
-`HEAD` is supported; `Content-Type` is the container's real MIME type.
+Being static also means the audio works in exactly the deployment shape that
+has no volume — which is the Vercel one the beta runs on.
 
 ### Errors
 

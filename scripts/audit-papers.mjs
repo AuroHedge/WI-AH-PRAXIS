@@ -10,6 +10,8 @@
  *   node scripts/audit-papers.mjs
  */
 import { createServer } from "vite";
+import fs from "node:fs";
+import path from "node:path";
 
 const server = await createServer({
   configFile: "vite.config.ts",
@@ -19,6 +21,39 @@ const server = await createServer({
 });
 
 let problems = 0;
+
+/**
+ * Every `<audiofile path>` and every `audioFile` must name a file that ships in
+ * `public/listening/`. A missing recording is not a build error — the player
+ * shows a calm "not added yet" card — so without this check a typo in a track
+ * name would ship as an empty player and look like a content gap, not a bug.
+ */
+const audioRoot = path.join(process.cwd(), "public", "listening");
+
+const audioExists = (id) => {
+  const clean = String(id ?? "").trim().replace(/^\/+/, "");
+
+  if (!clean) return false;
+
+  const candidates = path.extname(clean)
+    ? [clean]
+    : [".mp3", ".m4a", ".wav", ".ogg", ".opus", ".aac", ".flac"].map(
+        (ext) => `${clean}${ext}`
+      );
+
+  return candidates.some((candidate) => {
+    const absolute = path.resolve(audioRoot, candidate);
+    const relative = path.relative(audioRoot, absolute);
+
+    if (relative.startsWith("..") || path.isAbsolute(relative)) return false;
+
+    try {
+      return fs.statSync(absolute).isFile();
+    } catch {
+      return false;
+    }
+  });
+};
 
 const fail = (message) => {
   problems += 1;
@@ -85,6 +120,20 @@ try {
 
         if (q.type === "short" && !q.correctAnswer.trim()) {
           fail(`${q.id}: empty short key`);
+        }
+      }
+
+      // 3b. every named recording must exist in public/listening
+      for (const q of section.questions) {
+        for (const match of String(q.prompt ?? "").matchAll(
+          /<audiofile(?:\s+(.+?))?>/gi
+        )) {
+          const file = match[1]?.trim();
+
+          // `<audiofile>` with no path is a deliberate empty slot.
+          if (file && !audioExists(file)) {
+            fail(`${q.id}: audio "${file}" is not in public/listening/`);
+          }
         }
       }
 

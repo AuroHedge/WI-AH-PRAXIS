@@ -8,7 +8,7 @@
  *   1. …             numbered item
  *   -> …             explanation / alternative
  *   <audiofile>      audio slot (no track named yet)
- *   <audiofile path> listening track, relative to DATA_DIR/listening
+ *   <audiofile path> listening track, relative to public/listening
  *
  * The exam UI should never show those markers as raw text, so the prompt is
  * parsed into blocks here and rendered by `QuestionPrompt`.

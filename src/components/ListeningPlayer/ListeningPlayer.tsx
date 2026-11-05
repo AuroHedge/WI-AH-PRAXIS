@@ -7,7 +7,7 @@ import "./ListeningPlayer.css";
 
 type Props = {
   /**
-   * Track id, relative to the listening library. `null` means the content has
+   * Track id, relative to `public/listening`. `null` means the content has
    * an `<audiofile>` marker but no track named yet, which is a content bug the
    * student should see as a calm note rather than a broken control.
    */

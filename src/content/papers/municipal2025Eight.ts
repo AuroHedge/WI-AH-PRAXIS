@@ -112,7 +112,9 @@ You may earn up to 13 points in this segment.
             task: "listening-2",
             title: "Task 2",
             start: 6,
-            audioFile: "municipal-2025-7-8/listening-2",
+            // The one recording is the whole segment (14 minutes for a
+            // 15-minute section); Task 2 explicitly says "the same tour".
+            audioFile: "municipal-2025-7-8/listening-1",
             instructions: `Listen to the same tour and answer the questions. Choose the correct answer (A, B or C).`,
           },
           [
@@ -172,7 +174,7 @@ You may earn up to 13 points in this segment.
           {
             id: "12",
             title: "Task 3 - Item 12",
-            prompt: `<audiofile municipal-2025-7-8/listening-2>
+            prompt: `<audiofile municipal-2025-7-8/listening-1>
 
 12. Mark all the people that stayed at the building that became the British Ambassador's residence, according to the tour guide:
 `,

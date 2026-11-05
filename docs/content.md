@@ -271,16 +271,18 @@ Rules:
 
 ## Audio
 
-Listening audio is served from `DATA_DIR/listening/`, which works exactly like
-the PDF library: the folder is the catalogue and the relative path is the id.
+Listening audio ships in `public/listening/`, so it is a **build artefact**: Vite
+copies `public/` into `dist/` and every host serves it as a plain static file
+(Vercel from its CDN, the Node server from `dist`, the dev server from
+`public/`). No route, no session cookie, no volume, and range requests come for
+free — which the player needs to seek in a track that is minutes long.
 
-```bash
-DATA_DIR/listening/municipal-2025-10-11/listening-1.mp3
-DATA_DIR/listening/municipal-2025-9/listening-1.m4a
+```
+public/listening/municipal-2025-10-11/listening-1.mp3
+public/listening/municipal-2025-9/listening-1.mp3
 ```
 
-A task names its track without an extension, so the file may be any container
-the browser plays:
+A task names its track as the path under `listening/`, without an extension:
 
 ```ts
 { prefix: "1", task: "listening-1", title: "Task 1",
@@ -288,18 +290,22 @@ the browser plays:
   instructions: `…` }
 ```
 
+`listeningFileUrl()` appends `.mp3`, so a recording must be MP3 to resolve this
+way. If a paper needs another container, add the extension to that helper —
+it is one line — rather than hard-coding a URL in content.
+
 `<audiofile>` with no path is still valid: it renders a calm "not added yet"
 card, which is what an unfinished paper should look like. A named track whose
 file is missing shows the same card once the browser reports the load failure,
 so a half-finished library never shows a broken control.
 
-**Adding a recording is a file copy on the host that owns `DATA_DIR`** — there is
-no upload route, because an upload into a serverless instance's `/tmp` would be
-lost on the next cold start. Supported containers: `.mp3`, `.m4a`, `.aac`,
-`.ogg`, `.opus`, `.wav`, `.flac`.
+**Adding a recording means dropping the file into `public/listening/` and
+committing it.** It is exam content, so it belongs in the repository next to
+the paper that uses it, unlike the PDF library, which a developer uploads after
+deploy and which therefore needs a server and a volume.
 
 The transport is custom (`src/components/ListeningPlayer/`), not
 `<audio controls>`: the native chrome differs per engine, offers a download
-affordance an exam should not have, and cannot be themed. Streaming is
-range-capable, so seeking does not restart the download. The CSP allows
+affordance an exam should not have, and cannot be themed. The files are served
+with range support, so seeking does not restart the download. The CSP allows
 `media-src 'self' data:`, so a track must be same-origin.

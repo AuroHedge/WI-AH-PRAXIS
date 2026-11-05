@@ -742,14 +742,15 @@ route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
 /* ---- libraries ---- */
 
 /**
- * Neither library exists in this deployment: both are folders on a server
- * volume, and there is no volume here. Answering with an empty list keeps the
- * pages working instead of showing a connection error for content that is
- * simply not provisioned.
+ * The PDF library does not exist in this deployment: it is a folder on a
+ * server volume, and there is no volume here. Answering with an empty list
+ * keeps the page working instead of showing a connection error for content
+ * that is simply not provisioned.
+ *
+ * Listening audio is *not* in this position: recordings ship in `public/`, so
+ * Vercel serves them from the CDN and no API route exists for them at all.
  */
 route("GET", /^\/api\/modules$/, async () => ({ modules: [] }));
-
-route("GET", /^\/api\/listening$/, async () => ({ tracks: [] }));
 
 /**
  * Turn a driver error into something a tester can act on, without leaking the
@@ -860,7 +861,7 @@ route("GET", /^\/api\/health$/, async (_req, res) => {
 });
 
 route(
-  /^\/api\/(?:modules|listening)\//,
+  /^\/api\/modules\//,
   "ANY",
   async () => {
     throw new HttpError(404, "Файл не найден");

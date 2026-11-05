@@ -108,7 +108,9 @@ You may earn up to 15 points in this segment.
             task: "listening-2",
             title: "Task 2",
             start: 11,
-            audioFile: "municipal-2025-9/listening-2",
+            // One recording covers the whole segment: 10 minutes for a
+            // 15-minute section, answering both tasks.
+            audioFile: "municipal-2025-9/listening-1",
             instructions: `For items 11-15 listen to a conversation. Choose the correct answer (A, B or C). You will hear the text only once.`,
           },
           [

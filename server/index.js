@@ -35,7 +35,6 @@ import {
   validatePassword,
 } from "./validate.js";
 import { registerModuleRoutes } from "./modules.js";
-import { registerListeningRoutes } from "./listening.js";
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -444,10 +443,6 @@ route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
 
 registerModuleRoutes(route, { requireUser, assertAuthRequest });
 
-/* ---- listening library (audio for mock papers) ---- */
-
-registerListeningRoutes(route, { requireUser });
-
 /* ---- static SPA (production) ---- */
 
 const MIME = {
@@ -465,6 +460,9 @@ const MIME = {
   ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".ogg": "audio/ogg",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".wav": "audio/wav",
   ".woff2": "font/woff2",
   ".map": "application/json; charset=utf-8",
 };
@@ -519,9 +517,8 @@ function serveStatic(req, res, pathname) {
     return;
   }
 
-  res.writeHead(200, {
+  const headers = {
     "Content-Type": MIME[path.extname(filePath)] ?? "application/octet-stream",
-    "Content-Length": stat.size,
     "Cache-Control": immutable
       ? "public, max-age=31536000, immutable"
       : "no-cache",
@@ -540,6 +537,56 @@ function serveStatic(req, res, pathname) {
         "form-action 'self'",
       ].join("; "),
     }),
+  };
+
+  /**
+   * Range support, for audio.
+   *
+   * The SPA is small enough that a whole-file GET is the only thing a browser
+   * asks for, but a listening track is minutes long and the player seeks
+   * inside it. Without this, every seek re-downloads from byte zero — and a
+   * 14-minute MP3 is not something a tester should fetch twice. Vercel's CDN
+   * and Vite's dev server already honour `Range`; this keeps the Node host at
+   * parity so a seek behaves the same wherever the app is deployed.
+   */
+  const range = req.headers.range;
+  const match =
+    typeof range === "string" ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+
+  if (match) {
+    const start = match[1] ? Number(match[1]) : 0;
+    const end = match[2] ? Number(match[2]) : stat.size - 1;
+
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      start > end ||
+      end >= stat.size
+    ) {
+      res.writeHead(416, {
+        ...headers,
+        "Content-Range": `bytes */${stat.size}`,
+        "Accept-Ranges": "bytes",
+      });
+      res.end();
+      return;
+    }
+
+    res.writeHead(206, {
+      ...headers,
+      "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+      "Content-Length": end - start + 1,
+      "Accept-Ranges": "bytes",
+    });
+
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+    return;
+  }
+
+  res.writeHead(200, {
+    ...headers,
+    "Content-Length": stat.size,
+    "Accept-Ranges": "bytes",
   });
 
   fs.createReadStream(filePath).pipe(res);

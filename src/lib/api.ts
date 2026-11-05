@@ -148,14 +148,13 @@ export type ModulePdf = {
   modifiedAt: number;
 };
 
-/** One track in the listening library. `id` is its path under the root. */
-export type ListeningTrack = {
-  id: string;
-  title: string;
-  folder: string;
-  bytes: number;
-  modifiedAt: number;
-};
+/**
+ * Raw files shipped in `public/` — the only place listening audio lives.
+ *
+ * Recordings are build artefacts, not a server library: `public/listening/` is
+ * copied into `dist/` by Vite and served as static files on every host, so the
+ * player needs a URL builder (below) and no API type or route.
+ */
 
 export const api = {
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
@@ -226,11 +225,6 @@ export const api = {
       `/api/modules/${encodeURIComponent(id)}`,
       { method: "PUT", body: { pages } }
     ),
-
-  /* ---- listening library ---- */
-
-  listListening: () =>
-    request<{ tracks: ListeningTrack[] }>("/api/listening"),
 };
 
 /** Streamed URL for the viewer. Same-origin, so the session cookie applies. */
@@ -238,10 +232,26 @@ export function moduleFileUrl(id: string) {
   return `/api/modules/${encodeURIComponent(id)}/file`;
 }
 
-/** Streamed URL for a listening track. Same-origin cookie, range-capable. */
+/**
+ * URL for a listening track.
+ *
+ * Audio is a *build artefact*, not a server library: the files live in
+ * `public/listening/<paper>/listening-1.mp3`, and Vite copies `public/` into
+ * `dist/` verbatim. Every host therefore serves them as ordinary static files —
+ * Vercel from its CDN, the Node server from `dist`, the dev server straight
+ * from `public/`. None of those need a route, a session cookie or a volume.
+ *
+ * That is deliberately unlike the PDF library, which needs a server because a
+ * developer uploads documents after deploy. Recordings are exam content: they
+ * change only when the paper does, so they ship with the paper. Served
+ * statically they also get range requests for free, which is what the player
+ * needs to seek inside a 14-minute track.
+ *
+ * `id` is the stem the paper declares (`municipal-2025-9/listening-1`).
+ */
 export function listeningFileUrl(id: string) {
-  return `/api/listening/${id
+  return `/listening/${id
     .split("/")
     .map((segment) => encodeURIComponent(segment))
-    .join("/")}/file`;
+    .join("/")}.mp3`;
 }

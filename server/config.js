@@ -27,16 +27,6 @@ export const config = {
     "modules"
   ),
 
-  /**
-   * Listening audio. Same contract as the PDF library — the folder is the
-   * catalogue, the relative path is the id — so a task can name its track in
-   * content and a file added on the host appears without a rebuild.
-   */
-  listeningDir: path.join(
-    process.env.DATA_DIR ?? path.join(root, "server", "data"),
-    "listening"
-  ),
-
   sessionCookie: "praxis_session",
 
   /** Rolling idle window and hard cap for a session. */

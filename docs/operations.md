@@ -46,32 +46,29 @@ cp "Passage A.pdf"         server/data/modules/Reading/2024/
 
 ### Adding listening audio
 
-Same contract as the PDFs: the folder **is** the library, there is no upload
-form, and a file added on the host is live on the next request.
+Unlike the PDFs, audio is **build content**: it lives in `public/listening/`,
+Vite copies `public/` into `dist/`, and it is served as a plain static file by
+whatever hosts the build. So the change ships with a commit and a deploy.
 
 ```bash
-# The path under DATA_DIR/listening is the track id.
-cp listening-1.mp3 server/data/listening/municipal-2025-10-11/listening-1.mp3
+# The path under public/listening is the track id.
+cp listening-1.mp3 public/listening/municipal-2025-10-11/listening-1.mp3
 ```
 
-Papers name the track by stem, without an extension:
+Papers name the track as that path, without an extension:
 
 ```ts
 audioFile: "municipal-2025-10-11/listening-1"
 ```
 
-so the same track can be `.mp3`, `.m4a` or `.wav` without touching content.
-Accepted: `.mp3`, `.m4a`, `.aac`, `.ogg`, `.opus`, `.wav`, `.flac`.
+`listeningFileUrl()` appends `.mp3`. Static hosting also gives the player range
+requests, so seeking a long track does not re-download it from the start.
 
-**Never upload listening audio through the app.** The API is deliberately
-read-only for media; on Vercel a function's filesystem is read-only apart from a
-per-instance `/tmp`, so anything written that way disappears on the next cold
-start. Copy onto the volume, or point `DATA_DIR` at one that already has the
-files.
-
-A task whose file is missing renders a calm «Файл к этому заданию пока не
-добавлен» card — that is the intended state for a paper whose recording has not
-been recorded yet, not an error.
+Audio must stay in `public/`: `server/data` is gitignored and, more to the
+point, a Vercel Function has no disk library — anything placed there would never
+reach the beta deployment. A task whose file is missing renders a calm «Файл к
+этому заданию пока не добавлен» card — that is the intended state for a paper
+whose recording has not been recorded yet, not an error.
 
 ## Development
 
@@ -106,11 +103,11 @@ One process serves `dist/` and `/api/*` on `HOST:PORT`. The SPA falls back to
 `index.html` for unknown extension-less paths, so client-side routing works on a
 hard reload.
 
-This is the shape with the **folder libraries**: `DATA_DIR/modules` and
-`DATA_DIR/listening` are read from disk on request, so a new PDF or track appears
-without a rebuild. The accounts, sessions and progress rows all live in
-`DATA_DIR/praxis.sqlite`, so the process needs a writable, persistent disk and a
-single long-lived instance.
+This is the shape with the **PDF library**: `DATA_DIR/modules` is read from disk
+on request, so a new PDF appears without a rebuild. Listening audio is *not*
+here — it ships in `public/` and is served from `dist/` as static files. The
+accounts, sessions and progress rows all live in `DATA_DIR/praxis.sqlite`, so
+the process needs a writable, persistent disk and a single long-lived instance.
 
 ### Vercel
 
@@ -285,9 +282,8 @@ failed to load before reaching a single route.
 
 #### Pointing Vercel at a real API
 
-A separate Node host still works and is the only shape that keeps the folder
-libraries (`DATA_DIR/modules`, `DATA_DIR/listening`). Set these in the Vercel
-project:
+A separate Node host still works and is the only shape that keeps the PDF
+library (`DATA_DIR/modules`). Set these in the Vercel project:
 
 | Variable            | Value                                                        |
 | ------------------- | ------------------------------------------------------------ |
@@ -310,10 +306,11 @@ every state-changing request fails with 403.
 
 #### What the serverless shape does not have
 
-The module and listening libraries are folders on a server volume. There is no
-volume here, so `/api/modules` and `/api/listening` answer with empty lists and
-the pages render their normal "nothing added yet" states. Papers, grading, XP,
-history and progress are all unaffected.
+The PDF library is a folder on a server volume. There is no volume here, so
+`/api/modules` answers with an empty list and the page renders its normal
+"nothing added yet" state. Listening audio is unaffected: it ships in `public/`
+and is served statically, which is precisely why it was moved there. Papers,
+grading, XP, history and progress are all unaffected too.
 
 Two other differences, both deliberate:
 
@@ -388,17 +385,19 @@ sign in — it loses progress, history and any account registered through the ap
 
 **Module PDFs are not in the database.** The library is the folder itself —
 `DATA_DIR/modules/`, with the page-count cache beside it. Listening recordings
-are the same: `DATA_DIR/listening/`. Back up all three:
+are not in the database either, but they are not on the volume either: they ship
+in `public/listening/` and are rebuilt from the repository on every deploy, so
+they need no backup of their own.
 
 ```bash
 sqlite3 server/data/praxis.sqlite ".backup '/backup/praxis-$(date +%F).sqlite'"
-tar -czf /backup/praxis-media-$(date +%F).tar.gz -C server/data modules listening
+tar -czf /backup/praxis-media-$(date +%F).tar.gz -C server/data modules
 ```
 
-Restoring the database without these directories leaves the libraries empty;
-restoring the directories without the database still leaves every PDF and
-recording readable, because nothing references them from SQL. The `.pages.json`
-cache is optional either way.
+Restoring the database without this directory leaves the library empty;
+restoring the directory without the database still leaves every PDF readable,
+because nothing references them from SQL. The `.pages.json` cache is optional
+either way.
 
 `server/data/` and `*.sqlite*` are gitignored. Losing the volume loses every
 account, every progress row and every module PDF; nothing is replicated
