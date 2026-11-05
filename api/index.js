@@ -63,10 +63,12 @@ function sendJson(res, status, body) {
  *
  * Two sources, because the rewrite can present the path in either form:
  *
- *   - `__p` — what `vercel.json` captured before rewriting (`/api/(.*)`), so
+ *   - `__p` — what `vercel.json` captured before rewriting (`/api/:path*`), so
  *     the original path survives even when the rewrite target is a fixed file.
- *   - `req.url` — the plain case (no rewrite in front of this Function), and
- *     the only source in local tests.
+ *     Honoured only when this Function was reached *as* `/api/index`.
+ *   - `req.url` — the plain case (no rewrite in front of this Function), the
+ *     one-level paths served straight from the filesystem, and the only source
+ *     in local tests.
  *
  * `__p` is decoded and re-joined here rather than trusted verbatim: it arrives
  * already percent-encoded, and `handleApi` routes on decoded text.
@@ -84,7 +86,19 @@ function pathnameOf(req) {
 
   const captured = parsed.searchParams.get("__p");
 
-  if (captured) {
+  /**
+   * Only trust `__p` at the rewrite target.
+   *
+   * `vercel.json` rewrites missing paths to `/api/index?__p=…`. A normal route
+   * can therefore be called with a stray `?__p=` of its own — `/api/health?__p=
+   * auth/login` reaches this Function through the filesystem, not the rewrite —
+   * and honouring it there would let a caller choose which route runs. Every
+   * route still enforces its own authorisation, so this is hygiene rather than
+   * a hole, but the trust boundary is worth stating in one place.
+   */
+  const atRewriteTarget = parsed.pathname === "/api/index";
+
+  if (atRewriteTarget && captured) {
     // `__p` is the tail after `/api/`, so put the prefix back.
     const tail = captured.startsWith("/") ? captured : `/${captured}`;
 
@@ -105,7 +119,7 @@ async function proxy(req, res, origin) {
     /**
      * Rebuild from the *original* path, not from `req.url`.
      *
-     * Under the `/api/(.*)` rewrite this Function is reached as
+     * Under the `/api/:path*` rewrite this Function is reached as
      * `/api/index?__p=auth/login`; forwarding that upstream would ask the real
      * API for `/api/index`, which is not a route it has. `pathnameOf` already
      * knows how to recover the browser's path, so the target is assembled from

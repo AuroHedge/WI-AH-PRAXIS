@@ -47,6 +47,10 @@ export function createMemoryStore() {
       return [...map.keys()].filter((key) => key.startsWith(prefix));
     },
 
+    async ping() {
+      return;
+    },
+
     async close() {},
   };
 }
@@ -209,6 +213,20 @@ export function createPostgresStore({ connectionString, ssl }) {
       );
 
       return rows.map((row) => row.key);
+    },
+
+    /**
+     * Prove the store is reachable, not merely configured.
+     *
+     * `/api/health` used to report `ok: true` on the strength of a URL being
+     * present and the seed loading. It never touched the database, so it stayed
+     * green while every real query failed and login 500'd — which sent the
+     * investigation after credentials instead of the connection. `SELECT 1`
+     * against the actual table is the cheapest thing that distinguishes "a URL
+     * is set" from "this deployment can read and write".
+     */
+    async ping() {
+      await (await pool()).query("SELECT 1 FROM kv LIMIT 1");
     },
 
     async close() {

@@ -11,8 +11,8 @@
   },
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index?__p=$1"
+      "source": "/api/:path*",
+      "destination": "/api/index?__p=:path*"
     },
     {
       "source": "/((?!api/|_vercel/).*)",

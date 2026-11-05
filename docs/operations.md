@@ -156,7 +156,7 @@ levels deep, so the beta could not log in while the self-check looked healthy.
 The deployment therefore uses `api/index.js` plus an explicit rewrite:
 
 ```json
-{ "source": "/api/(.*)", "destination": "/api/index?__p=$1" }
+{ "source": "/api/:path*", "destination": "/api/index?__p=:path*" }
 ```
 
 `__p` carries the browser's path through the rewrite and `pathnameOf()` puts it
@@ -165,9 +165,20 @@ paths keep working if the rewrite is ever skipped — it is not a second copy of
 the dispatcher, which is how the `blobConfigured` import drifted and took the
 whole Function down.
 
+Two consequences of Vercel's routing order, which is **filesystem first, then
+rewrites**:
+
+- The rewrite cannot loop on its own target. `/api/index` is a real Function, so
+  it is served from the filesystem and the `/api/:path*` rule never sees it.
+- `/api/health`, `/api/stats` and `/api/progress` are real one-level files
+  reachable through `api/[...path].js`, so the self-check keeps answering even
+  if the rewrite is wrong. `__p` is ignored on those paths, so a stray
+  `?__p=` cannot change which handler runs.
+
 `scripts/test-vercel-rewrite.mjs` drives the entry the way the rewrite does, and
 asserts that nested routes, a real login, the session cookie, progress, notes and
-proxy forwarding all survive the path round-trip.
+proxy forwarding all survive the path round-trip, and that a stray `__p` on a
+filesystem route is ignored.
 
 Create a Postgres database (Neon, Supabase, Vercel Postgres, or any
 `postgres://` URL; the free tiers are ample for a beta). The simplest route is

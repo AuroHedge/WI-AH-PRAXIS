@@ -780,15 +780,36 @@ route("GET", /^\/api\/health$/, async (_req, res) => {
     seedError = error instanceof HttpError ? error.code ?? "seed-error" : "seed-error";
   }
 
+  /**
+   * Probe the store, don't just describe it.
+   *
+   * Reporting `ok` from the presence of a URL and a loaded seed was not enough:
+   * the deployment answered `ok: true, store: "postgres", accounts: 34` while
+   * every real query failed and login 500'd, so the one endpoint meant to explain
+   * a broken deployment actively pointed the wrong way. The probe is a single
+   * read against the live table; on failure the message is reported here, since
+   * this is the only place a tester will look.
+   */
+  let storeError = null;
+
+  if (store === "postgres" || store === "memory") {
+    try {
+      await kv().ping();
+    } catch (error) {
+      storeError = String(error?.code ?? error?.message ?? "store-error").slice(0, 200);
+    }
+  }
+
   return {
     // `ok` is about whether logins can work, not about whether this route
     // answered. A deployment with no store still replies, so a 200 here is not
     // evidence that the beta is usable — `ok` is.
-    ok: store !== "none" && seedError === null,
+    ok: store !== "none" && seedError === null && storeError === null,
     store,
     source: found?.source ?? null,
     accounts,
     ...(seedError ? { seed: seedError } : {}),
+    ...(storeError ? { storeError } : {}),
   };
 });
 

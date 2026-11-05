@@ -92,6 +92,22 @@ check(
 const userKeys = (await store.keys("users/")).sort();
 check("keys(prefix) is scoped", JSON.stringify(userKeys) === '["users/alice","users/bob"]');
 
+/* `ping()` is what `/api/health` uses to prove the store is reachable. A store
+   that answers `ping` but cannot read the table would put the deployment back
+   in the state where health was green and login 500'd. */
+{
+  let pinged = null;
+
+  try {
+    await store.ping();
+    pinged = "ok";
+  } catch (error) {
+    pinged = error?.message ?? "threw";
+  }
+
+  check("ping() succeeds against a live store", pinged === "ok", String(pinged));
+}
+
 const aliceKeys = await store.keys("progress/alice/");
 check("keys(prefix) ignores a sibling user", aliceKeys.length === 1);
 

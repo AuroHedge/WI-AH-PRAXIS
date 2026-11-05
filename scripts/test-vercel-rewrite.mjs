@@ -104,6 +104,27 @@ console.log("\nrewrite path recovery");
   check("plain /api/health still works", res.status === 200, String(res.status));
 }
 
+{
+  /**
+   * `__p` is only honoured at the rewrite target.
+   *
+   * A stray `?__p=` on a real route must not redirect which handler runs there.
+   * `/api/health` is the observable case: it is served from the filesystem, so
+   * it is not `/api/index`, and it must still be health.
+   */
+  const res = await fetch(`${base}/api/health?__p=${encodeURIComponent("auth/login")}`, {
+    headers: { Accept: "application/json" },
+  });
+
+  const text = await res.text();
+
+  check(
+    "a stray __p on a filesystem route is ignored",
+    res.status === 200 && text.includes('"ok"'),
+    `${res.status} ${text}`
+  );
+}
+
 /**
  * Proxy mode must forward the browser's path, not `/api/index?__p=…`.
  *
