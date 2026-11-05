@@ -1,8 +1,24 @@
-.glass {
-  background: var(--glass);
+/* Glass is a default fill, not a mandate.
+
+   `:where()` contributes no specificity, so this rule is worth nothing and any
+   component that declares its own `background` wins — `.paper-view
+   .question-card`, `.paper-card` and the pause overlay are all opaque surfaces
+   that merely happen to carry `.glass`, and they must stay opaque.
+
+   Hover does not restate `background` at all; it only repoints the fill
+   variable. A `.glass:hover { background: … }` rule is what used to turn the
+   question card translucent: `:hover` also matches an ancestor while the
+   pointer is over a child, so the whole card repainted every time the cursor
+   crossed an answer row, and at two classes it outranked the card's own fill.
+
+   The base rule restates the variable so a nested `.glass` never inherits a
+   hovered ancestor's fill. */
+:where(.glass) {
+  --glass-fill: var(--glass);
+  background: var(--glass-fill);
   border: 1px solid var(--glass-border);
 }
 
 .glass:hover {
-  background: var(--glass-hover);
+  --glass-fill: var(--glass-hover);
 }

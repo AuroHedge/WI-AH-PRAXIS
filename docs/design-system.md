@@ -287,6 +287,22 @@ literal `box-shadow` with a dark-theme alpha will be invisible in light mode.
 `.glass` exists as a utility but is only applied where translucency is intended.
 Do not reach for it as a general card style.
 
+Two rules keep it from leaking into surfaces that are meant to be opaque:
+
+- The base rule is written as `:where(.glass)`, which contributes no
+  specificity, so any component that declares its own `background` wins. The
+  question card, `.paper-card` and the pause overlay carry `.glass` but must
+  stay opaque, and that is what makes them win.
+- Hover repoints a `--glass-fill` variable instead of restating `background`.
+  A `.glass:hover { background: … }` rule both outranks those component fills
+  *and* fires for an ancestor while the pointer is over a child — which turned
+  the whole question card translucent whenever the cursor crossed an answer row.
+
+Light-mode `--glass` is a translucent **white** veil, never a dark `--fg-rgb`
+tint: the page is `#f5f4f7`, so mixing ink into it dulls it instead of frosting
+it, and the result reads as "greyed out". Hover *lifts* (more white) rather than
+darkening.
+
 ## The countdown stroke
 
 `src/design/stroke.css` provides `.stroke-count`, which turns an element's own

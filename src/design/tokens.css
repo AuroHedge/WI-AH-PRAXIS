@@ -129,13 +129,19 @@
   --panel-bg-hover: #fff;
   --panel-border: rgba(var(--fg-rgb), 0.11);
   --sunken: rgba(var(--fg-rgb), 0.04);
-  /* Light mode's card is a solid white sheet on the `#f5f4f7` page: the
-     elevation comes from that white-vs-page contrast, not from a tint. A dark
-     `--fg-rgb` tint here greys the card out instead of frosting it, so light
-     mode keeps the opaque surface. */
-  --glass: #fff;
-  --glass-hover: #fff;
-  --glass-border: rgba(var(--fg-rgb), 0.11);
+  /* Light-mode glass is a translucent WHITE veil, never a dark `--fg-rgb` tint.
+     A dark tint at low alpha is what reads as "greyed out" here: the page is
+     `#f5f4f7`, so mixing ink into it dulls it instead of frosting it. White
+     alpha stays white whatever shows through, which is why this is the only
+     form of transparency that works on a light page.
+
+     Alpha is deliberately low so the panel is mostly page, and hover *lifts*
+     (more white) instead of darkening with ink. `#fff` here would be opaque —
+     no transparency at all — and an identical hover value would make the
+     surface look inert. */
+  --glass: rgba(255, 255, 255, 0.3);
+  --glass-hover: rgba(255, 255, 255, 0.55);
+  --glass-border: rgba(var(--fg-rgb), 0.09);
 
   --text: #14111c;
   --text-secondary: rgba(var(--fg-rgb), 0.72);
