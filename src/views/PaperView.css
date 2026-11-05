@@ -619,6 +619,12 @@
      from the artwork's 1196 × 242 ratio. */
   --mark-w: min(clamp(300px, 40vw, 620px), 84vw);
   --mark-h: calc(var(--mark-w) / 4.942);
+  /* How solid the mark is. Set as an alpha on a masked tint rather than as
+     `opacity` on a solid `--text`, so the mark is genuinely translucent glass:
+     the card fill and any rectangle beneath it show through the letters instead
+     of being covered by a flat colour that is then faded. One number for both
+     themes — `--fg-rgb` already flips, so light mode needs no override. */
+  --mark-alpha: 0.177;
   /* Trim the mark at the card's rounded edge rather than letting it spill into
      the page. `clip` (not `hidden`) leaves sticky resolving against the page. */
   overflow: clip;
@@ -645,8 +651,11 @@
   flex: 0 0 auto;
   width: var(--mark-w);
   aspect-ratio: 1196 / 242;
-  background-color: var(--text);
-  opacity: 0.062;
+  /* Glass, not ink: a translucent tint plus a light frost so the letters read
+     at their edge without ever becoming a solid block over the paper. */
+  background-color: rgba(var(--fg-rgb), var(--mark-alpha));
+  -webkit-backdrop-filter: blur(6px) saturate(1.15);
+  backdrop-filter: blur(6px) saturate(1.15);
   -webkit-mask-image: url("../assets/opri site.svg");
   mask-image: url("../assets/opri site.svg");
   -webkit-mask-repeat: no-repeat;
@@ -669,10 +678,6 @@
 /* Short card: nothing to pin, so centre it in the card. */
 .paper-view .question-card[data-mark="center"] .question-mark {
   align-items: center;
-}
-
-[data-theme="light"] .paper-view .question-mark::before {
-  opacity: 0.07;
 }
 
 /* ------------------------------------------------------------
