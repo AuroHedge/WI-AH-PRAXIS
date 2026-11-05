@@ -37,7 +37,7 @@ require.cache[require.resolve("pg")] = {
   exports: adapter,
 };
 
-const { createPostgresStore, escapeLike, resolveDatabaseUrl } = await import(
+const { createPostgresStore, escapeLike, resolveDatabaseUrl, tlsOptionsFor } = await import(
   "../server/vercel/kv.js"
 );
 
@@ -152,6 +152,55 @@ check(
 );
 
 check("resolveDatabaseUrl with nothing set → null", resolveDatabaseUrl({}) === null);
+
+/* TLS. These are the cases that decide whether a hosted provider is reachable
+   at all, and `pg` cannot be relied on to respect an `ssl` option that the URL
+   overrides — so the URL is stripped and the value is passed alone. */
+const tlsCase = (url) => tlsOptionsFor(url);
+
+{
+  const { connectionString, ssl } = tlsCase(`${pooled}?sslmode=require`);
+
+  check(
+    "sslmode=require is not treated as verify-full",
+    ssl && ssl.rejectUnauthorized === false,
+    JSON.stringify(ssl)
+  );
+
+  check(
+    "sslmode is stripped so pg cannot override the ssl option",
+    !/sslmode/i.test(connectionString),
+    connectionString
+  );
+
+  check(
+    "other query parameters survive the strip",
+    tlsCase(`${pooled}?sslmode=require&application_name=praxis`).connectionString.includes(
+      "application_name=praxis"
+    )
+  );
+}
+
+check(
+  "a bare hosted URL is still encrypted",
+  tlsCase(pooled).ssl?.rejectUnauthorized === false
+);
+
+check(
+  "sslmode=verify-full is honoured",
+  JSON.stringify(tlsCase(`${pooled}?sslmode=verify-full`).ssl) === "{}"
+);
+
+check(
+  "sslmode=disable turns TLS off",
+  tlsCase(`${pooled}?sslmode=disable`).ssl === false
+);
+
+check(
+  "localhost is never encrypted",
+  tlsCase("postgres://u:p@localhost:5432/db").ssl === false &&
+    tlsCase("postgres://u:p@127.0.0.1/db?sslmode=require").ssl === false
+);
 
 await store.put("throttle/ip%weird", { failures: 1 });
 const escaped = await store.keys("throttle/ip");

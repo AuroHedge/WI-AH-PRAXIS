@@ -283,10 +283,66 @@ export function resolveDatabaseUrl(env = process.env) {
 }
 
 /**
+ * Decide the TLS settings for a connection string.
+ *
+ * **`pg` does not let the options object win.** `ConnectionParameters` does
+ * `Object.assign({}, config, parse(config.connectionString))`, so every key the
+ * URL mentions overwrites what the caller passed. An explicit `ssl` option next
+ * to a `?sslmode=` in the URL is therefore silently ignored — which is how a
+ * deployment can look correctly configured and still fail every query.
+ *
+ * There is a second trap in `pg` 8.23: `sslmode=require` is treated as an alias
+ * for **verify-full** (the libpq-compatible reading arrives in v9). Supabase's
+ * pooler serves a chain signed by its own CA, which is not in Node's trust
+ * store, so `require` fails with `SELF_SIGNED_CERT_IN_CHAIN`. The same applies
+ * to many managed providers. `rejectUnauthorized: false` still encrypts the
+ * connection; it only skips validating the chain, which is what libpq's
+ * `require` has always meant.
+ *
+ * The fix is to remove the SSL parameters from the URL entirely and hand `pg` a
+ * single `ssl` value it cannot overwrite.
+ */
+const SSL_PARAMS = ["sslmode", "ssl", "sslrootcert", "sslcert", "sslkey", "uselibpqcompat"];
+
+export function tlsOptionsFor(connectionString) {
+  const mode = /[?&]sslmode=([^&]*)/.exec(connectionString)?.[1]?.toLowerCase() ?? null;
+
+  let url;
+
+  try {
+    url = new URL(connectionString);
+  } catch {
+    url = null;
+  }
+
+  const local =
+    /(?:^|[/@])(?:localhost|127\.0\.0\.1|\[::1\]|::1)(?::|\/|$)/.test(connectionString);
+
+  if (mode === "disable" || local) {
+    return { connectionString: stripSslParams(connectionString, url), ssl: false };
+  }
+
+  return {
+    connectionString: stripSslParams(connectionString, url),
+    // `verify-full` is an explicit request to validate the chain, and the caller
+    // who wrote it means it. Anything else is encrypted-only.
+    ssl: mode === "verify-full" ? {} : { rejectUnauthorized: false },
+  };
+}
+
+function stripSslParams(connectionString, parsed) {
+  if (!parsed) return connectionString;
+
+  for (const param of SSL_PARAMS) parsed.searchParams.delete(param);
+
+  return parsed.toString();
+}
+
+/**
  * The store this deployment should use.
  *
  * `PRAXIS_KV=memory` exists for the integration test and for a throwaway local
- * run. Anything else must have a real database URL; `api/[...path].js` turns a
+ * run. Anything else must have a real database URL; `api/index.js` turns a
  * missing one into an explanatory 501 rather than a half-working login.
  */
 export function createStore() {
@@ -300,26 +356,5 @@ export function createStore() {
     );
   }
 
-  const connectionString = found.url;
-
-  /**
-   * TLS is decided in one place: the URL if it says anything, otherwise us.
-   *
-   * `pg` merges the parsed connection string *over* the options object, so an
-   * explicit `ssl` loses to a `?sslmode=` in the URL. Passing our own value
-   * regardless would read as if it were in control while being silently
-   * ignored, so the two cases are separated here instead. Supabase, Neon and
-   * Vercel Postgres all ship `sslmode=require`, which is the strict reading
-   * (verify the certificate); a bare hosted URL is given TLS explicitly.
-   */
-  const urlDecidesTls = /[?&](?:sslmode|ssl)=/.test(connectionString);
-
-  const disable =
-    /[?&]sslmode=disable\b/.test(connectionString) ||
-    /localhost|127\.0\.0\.1/.test(connectionString);
-
-  return createPostgresStore({
-    connectionString,
-    ssl: urlDecidesTls ? undefined : disable ? false : { rejectUnauthorized: false },
-  });
+  return createPostgresStore(tlsOptionsFor(found.url));
 }

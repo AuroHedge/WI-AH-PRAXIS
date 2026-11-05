@@ -255,6 +255,21 @@ scrypt hashes, never plaintext, so committing it does not publish a password.
 Registration, password changes and account deletion write an override row into
 Postgres, so they persist across restarts and devices.
 
+**TLS is configured in one place, `tlsOptionsFor()` in `server/vercel/kv.js`.**
+Two `pg` behaviours make this necessary, and both produce the same symptom —
+every query fails while routes that never touch the database keep working:
+
+1. `ConnectionParameters` merges the parsed connection string *over* the options
+   object, so an `ssl` option is silently overridden by a `?sslmode=` in the URL.
+2. `pg` 8.23 treats `sslmode=require` as an alias for **verify-full**. Supabase's
+   pooler serves a chain signed by its own CA, which is not in Node's trust
+   store, so `require` fails with `SELF_SIGNED_CERT_IN_CHAIN`.
+
+The SSL parameters are therefore stripped from the URL and a single `ssl` value is
+passed alone. `sslmode=require` (and a bare hosted URL) means encrypted with the
+chain unverified, which is libpq's meaning; `sslmode=verify-full` is honoured as
+written; `sslmode=disable` and localhost turn TLS off.
+
 To check the serverless API without deploying:
 
 ```bash
