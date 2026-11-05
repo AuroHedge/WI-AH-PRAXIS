@@ -22,18 +22,18 @@ process.env.SECURE_COOKIES = "0";
  * Load the deploy entry before booting anything.
  *
  * The flows below talk to `handleApi` directly, so they stay green even when
- * `api/[...path].js` cannot be parsed. That file is the only thing Vercel
+ * `api/index.js` cannot be parsed. That file is the only thing Vercel
  * actually runs, and a stale named import there is a hard `SyntaxError` at
  * module load — every `/api/*` request 500s before a single route is reached.
  * Importing it here turns that class of mistake into a failed test.
  */
-const entry = await import("../api/[...path].js").catch((error) => {
-  console.error(`\n  FAIL  api/[...path].js does not load — ${error.message}\n`);
+const entry = await import("../api/index.js").catch((error) => {
+  console.error(`\n  FAIL  api/index.js does not load — ${error.message}\n`);
   process.exit(1);
 });
 
 if (typeof entry.default !== "function") {
-  console.error("\n  FAIL  api/[...path].js has no default export\n");
+  console.error("\n  FAIL  api/index.js has no default export\n");
   process.exit(1);
 }
 

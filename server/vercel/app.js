@@ -404,10 +404,12 @@ async function siteStats() {
     overrides.map((key) => key.slice("users/".length))
   );
 
-  let users = seed.size;
+  const known = seedMap();
+
+  let users = known.size;
 
   for (const key of registered) {
-    if (seed.has(key)) {
+    if (known.has(key)) {
       const row = await kv().get(userKey(key));
       if (row?.deleted) users -= 1;
       continue;

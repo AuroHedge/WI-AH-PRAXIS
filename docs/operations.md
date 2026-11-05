@@ -144,9 +144,30 @@ Two facts drive the configuration:
 #### Running the API inside Vercel
 
 A Vercel Function has no writable disk, so the SQLite backend cannot run there.
-`api/[...path].js` therefore serves the API itself from `server/vercel/app.js`
+`api/index.js` therefore serves the API itself from `server/vercel/app.js`
 when a database URL is set. Accounts come from a committed seed of password
 **hashes**; sessions, progress and the key/value slots live in Postgres.
+
+**Routing has a trap here, and it is not obvious.** A catch-all segment
+(`api/[...path].js`) only matches a *single* level on Vercel: `/api/progress`
+reached the Function while `/api/auth/login` was answered by the platform with
+`x-vercel-error: NOT_FOUND`. Every important route except `/api/health` is two
+levels deep, so the beta could not log in while the self-check looked healthy.
+The deployment therefore uses `api/index.js` plus an explicit rewrite:
+
+```json
+{ "source": "/api/(.*)", "destination": "/api/index?__p=$1" }
+```
+
+`__p` carries the browser's path through the rewrite and `pathnameOf()` puts it
+back. `api/[...path].js` remains as a one-line re-export so the single-level
+paths keep working if the rewrite is ever skipped — it is not a second copy of
+the dispatcher, which is how the `blobConfigured` import drifted and took the
+whole Function down.
+
+`scripts/test-vercel-rewrite.mjs` drives the entry the way the rewrite does, and
+asserts that nested routes, a real login, the session cookie, progress, notes and
+proxy forwarding all survive the path round-trip.
 
 Create a Postgres database (Neon, Supabase, Vercel Postgres, or any
 `postgres://` URL; the free tiers are ample for a beta). The simplest route is
@@ -173,11 +194,14 @@ Nothing else needs to be provisioned, and there is no CLI step to run against th
 database by hand. A newly added variable only reaches the Function on the next
 **redeploy**.
 
-Order of precedence in `api/[...path].js`:
+Order of precedence in `api/index.js`:
 
 1. `PRAXIS_API_ORIGIN` set → forward to that host (the shape below).
 2. A Postgres URL found → serve the serverless API.
 3. Neither → `501` with `code: "api-not-configured"`.
+
+The order is about *storage*, not about routing: `/api/*` reaches `api/index.js`
+through the rewrite described above in all three cases.
 
 `GET /api/health` reports which of these is live, and answers even in case 3:
 
@@ -209,7 +233,7 @@ node scripts/test-postgres-store.mjs  # the Postgres store's SQL, via pg-mem
 node scripts/test-vercel-entry.mjs bp-tester-1 <password>   # a seeded account
 ```
 
-`test-vercel-api.mjs` imports `api/[...path].js` on the way in. That is not
+`test-vercel-api.mjs` imports `api/index.js` on the way in. That is not
 incidental: the flows talk to `handleApi` directly, so a stale named import in
 the deploy entry would leave every other assertion green while the real Function
 failed to load before reaching a single route.

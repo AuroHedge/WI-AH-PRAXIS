@@ -16,7 +16,7 @@
     "audit:papers": "node scripts/audit-papers.mjs",
     "accounts": "node scripts/create-accounts.mjs",
     "accounts:export": "node scripts/export-accounts.mjs",
-    "test:serverless": "node scripts/test-vercel-api.mjs",
+    "test:serverless": "node scripts/test-vercel-api.mjs && node scripts/test-vercel-rewrite.mjs",
     "test:postgres": "node scripts/test-postgres-store.mjs",
     "fonts": "node scripts/fetch-fonts.mjs",
     "preview": "vite preview"

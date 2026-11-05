@@ -21,7 +21,7 @@ if (!username || !password) {
   process.exit(2);
 }
 
-const { default: handler } = await import("../api/[...path].js");
+const { default: handler } = await import("../api/index.js");
 
 const server = http.createServer((req, res) => handler(req, res));
 

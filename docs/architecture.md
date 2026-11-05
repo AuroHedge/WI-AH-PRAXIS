@@ -15,10 +15,10 @@ prod, self-hosted
                  └─▶ server/data/praxis.sqlite
 
 prod, Vercel frontend + separate API host
-  Vercel (dist/ + api/[...path].js) ──/api/*──▶ Node API ──▶ praxis.sqlite
+  Vercel (dist/ + api/index.js) ──/api/*──▶ Node API ──▶ praxis.sqlite
 
 prod, all on Vercel
-  Vercel (dist/ + api/[...path].js) ──▶ serverless API ──▶ Postgres (kv table)
+  Vercel (dist/ + api/index.js) ──▶ serverless API ──▶ Postgres (kv table)
 ```
 
 In the self-hosted production shape the SPA and the API share an origin, so the
@@ -227,7 +227,7 @@ there would lose every account on the next cold start. Rather than give up the
 single-origin deployment, `server/vercel/` reuses the same route handlers with
 Postgres as the store (`DATABASE_URL`, or the `DATABASE_POSTGRES_*` names a
 Supabase integration injects) — the SQLite backend stays the default for a real
-host, and `api/[...path].js` picks proxy → serverless → `501`. Keeping the K/V
+host, and `api/index.js` picks proxy → serverless → `501`. Keeping the K/V
 shape (a `kv` table keyed by path) rather than a relational schema is what lets
 both backends share the handlers without a second data model. The folder libraries
 (modules, listening) are the one thing the serverless shape cannot offer: they are
