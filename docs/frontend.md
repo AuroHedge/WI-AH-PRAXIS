@@ -178,7 +178,12 @@ progress row. A ten-minute warning and a time-up notification fire once each
 (`timer--off` chip). A restored clock of exactly `0` is *not* treated as a live
 paper: it is a finished run, so the check runs instead of the countdown.
 
-**Checking is a one-way door.** «Проверить» grades the whole run at once:
+**Checking is a one-way door.** «Проверить» appears only on the final page of
+the run (`isLastStep`: last task of the last section) — it is not in the control
+bar while the paper is still ahead, because one misclick next to «Дальше» would
+end the attempt and open the keys. The clock path can still check early when
+time runs out. On that last page «Дальше» gives way to the amber «Проверить», so
+there is exactly one forward action, and it grades the whole run at once:
 `gradeSection()` per section, `awardRun(runId, graded)` pays the XP,
 `recordAttempt()` writes the history row, `setReview({ attemptId })` flips the
 view. From then on the answer surface is `inert`, the keys are visible under
@@ -188,8 +193,8 @@ answers. There is no "continue anyway": once the keys are on screen the run is
 no longer an exam.
 
 An **empty run is not an attempt**. If nothing was answered, `checkRun()` stores
-nothing and pays nothing; the manual button is disabled for that state, and the
-clock path bails out the same way.
+nothing and pays nothing; the manual button stays disabled on that last page,
+and the clock path bails out the same way.
 
 ### Result strip
 

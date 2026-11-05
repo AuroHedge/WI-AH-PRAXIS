@@ -151,6 +151,22 @@ export default function PaperView() {
   const questionKey = `${sectionIndex}-${currentStep?.key ?? questionIndex}`;
   const stepKey = `${sectionIndex}-${currentStep?.startIndex ?? questionIndex}`;
 
+  /**
+   * The final page of the run: last task of the last section.
+   *
+   * «Проверить» lives only here. It used to sit in the control bar of every
+   * task, which put a finish-the-paper button next to «Дальше» while most of the
+   * run was still ahead — one misclick ended the attempt early and locked the
+   * keys open, since checking is one-way. Hiding it until the end makes the
+   * order of operations obvious: read to the end, then check.
+   *
+   * A clock expiry can still check early from anywhere; that path is not the
+   * button and does not depend on this.
+   */
+  const isLastStep =
+    sectionIndex === paperState.sections.length - 1 &&
+    stepIndex === steps.length - 1;
+
   const navScrollRef = useRef<HTMLDivElement | null>(null);
   const activeDotRef = useRef<HTMLButtonElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -673,8 +689,8 @@ export default function PaperView() {
       return;
     }
 
-    // The paper has no page after the last one; "Дальше" stops there. Checking
-    // is its own button, so reaching the end never scores a run by accident.
+    // The last page has no "next" — its control bar offers «Проверить»
+    // instead, so reaching the end never scores a run by accident.
   }
 
   function goBack() {
@@ -1056,31 +1072,33 @@ export default function PaperView() {
                 {isPractice ? "К списку" : "Сохранить и выйти"}
               </button>
 
-              <button
-                type="button"
-                className="control-btn primary"
-                onClick={goNext}
-                disabled={
-                  sectionIndex === paperState.sections.length - 1 &&
-                  stepIndex === steps.length - 1
-                }
-              >
-                Дальше →
-              </button>
+              {/* The last page has no "next": the check button is the only
+                  forward action there. */}
+              {!isLastStep && (
+                <button
+                  type="button"
+                  className="control-btn primary"
+                  onClick={goNext}
+                >
+                  Дальше →
+                </button>
+              )}
 
-              <button
-                type="button"
-                className="control-btn control-btn--check"
-                onClick={() => checkRun("manual")}
-                disabled={answeredCount === 0}
-                title={
-                  answeredCount === 0
-                    ? "Сначала ответьте хотя бы на одно задание"
-                    : "Проверить работу и открыть ключи"
-                }
-              >
-                Проверить
-              </button>
+              {isLastStep && (
+                <button
+                  type="button"
+                  className="control-btn control-btn--check"
+                  onClick={() => checkRun("manual")}
+                  disabled={answeredCount === 0}
+                  title={
+                    answeredCount === 0
+                      ? "Сначала ответьте хотя бы на одно задание"
+                      : "Проверить работу и открыть ключи"
+                  }
+                >
+                  Проверить
+                </button>
+              )}
             </>
           )}
         </div>
