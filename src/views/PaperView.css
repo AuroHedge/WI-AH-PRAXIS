@@ -624,7 +624,7 @@
      the card fill and any rectangle beneath it show through the letters instead
      of being covered by a flat colour that is then faded. One number for both
      themes — `--fg-rgb` already flips, so light mode needs no override. */
-  --mark-alpha: 0.177;
+  --mark-alpha: 0.16;
   /* Trim the mark at the card's rounded edge rather than letting it spill into
      the page. `clip` (not `hidden`) leaves sticky resolving against the page. */
   overflow: clip;
