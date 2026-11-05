@@ -202,6 +202,28 @@ check(
     tlsCase("postgres://u:p@127.0.0.1/db?sslmode=require").ssl === false
 );
 
+/* Rewriting the URL must not damage the credentials. `URL` re-serialises, so a
+   password containing reserved characters is the case that would show it. */
+{
+  const secret = "p@ss:w/rd%25+x y";
+  const url = `postgres://user:${encodeURIComponent(secret)}@db.example.com:5432/app?sslmode=require`;
+  const reparsed = new URL(tlsCase(url).connectionString);
+
+  check(
+    "stripping sslmode preserves an encoded password",
+    decodeURIComponent(reparsed.password) === secret,
+    decodeURIComponent(reparsed.password)
+  );
+
+  check(
+    "stripping sslmode preserves host, port and database",
+    reparsed.hostname === "db.example.com" &&
+      reparsed.port === "5432" &&
+      reparsed.pathname === "/app" &&
+      reparsed.username === "user"
+  );
+}
+
 await store.put("throttle/ip%weird", { failures: 1 });
 const escaped = await store.keys("throttle/ip");
 check("prefix scan finds a key with a literal %", escaped.length === 1, JSON.stringify(escaped));
