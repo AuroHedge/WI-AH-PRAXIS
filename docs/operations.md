@@ -224,6 +224,25 @@ through the rewrite described above in all three cases.
 read `ok`, not the status. `source` names the variable the URL came from and
 never echoes the URL itself.
 
+**`ok` means the database answered, not that a URL exists.** The probe runs
+`SELECT 1 FROM kv` through the real store. That distinction was learned the hard
+way: the deployment once reported `ok: true, store: "postgres", accounts: 34`
+while every query failed and login returned 500, because the check only looked at
+the environment. When the probe fails the response carries a classified reason:
+
+| `storeError`                             | Likely cause                                        |
+| ---------------------------------------- | --------------------------------------------------- |
+| `connection-refused`                     | URL points at a host/port nothing is listening on.  |
+| `host-not-found`                         | DNS name in the URL is wrong.                       |
+| `connection-timeout`                     | Network or provider-side block.                     |
+| `tls-verify-failed`                      | TLS certificate rejected by `pg`.                   |
+| `bad-password`                           | `28P01` — credentials in the URL are wrong.         |
+| `no-database`                            | `3D000` — the database named in the URL is absent.  |
+| `no-table`                               | `42P01` — could not create `kv` (read-only role?).  |
+
+The unredacted error is written to the deployment's Function logs, never to the
+public response, because the message can contain the database host.
+
 **Accounts on that deployment** come from `server/vercel/accounts.seed.json`,
 which is generated from the SQLite user table:
 

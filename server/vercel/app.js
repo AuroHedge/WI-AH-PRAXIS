@@ -752,6 +752,48 @@ route("GET", /^\/api\/modules$/, async () => ({ modules: [] }));
 route("GET", /^\/api\/listening$/, async () => ({ tracks: [] }));
 
 /**
+ * Turn a driver error into something a tester can act on, without leaking the
+ * database host.
+ *
+ * `/api/health` is public, so the raw message — which can contain the hostname,
+ * and on a TLS failure often the certificate subject — is logged instead. What
+ * is returned is a classification plus the driver's error `code`, which is
+ * enough to tell the likely causes apart at a glance:
+ *
+ *   - `ECONNREFUSED` / `ENOTFOUND` / `ETIMEDOUT` — the URL or the network.
+ *   - `28P01` — wrong password in the URL.
+ *   - `3D000` — the database in the URL does not exist.
+ *   - `SELF_SIGNED_CERT_IN_CHAIN` / `UNABLE_TO_VERIFY_LEAF_SIGNATURE` — TLS
+ *     verification, i.e. the pooler's certificate is not in the system store.
+ *   - `42P01` — the `kv` table is missing and could not be created (read-only
+ *     role).
+ */
+function describeStoreError(error) {
+  const code = typeof error?.code === "string" ? error.code : null;
+  const message = String(error?.message ?? "");
+
+  const tls =
+    code === "SELF_SIGNED_CERT_IN_CHAIN" ||
+    code === "UNABLE_TO_VERIFY_LEAF_SIGNATURE" ||
+    code === "DEPTH_ZERO_SELF_SIGNED_CERT" ||
+    code === "ERR_TLS_CERT_ALTNAME_INVALID" ||
+    /certificate|self[- ]signed|tls|ssl/i.test(message);
+
+  if (tls) return "tls-verify-failed";
+
+  if (code === "28P01") return "bad-password";
+  if (code === "3D000") return "no-database";
+  if (code === "42P01") return "no-table";
+  if (code === "ECONNREFUSED") return "connection-refused";
+  if (code === "ENOTFOUND") return "host-not-found";
+  if (code === "ETIMEDOUT" || code === "ECONNRESET") return "connection-timeout";
+
+  // Nothing recognisable: keep the driver's own code if there is one, since that
+  // is the most useful thing to paste back, but never the free-form message.
+  return code ?? "store-error";
+}
+
+/**
  * Deployment self-check.
  *
  * The only question this answers is "is the beta reachable", and the failure it
@@ -792,11 +834,15 @@ route("GET", /^\/api\/health$/, async (_req, res) => {
    */
   let storeError = null;
 
-  if (store === "postgres" || store === "memory") {
+  if (store !== "none") {
     try {
       await kv().ping();
     } catch (error) {
-      storeError = String(error?.code ?? error?.message ?? "store-error").slice(0, 200);
+      storeError = describeStoreError(error);
+
+      // The public endpoint gets a classification; the full error, which may
+      // mention the database host, goes to the deployment's logs.
+      console.error("[health] store probe failed", error);
     }
   }
 
