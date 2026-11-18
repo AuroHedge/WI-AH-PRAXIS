@@ -145,35 +145,27 @@ These are built. For each, check the implementation against the intent and say
 what is wrong or missing; "it works" is only a useful finding alongside the
 specifics you verified.
 
-1. **Paper keyboard shortcuts.** `1`–`9` answers an option on the *active row*;
-   `←`/`→` moves between tasks. Must not fire while focus is in an `input`,
-   `textarea`, `select`, contenteditable, or the PDF reader; must not fire during
-   review (a checked run is read-only, answers are `inert`) or while paused; must
-   not break the existing copy guard or the answer-activation sound.
-
-   Two decisions worth auditing rather than assuming:
-
-   - **Grouped tasks forced a cursor.** Every multiple-choice question in the
-     content carries a `task` id, so *all* of them render as one grouped page
-     (five stems on one audio track, ten TRUE/FALSE lines). "The current
-     question" is therefore the lead row, which is the wrong target four times
-     out of five. `src/lib/useActiveItem.ts` keeps an explicit cursor instead:
-     the row last touched with the pointer, else the first unanswered row, and
-     answering advances it. Check that the cursor cannot survive a section or
-     task change and point at a row that is no longer rendered — question ids
-     repeat across sections.
-   - **`Enter` was deliberately not bound.** The paper's clock can expire and
-     checking is one-way, so a stray `Enter` must never trigger a check. The
-     only way to check is the «Проверить» button, which renders on the last task
-     alone. If you think `Enter` should advance (and never check), say so as a
-     proposal; do not add it while auditing.
-2. **OS theme priority.** Theme is `system | light | dark`, defaulting to
+1. **No keyboard answering in the paper.** Digits and arrows are deliberately
+   *not* bound on `/paper` and `/practice`: checking is one-way, so a stray `1`
+   writing "A" is an unrecoverable answer. `Enter` is not bound either, because
+   the clock can expire and a stray `Enter` must never grade a run. Audit that
+   nothing in `PaperView`, `McqTask` or `TrueFalseTask` reintroduces a document
+   key listener, and that the copy guard still holds while typing into an input.
+2. **PDF reader shortcuts.** `src/components/PdfReader/PdfReader.tsx` binds one
+   window listener for the full-screen reader: `→`/`PageDown`/`J` and
+   `←`/`PageUp`/`K` step pages, `Home`/`End` jump to the ends, `+`/`−` zoom,
+   `0` fits the width and `1` is a true 100%, `F` toggles fullscreen, `G` focuses
+   the page field, `Esc` closes. Two things to audit rather than assume: modified
+   chords must be declined (Ctrl/Alt/Cmd, so browser zoom and print still work),
+   and keys typed into the page field must never move a page. `Esc` in fullscreen
+   must only leave fullscreen, not also close the file.
+3. **OS theme priority.** Theme is `system | light | dark`, defaulting to
    `system`; `public/theme-boot.js` resolves `prefers-color-scheme` **before**
    first paint, and `src/lib/theme.ts` listens for a change to the OS preference
    so a `system` choice repaints live. The two files must agree on the query
    string, or the page will flash the wrong theme for one frame. Only the choice
    is persisted — the *resolved* value goes to `data-theme`.
-3. **Admin dashboard.** `/admin` lists every account with its progress, is
+4. **Admin dashboard.** `/admin` lists every account with its progress, is
    reachable from the sidebar only for `role: "admin"`, and is refused by the
    server — not merely hidden — for everyone else. The payload is counts,
    timestamps and ladder counters; answers, password hashes and session tokens

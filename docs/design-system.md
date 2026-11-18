@@ -227,15 +227,23 @@ A third, narrower case: **answer controls inside a task** (`.mcq-option`,
 `.multi-option`, `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`,
 `.eh-sentence`, `.transformation-row`, `.correction-row`, `.match-row`,
 `.choice-gap-option`, `.task-context`, `.qp-bank`) are liquid glass —
-`rgba(var(--elevated-rgb), 0.185)` plus `blur(10px) saturate(1.15)`. The reason is
-the watermark: a solid control punches an opaque hole through the OPRI mark
-behind it, so the controls let it read through. The fill has been walked on
+`rgba(var(--elevated-rgb), var(--veil))` plus `blur(10px) saturate(1.15)`. The
+reason is the watermark: a solid control punches an opaque hole through the OPRI
+mark behind it, so the controls let it read through. The fill has been walked on
 purpose — `0.55`, `0.34`, `0.26`, `0.2`, back up to `0.24`, `0.21`, and now
-`0.185`, because at `0.2` the hairline border around an otherwise transparent
-row read as a hole in the card, `0.24` was a touch too opaque over the mark, and
-`0.21` still read as a box on the lighter themes. Legibility is held by the
-blur, not the fill. This applies only inside `.paper-view`; it is not a general
-"make inputs glassy" rule.
+`var(--veil)`, because at `0.2` the hairline border around an otherwise
+transparent row read as a hole in the card, `0.24` was a touch too opaque over
+the mark, and `0.21` still read as a box on the lighter themes. Legibility is
+held by the blur, not the fill. This applies only inside `.paper-view`; it is not
+a general "make inputs glassy" rule.
+
+`--veil` is **themed**: `0.185` on dark, `0.15` on light. The number cannot be
+shared, because it is two different optical things. Over a dark card the veil is
+dark and the mark is white, so it separates the mark from the card; over a white
+card the veil is white *and the mark is near-black*, so the same alpha drags the
+already-faint artwork toward the paper and the blur then smears what is left.
+Light mode runs a notch lower and lifts the mark's own opacity to compensate —
+see the watermark section.
 
 The grouped task contexts (`.task-context`) and the matching/cloze rows are on
 the same list: a reading passage sits directly over the mark, and a solid box
@@ -405,7 +413,7 @@ appears as a credit, not a brand. It has exactly three placements:
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Inside the question card  | `.question-mark`      | mask of the mark, ~6% of `--text` |
+| Inside the question card  | `.question-mark`      | mask of the mark, 12% of `--text` (dark) / 19% (light) |
 
 The card watermark is a **mask inside its own overlay layer**, not an `<img>`
 and not a background on the card. `.question-mark` is an absolutely positioned
@@ -454,10 +462,16 @@ order still decides and the overlay — being the card's first child — stays
 underneath. The card keeps `isolation: isolate` so the mark belongs to its
 stacking context rather than the page's.
 
-Colour comes from `background-color: var(--text)` at ~6.2% opacity, so the theme
-supplies the ink: white on the dark card, near-black on the white one. The
-source artwork is amber and its canvas was trimmed to `viewBox="44 238 1196
-242"` so it fills the mask box.
+Colour comes from `background-color: var(--text)`, so the theme supplies the ink:
+white on the dark card, near-black on the white one. Opacity is **themed**, not
+shared: `0.12` on dark, `0.19` on light. The artwork is the same, but the optics
+are opposite. A white mark on a dark card gains contrast from every translucent
+dark veil above it; a near-black mark on a white card *loses* contrast, because
+those veils are white and each one drags the artwork toward the paper. Light mode
+therefore runs lower-alpha veils (`--veil: 0.15`) **and** a higher mark opacity to
+arrive at the same perceived weight. Do not copy one theme's number into the
+other. The source artwork is amber and its canvas was trimmed to
+`viewBox="44 238 1196 242"` so it fills the mask box.
 
 Answer controls over the mark are liquid glass (see
 [Surfaces](#surfaces)): that is how the mark reads *through* a control's
