@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Bookmark, TimerOff } from "lucide-react";
@@ -31,6 +31,8 @@ import { TIMER_NOTIFICATIONS } from "../content/notifications";
 import { loadProgress, saveProgress } from "../lib/storage";
 import { loadPaperProgress, practiceStorageId } from "../lib/paperStats";
 import { useCopyGuard } from "../lib/useCopyGuard";
+import { usePaperShortcuts } from "../lib/usePaperShortcuts";
+import { useActiveItem } from "../lib/useActiveItem";
 import { setQuiet } from "../lib/quiet";
 import { gradeSection } from "../lib/grading";
 import { awardRun } from "../lib/levelStore";
@@ -350,6 +352,27 @@ export default function PaperView() {
   // ---------------- ANSWERS ----------------
 
   /**
+   * Which row the digits answer.
+   *
+   * Every multiple-choice page in this content is a *grouped* task (one audio
+   * track, five stems), so `currentQuestion` is only the lead row and answering
+   * it from a keypress would be wrong four times out of five. The cursor keeps
+   * the "active" row instead: whatever the pointer last touched, or the first
+   * unanswered row on a fresh page.
+   *
+   * Declared before `activateAnswer` because that handler feeds it: touching a
+   * row with the pointer moves the keyboard cursor to the same row, so the two
+   * inputs never disagree about what "this question" means.
+   */
+  const { activeId, activate, advance } = useActiveItem(
+    currentStep?.questions ?? []
+  );
+
+  const activeQuestion =
+    currentStep?.questions.find((question) => question.id === activeId) ??
+    currentQuestion;
+
+  /**
    * Answer controls are noisy if every keystroke clicks, so the cue fires on
    * the act of activating a control — entering a field, picking an option —
    * and never on typing inside one.
@@ -373,6 +396,12 @@ export default function PaperView() {
 
     if (!control) return;
 
+    const row = target
+      ?.closest("[data-question-id]")
+      ?.getAttribute("data-question-id");
+
+    if (row) activate(row);
+
     const now = performance.now();
 
     // Same control, still settling: pointerdown → focus → click.
@@ -387,24 +416,33 @@ export default function PaperView() {
   /**
    * Every input path early-returns while the review is up (see `review` above):
    * a checked run is read-only.
+   *
+   * Wrapped in `useCallback` because the keyboard-shortcut hook keeps a
+   * document-level listener keyed on this function: an unstable identity would
+   * unbind and rebind that listener on every keystroke that redraws the paper.
    */
-  const setAnswer = (value: unknown) => {
-    if (reviewing) return;
+  const setAnswer = useCallback(
+    (value: unknown) => {
+      if (reviewing) return;
 
-    setPaperState((prev) => {
-      const updated = structuredClone(prev);
-      const section = updated.sections[sectionIndex];
-      const step = buildSteps(section).find((candidate) =>
-        candidate.questions.some((question) => question.id === currentQuestion.id)
-      );
+      setPaperState((prev) => {
+        const updated = structuredClone(prev);
+        const section = updated.sections[sectionIndex];
+        const step = buildSteps(section).find((candidate) =>
+          candidate.questions.some(
+            (question) => question.id === currentQuestion.id
+          )
+        );
 
-      if (!step) return prev;
+        if (!step) return prev;
 
-      applyStepAnswer(section, step, value);
+        applyStepAnswer(section, step, value);
 
-      return updated;
-    });
-  };
+        return updated;
+      });
+    },
+    [reviewing, sectionIndex, currentQuestion.id]
+  );
 
   // ---------------- BOOKMARKS ----------------
 
@@ -712,6 +750,106 @@ export default function PaperView() {
       );
     }
   }
+
+  /**
+   * Write one answer of a grouped task from the keyboard.
+   *
+   * The task renderers own their `commit` helpers, but those are internal to
+   * each widget. A keypress arrives at the view, so it has to build the same
+   * `id → answer` map the widget would have built: carry over what the step
+   * already holds, then set this one. `setAnswer` clones and applies, exactly
+   * as it does for a pointer click.
+   *
+   * A page with one question is *not* grouped, and `applyStepAnswer` assigns the
+   * raw value to it — handing it a map would store the map as the answer. So the
+   * shape has to follow the step, not the pointer.
+   *
+   * Advancing the cursor is left to the caller: a single-value answer is done
+   * after one keypress, but a checkbox row is not — moving on after the first
+   * toggle would make "tick two of these" impossible from the keyboard.
+   */
+  const commitAnswer = useCallback(
+    (id: string, value: unknown) => {
+      if (reviewing) return;
+
+      const step = currentStep;
+      if (!step) return;
+
+      if (!grouped) {
+        setAnswer(value);
+        return;
+      }
+
+      const answers: Record<string, unknown> = {};
+
+      step.questions.forEach((question) => {
+        answers[question.id] = question.id === id ? value : question.userAnswer;
+      });
+
+      setAnswer(answers);
+    },
+    [reviewing, grouped, currentStep, setAnswer]
+  );
+
+  /**
+   * Keyboard shortcuts.
+   *
+   * Digits answer the active row and then move down to the next unanswered one,
+   * so a five-item listening task is `1`, `3`, `2`, `1`, `3` and no mouse. A
+   * row type a digit cannot express (a typed blank, a drag highlight) simply
+   * declines the key and stays put. Arrow keys always change page.
+   */
+  const pickOption = useCallback(
+    (index: number) => {
+      if (reviewing) return false;
+
+      const question = activeQuestion;
+
+      if (question.type === "mcq") {
+        if (index >= question.options.length) return false;
+
+        commitAnswer(question.id, index);
+        advance(question.id);
+        return true;
+      }
+
+      if (question.type === "multi") {
+        if (index >= question.options.length) return false;
+
+        const pickedAnswers = Array.isArray(question.userAnswer)
+          ? (question.userAnswer as number[])
+          : [];
+
+        // No `advance`: see `commitAnswer`.
+        commitAnswer(
+          question.id,
+          pickedAnswers.includes(index)
+            ? pickedAnswers.filter((value) => value !== index).sort((a, b) => a - b)
+            : [...pickedAnswers, index].sort((a, b) => a - b)
+        );
+
+        return true;
+      }
+
+      if (question.type === "truefalse" && index < 2) {
+        commitAnswer(question.id, index === 0);
+        advance(question.id);
+        return true;
+      }
+
+      return false;
+    },
+    // `commitAnswer` closes over the step and the review state.
+    [reviewing, activeQuestion, commitAnswer, advance]
+  );
+
+  usePaperShortcuts({
+    onOption: pickOption,
+    onPrevious: goBack,
+    onNext: goNext,
+    // A checked run is read-only; expiry has no next page to move to.
+    disabled: reviewing || paused,
+  });
 
   function saveAndExit() {
     playCue(exitRef);

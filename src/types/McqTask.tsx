@@ -43,7 +43,7 @@ export default function McqTask({ items, setAnswer }: Props) {
 
       <div className="mcq-task">
         {items.map((item) => (
-          <div className="mcq-task-row" key={item.id}>
+          <div className="mcq-task-row" key={item.id} data-question-id={item.id}>
             <span className="mcq-task-number">{idNumber(item.id)}</span>
 
             <div className="mcq-task-body">

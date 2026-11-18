@@ -48,7 +48,7 @@ export default function TrueFalseTask({ items, setAnswer }: Props) {
           const value = row.question.userAnswer;
 
           return (
-            <div className="tf-row" key={row.question.id}>
+            <div className="tf-row" key={row.question.id} data-question-id={row.question.id}>
               <span className="tf-row-number">{index + 1}</span>
 
               <p className="tf-row-text">{row.statement}</p>
