@@ -353,7 +353,7 @@ route("GET", /^\/api\/admin\/accounts$/, async (req, res) => {
 
   const progress = db
     .prepare(
-      `SELECT user_id, data, updated_at FROM progress`
+      `SELECT user_id, paper_id, data, updated_at FROM progress`
     )
     .all();
 
@@ -366,7 +366,9 @@ route("GET", /^\/api\/admin\/accounts$/, async (req, res) => {
       lastActiveAt: 0,
     };
 
-    entry.papersStarted += 1;
+    // Practice runs share this table but are keyed `practice-<paper>-<section>`,
+    // and one mock plus four drilled sections is one started variant, not five.
+    if (!String(row.paper_id).startsWith("practice-")) entry.papersStarted += 1;
 
     try {
       const data = JSON.parse(row.data);

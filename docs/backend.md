@@ -91,8 +91,14 @@ other** session for the account. `401` on a wrong current password.
 { "password": "…" }
 ```
 
-`204`. Requires the password. `DELETE FROM users` cascades to sessions,
-progress and notes.
+`204`. Requires the password.
+
+- **SQLite** — `DELETE FROM users` cascades to sessions, progress and notes.
+- **Vercel** — a seeded account has no row to delete, so deleting writes a
+  `deleted: true` tombstone into `users/<key>` and then removes each of the
+  account's `progress/<key>/<paperId>` rows. `remove()` is an exact-key delete,
+  so removing the bare `progress/<key>` prefix would delete nothing and leave
+  the rows counting toward `/api/stats`.
 
 ### Public
 
@@ -180,10 +186,21 @@ Missing slot → `{ "data": null, "updatedAt": 0 }` with `200`.
 }
 ```
 
-`answered` is the sum of the progress snapshots' `sectionAnswered`; `papersStarted`
-counts progress rows; `lastActiveAt` is the newest progress write. The `level`
-triple is the ladder's own counters, so the dashboard shows the same level the
-student sees rather than recomputing it from different numbers.
+`answered` is the sum of the progress snapshots' `sectionAnswered`, **including
+practice runs** — those are answers the student actually did. `papersStarted`
+counts progress rows that are whole papers and deliberately skips the
+`practice-<paperId>-<sectionId>` slots, because one mock plus four drilled
+sections is one started variant, not five. `lastActiveAt` is the newest progress
+write. The `level` triple is the ladder's own counters, so the dashboard shows the
+same level the student sees rather than recomputing it from different numbers.
+
+Every row here is read from the **same store the student writes**: the admin call
+walks `progress/<key>/<paperId>`, `notes/<key>/level` and `logins/<key>`, which
+are exactly the keys the progress, notes and login routes write. There is no
+second reporting database to drift, and no client-side cache involved. The two
+caveats are staleness, not accuracy: the list is memoised for 60 s per function
+instance, and the page fetches once on mount, so a roster opened before a
+student's save will not update itself.
 
 The payload is deliberately **counts, timestamps and ladder counters only**.
 Answers live in the browser and the keys ship with them, so "admin can read

@@ -633,7 +633,16 @@ route("POST", /^\/api\/auth\/delete$/, async (req, res) => {
     passwordHash: "",
   });
 
-  await kv().remove(`progress/${session.account.usernameKey}`);
+  // Progress is stored per paper (`progress/<key>/<paperId>`), so removing the
+  // bare prefix would delete nothing: `remove()` is an exact-key delete, both in
+  // the memory map and in the SQL `DELETE ... WHERE key = $1`. The rows would
+  // outlive the account and keep counting toward the public answer total.
+  const prefix = `progress/${session.account.usernameKey}/`;
+
+  for (const key of await kv().keys(prefix)) {
+    await kv().remove(key);
+  }
+
   await revokeAllSessions(session.account.usernameKey);
   clearSessionCookie(res);
 
@@ -832,7 +841,15 @@ async function adminAccounts() {
 
       if (!row?.data) continue;
 
-      papersStarted += 1;
+      // "Варианты" means whole papers, but a practice run saves under
+      // `practice-<paperId>-<sectionId>` in the same prefix — one extra row per
+      // section the student drilled. Counting rows would report five started
+      // variants for someone who has opened one mock and practised four
+      // sections, so practice slots are deliberately not counted here. Their
+      // answers still are: they are answers the student actually did.
+      const storageId = key.slice(`progress/${account.usernameKey}/`.length);
+
+      if (!storageId.startsWith("practice-")) papersStarted += 1;
 
       if (Array.isArray(row.data.sectionAnswered)) {
         for (const count of row.data.sectionAnswered) {

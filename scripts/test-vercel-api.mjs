@@ -252,6 +252,14 @@ console.log("\nserverless API");
 
   await store.put(`users/${key}`, { ...account, role: "admin" });
 
+  // A practice run saves under its own slot in the same `progress/` prefix, so
+  // the roster must not read it as another started mock. Planted here rather
+  // than driven through the UI because practice runs are a route, not an API.
+  await store.put(`progress/${key}/practice-municipal-2025-9-reading`, {
+    data: { sectionIndex: 0, questionIndex: 0, sectionAnswered: [2] },
+    updatedAt: Date.now(),
+  });
+
   const login = await call("POST", "/api/auth/login", {
     username,
     password: "8-chars-ok",
@@ -267,8 +275,16 @@ console.log("\nserverless API");
   const row = res.body?.accounts?.find((item) => item.username === username);
 
   check("admin list includes the admin themself", Boolean(row));
-  check("admin list counts their answered tasks", row?.answered === 7, JSON.stringify(row));
-  check("admin list counts their started papers", row?.papersStarted === 1, JSON.stringify(row));
+  check(
+    "admin list counts answers from practice too",
+    row?.answered === 9,
+    JSON.stringify(row)
+  );
+  check(
+    "admin list does not count a drilled section as a started variant",
+    row?.papersStarted === 1,
+    JSON.stringify(row?.papersStarted)
+  );
   check("admin list reports the seeded roster", (res.body?.accounts?.length ?? 0) >= 35, String(res.body?.accounts?.length));
   check(
     "admin list never leaks a hash",
@@ -280,6 +296,46 @@ console.log("\nserverless API");
       Date.now() - row.lastLoginAt < 120_000,
     String(row?.lastLoginAt)
   );
+}
+
+/**
+ * Deleting an account must take its progress with it.
+ *
+ * This is a regression test with a specific history: the route used to remove
+ * `progress/<key>`, while the rows are actually stored at
+ * `progress/<key>/<paperId>`. `remove()` is an exact-key delete in both stores,
+ * so that call deleted nothing — the account vanished from the roster (its
+ * tombstone hides it) while its rows stayed behind and kept counting toward the
+ * public "заданий пройдено" figure. Asserting on the store, not on the admin
+ * list, also keeps the check honest: that list is memoised for a minute.
+ */
+{
+  const store = createStore();
+  const key = username.toLowerCase();
+  const prefix = `progress/${key}/`;
+
+  const before = await store.keys(prefix);
+
+  check("delete: progress exists before", before.length > 0, String(before.length));
+
+  const res = await call("POST", "/api/auth/delete", { password: "8-chars-ok" });
+
+  check("delete → 204", res.status === 204, JSON.stringify(res.body));
+
+  const after = await store.keys(prefix);
+
+  check("delete removes the account's progress rows", after.length === 0, String(after.length));
+
+  const tombstone = await store.get(`users/${key}`);
+
+  check("delete leaves a tombstone", tombstone?.deleted === true);
+
+  const login = await call("POST", "/api/auth/login", {
+    username,
+    password: "8-chars-ok",
+  });
+
+  check("delete: the account can no longer log in", login.status === 401);
 }
 
 {
