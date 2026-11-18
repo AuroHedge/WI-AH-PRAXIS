@@ -1,0 +1,149 @@
+/* ------------------------------------------------------------
+   ADMIN ROSTER
+   A plain table on a plain panel. No glass, no glow: this is a
+   utility screen, and every rectangle keeps one colour.
+   ------------------------------------------------------------ */
+
+.admin-panel {
+  gap: 14px;
+}
+
+.admin-search {
+  flex: 0 1 220px;
+  min-width: 160px;
+  padding: 8px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--sunken);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  outline: none;
+}
+
+.admin-search:focus-visible {
+  border-color: var(--accent-border);
+}
+
+.admin-search::placeholder {
+  color: var(--text-muted);
+}
+
+.admin-empty {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Horizontal scroll rather than squeezing seven columns into a phone.
+   `min-width: 0` is load-bearing: the panel is a flex column, and a flex item
+   defaults to `min-width: auto`, so without it the table's nowrap content
+   widens the whole page instead of scrolling inside the panel. */
+.admin-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--panel-border);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--panel-border);
+  color: var(--text-secondary);
+  vertical-align: middle;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table tbody tr:hover td {
+  background: var(--sunken);
+}
+
+.admin-cell-name {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.admin-cell-sub {
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.admin-cell-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.admin-cell-level {
+  white-space: nowrap;
+}
+
+.admin-level-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 6px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}
+
+.admin-level-title {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.admin-cell-when {
+  white-space: nowrap;
+}
+
+.admin-role {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+/* The one tinted cell in the table: an admin row is worth spotting at a
+   glance when the list is sorted by activity. */
+.admin-role.is-admin {
+  border-color: var(--opri-border);
+  background: var(--opri-soft);
+  color: var(--text);
+}

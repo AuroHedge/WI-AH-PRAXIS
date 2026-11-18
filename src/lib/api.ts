@@ -123,8 +123,38 @@ async function request<T>(path: string, options: Options = {}): Promise<T> {
   return payload as T;
 }
 
+export type AccountRole = "admin" | "student";
+
 export type AuthUser = {
   username: string;
+  role: AccountRole;
+};
+
+/**
+ * One row of the admin dashboard.
+ *
+ * This is deliberately the same data the student themself sees — progress
+ * counters and the ladder — because an admin needs to notice "this account has
+ * not moved in a week", not to read anyone's answers. The server never returns
+ * answers, hashes or tokens here.
+ */
+export type AdminAccount = {
+  username: string;
+  role: AccountRole;
+  createdAt: number;
+  lastLoginAt: number;
+  /** Tasks answered across every paper, from the progress snapshots. */
+  answered: number;
+  papersStarted: number;
+  /** Newest progress write, i.e. the last time they did anything. */
+  lastActiveAt: number;
+  level: {
+    /** Lifetime answers the ladder paid for. */
+    answered: number;
+    /** Tasks ever answered correctly — the one-time half of the ladder. */
+    solved: number;
+    focusMinutes: number;
+  };
 };
 
 export type SiteStats = {
@@ -160,6 +190,9 @@ export const api = {
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
 
   stats: () => request<SiteStats>("/api/stats"),
+
+  adminAccounts: () =>
+    request<{ accounts: AdminAccount[] }>("/api/admin/accounts"),
 
   login: (username: string, password: string) =>
     request<{ user: AuthUser }>("/api/auth/login", {

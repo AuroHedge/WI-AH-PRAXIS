@@ -13,6 +13,7 @@
 import http from "node:http";
 
 import { handleApi } from "../server/vercel/app.js";
+import { createStore } from "../server/vercel/kv.js";
 
 process.env.PRAXIS_KV = "memory";
 process.env.NODE_ENV = "test";
@@ -223,6 +224,62 @@ console.log("\nserverless API");
 {
   const res = await call("GET", "/api/modules");
   check("modules → empty list, not an error", res.status === 200 && Array.isArray(res.body?.modules));
+}
+
+/**
+ * Admin dashboard.
+ *
+ * The negative case matters more than the positive one: the whole point of the
+ * endpoint is that a student cannot read the roster. Because the memory store
+ * lives inside the module, the role is planted directly in it — the same
+ * `users/<key>` slot a real password change writes — and the session is
+ * re-issued through the public login route.
+ */
+{
+  const res = await call("GET", "/api/admin/accounts");
+  check(
+    "admin accounts → 403 for a student",
+    res.status === 403,
+    JSON.stringify(res.body)
+  );
+}
+
+{
+  const store = createStore();
+
+  const key = username.toLowerCase();
+  const account = await store.get(`users/${key}`);
+
+  await store.put(`users/${key}`, { ...account, role: "admin" });
+
+  const login = await call("POST", "/api/auth/login", {
+    username,
+    password: "8-chars-ok",
+  });
+
+  check("admin login → 200", login.status === 200, JSON.stringify(login.body));
+  check("me carries the role", login.body?.user?.role === "admin", JSON.stringify(login.body?.user));
+
+  const res = await call("GET", "/api/admin/accounts");
+
+  check("admin accounts → 200", res.status === 200, JSON.stringify(res.body));
+
+  const row = res.body?.accounts?.find((item) => item.username === username);
+
+  check("admin list includes the admin themself", Boolean(row));
+  check("admin list counts their answered tasks", row?.answered === 7, JSON.stringify(row));
+  check("admin list counts their started papers", row?.papersStarted === 1, JSON.stringify(row));
+  check("admin list reports the seeded roster", (res.body?.accounts?.length ?? 0) >= 35, String(res.body?.accounts?.length));
+  check(
+    "admin list never leaks a hash",
+    !JSON.stringify(res.body).includes("passwordHash")
+  );
+  check(
+    "admin list shows a fresh login, not the seed's export time",
+    typeof row?.lastLoginAt === "number" &&
+      Date.now() - row.lastLoginAt < 120_000,
+    String(row?.lastLoginAt)
+  );
 }
 
 {

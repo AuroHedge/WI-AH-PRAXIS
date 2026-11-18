@@ -484,7 +484,7 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
   await issueSession(req, res, account);
 
   res.statusCode = 201;
-  return { user: { username } };
+  return { user: { username, role: "student" } };
 });
 
 route("POST", /^\/api\/auth\/login$/, async (req, res) => {
@@ -529,9 +529,32 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   }
 
   await clearFailures(buckets);
+
+  /**
+   * Stamp the login in its own slot.
+   *
+   * Not on the account row: writing `users/<key>` would copy the *seed's* hash
+   * into an override, and an override beats the seed — so a later reseed could
+   * never rotate a password. A sibling `logins/<key>` row records the fact
+   * without taking ownership of the credential.
+   *
+   * Not fatal either: the session is already earned, and a missing timestamp is
+   * cosmetic where a 500 on a correct password would not be.
+   */
+  try {
+    await kv().put(`logins/${account.usernameKey}`, { at: Date.now() });
+  } catch {
+    // Ignored on purpose; see above.
+  }
+
   await issueSession(req, res, account);
 
-  return { user: { username: account.username } };
+  return {
+    user: {
+      username: account.username,
+      role: account.role === "admin" ? "admin" : "student",
+    },
+  };
 });
 
 route("POST", /^\/api\/auth\/logout$/, async (req, res) => {
@@ -551,7 +574,12 @@ route("GET", /^\/api\/auth\/me$/, async (req) => {
 
   if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
 
-  return { user: { username: session.account.username } };
+  return {
+    user: {
+      username: session.account.username,
+      role: session.account.role === "admin" ? "admin" : "student",
+    },
+  };
 });
 
 route("POST", /^\/api\/auth\/password$/, async (req, res) => {
@@ -737,6 +765,131 @@ route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
 
   res.statusCode = 204;
   return null;
+});
+
+/* ---- admin ---- */
+
+/**
+ * Every account, with the progress the dashboard would show that student.
+ *
+ * Two things are deliberate and must stay that way:
+ *
+ *   - **The role is checked here, not in the UI.** Hiding a route is not
+ *     access control; the token is a cookie anyone can replay with curl.
+ *   - **Only what the student already sees is returned.** Counts, timestamps,
+ *     level and the paper positions the dashboard shows — never answers, never
+ *     a password hash, never a session token. An admin dashboard has no reason
+ *     to hold the first three, and a leak from it would be far worse than from
+ *     a single student's page.
+ *
+ * Reading every account costs one `keys()` plus two `get()`s each. At beta
+ * scale (34 accounts) that is fine; it is not a query shape to keep if the
+ * product grows, which is why the list is capped and the whole thing is
+ * memoised for a minute like `/api/stats`.
+ */
+let adminCache = { at: 0, value: null };
+const ADMIN_LIST_LIMIT = 500;
+
+async function adminAccounts() {
+  if (adminCache.value && Date.now() - adminCache.at < 60_000) {
+    return adminCache.value;
+  }
+
+  // Seed rows first so a password change or a delete can shadow one, then the
+  // store overrides on top — the same precedence `findUser` uses.
+  const rows = new Map();
+
+  for (const [key, account] of seedMap()) rows.set(key, account);
+
+  for (const key of await kv().keys("users/")) {
+    const override = await kv().get(key);
+
+    if (override?.deleted) {
+      rows.delete(key.slice("users/".length));
+      continue;
+    }
+
+    if (override) rows.set(override.usernameKey, override);
+  }
+
+  const accounts = [...rows.values()]
+    .sort((a, b) => String(a.username).localeCompare(String(b.username)))
+    .slice(0, ADMIN_LIST_LIMIT);
+
+  const out = [];
+
+  for (const account of accounts) {
+    const progressKeys = await kv().keys(
+      `progress/${account.usernameKey}/`
+    );
+
+    let answered = 0;
+    let papersStarted = 0;
+    let lastActiveAt = 0;
+
+    for (const key of progressKeys) {
+      const row = await kv().get(key);
+
+      if (!row?.data) continue;
+
+      papersStarted += 1;
+
+      if (Array.isArray(row.data.sectionAnswered)) {
+        for (const count of row.data.sectionAnswered) {
+          if (typeof count === "number" && count > 0) answered += count;
+        }
+      }
+
+      if (typeof row.updatedAt === "number" && row.updatedAt > lastActiveAt) {
+        lastActiveAt = row.updatedAt;
+      }
+    }
+
+    const level = await kv().get(`notes/${account.usernameKey}/level`);
+    const data = level?.data;
+
+    // A login stamped by the running deployment wins over the seed's export-time
+    // value; both are "last time we saw them", and the newer one is the truth.
+    const seen = await kv().get(`logins/${account.usernameKey}`);
+    const lastLoginAt = Math.max(
+      account.lastLoginAt ?? 0,
+      typeof seen?.at === "number" ? seen.at : 0
+    );
+
+    out.push({
+      username: account.username,
+      role: account.role === "admin" ? "admin" : "student",
+      createdAt: account.createdAt ?? 0,
+      lastLoginAt,
+      answered,
+      papersStarted,
+      lastActiveAt,
+      // Only the ladder counters, which are the same numbers the student sees
+      // on their own EduXP panel.
+      level: {
+        answered: typeof data?.answered === "number" ? data.answered : 0,
+        solved: Array.isArray(data?.solved) ? data.solved.length : 0,
+        focusMinutes:
+          typeof data?.focusMinutes === "number" ? data.focusMinutes : 0,
+      },
+    });
+  }
+
+  adminCache = { at: Date.now(), value: out };
+
+  return out;
+}
+
+route("GET", /^\/api\/admin\/accounts$/, async (req) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (session.account.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  return { accounts: await adminAccounts() };
 });
 
 /* ---- libraries ---- */

@@ -11,8 +11,10 @@ import AnalyticsGate from "./AnalyticsGate";
 
 import { AuthProvider } from "../auth/AuthContext";
 import RequireAuth from "../auth/RequireAuth";
+import RequireAdmin from "../auth/RequireAdmin";
 
 import Dashboard from "../views/Dashboard.tsx";
+import Admin from "../views/Admin.tsx";
 import Modules from "../views/Modules.tsx";
 import Papers from "../views/Papers.tsx";
 import Resources from "../views/Resources.tsx";
@@ -58,6 +60,12 @@ export default function Router() {
               <Route path="/resources" element={<Resources />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/focus" element={<Focus />} />
+
+              {/* Admin-only. The server enforces the role on the API; this
+                  nested guard only keeps a student off an empty page. */}
+              <Route element={<RequireAdmin />}>
+                <Route path="/admin" element={<Admin />} />
+              </Route>
 
               <Route path="*" element={<NotFound />} />
 

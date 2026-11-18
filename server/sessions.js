@@ -67,7 +67,7 @@ export function currentSession(req) {
   const row = db
     .prepare(
       `SELECT s.token_hash, s.user_id, s.expires_at, s.absolute_expires_at,
-              s.last_seen_at, u.username
+              s.last_seen_at, u.username, u.role
          FROM sessions s
          JOIN users u ON u.id = s.user_id
         WHERE s.token_hash = ?`
@@ -99,6 +99,7 @@ export function currentSession(req) {
     tokenHash,
     userId: row.user_id,
     username: row.username,
+    role: row.role === "admin" ? "admin" : "student",
   };
 }
 

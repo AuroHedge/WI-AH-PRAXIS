@@ -346,7 +346,7 @@ function stripSslParams(connectionString, parsed) {
  * missing one into an explanatory 501 rather than a half-working login.
  */
 export function createStore() {
-  if (process.env.PRAXIS_KV === "memory") return createMemoryStore();
+  if (process.env.PRAXIS_KV === "memory") return memorySingleton();
 
   const found = resolveDatabaseUrl();
 
@@ -357,4 +357,21 @@ export function createStore() {
   }
 
   return createPostgresStore(tlsOptionsFor(found.url));
+}
+
+/**
+ * Memory mode is one process-wide map, not one per call.
+ *
+ * `createStore()` is invoked from several places and a fresh map each time
+ * would mean a login written by one call is invisible to the next — the exact
+ * "accepts the login, forgets it on the following request" failure the memory
+ * store is documented not to have. It also lets the integration test plant a
+ * row in the same map the handler reads.
+ */
+let memory = null;
+
+function memorySingleton() {
+  if (!memory) memory = createMemoryStore();
+
+  return memory;
 }

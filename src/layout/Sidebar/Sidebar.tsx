@@ -11,6 +11,7 @@ import {
   Settings,
   Timer,
   UserRound,
+  Users,
 } from "lucide-react";
 
 import collapseSound from "../../assets/sfx/collapse.mp3";
@@ -55,6 +56,18 @@ const items = [
   },
 ];
 
+/**
+ * The admin group is appended at render time rather than filtered out of the
+ * list above, so the common case never walks an array to find nothing. It is
+ * cosmetic: the API is what actually refuses a student.
+ */
+const adminItems = [
+  {
+    title: "Администрирование",
+    links: [{ to: "/admin", label: "Аккаунты", icon: Users }],
+  },
+];
+
 export default function Sidebar() {
   const clickRef = useRef<HTMLAudioElement | null>(null);
   const collapseRef = useRef<HTMLAudioElement | null>(null);
@@ -62,6 +75,9 @@ export default function Sidebar() {
   const { user, logout } = useAuth();
   const { theme } = useTheme();
   const { progress } = useLevels();
+
+  const groups =
+    user?.role === "admin" ? [...items, ...adminItems] : items;
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -126,7 +142,7 @@ export default function Sidebar() {
       </button>
 
       <nav className="sidebar-nav">
-        {items.map((group) => (
+        {groups.map((group) => (
           <div className="sidebar-group" key={group.title}>
             <p className="sidebar-heading">{group.title}</p>
 

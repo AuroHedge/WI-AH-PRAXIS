@@ -142,7 +142,7 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
   clearFailures(ipBucket(req), `user:${key}`);
   issueSession(req, res, userId);
 
-  sendJson(res, 201, { user: { username } });
+  sendJson(res, 201, { user: { username, role: "student" } });
 });
 
 route("POST", /^\/api\/auth\/login$/, async (req, res) => {
@@ -173,7 +173,7 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
 
   const user = db
     .prepare(
-      "SELECT id, username, password_hash FROM users WHERE username_key = ?"
+      "SELECT id, username, password_hash, role FROM users WHERE username_key = ?"
     )
     .get(key);
 
@@ -198,7 +198,10 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   issueSession(req, res, user.id);
 
   sendJson(res, 200, {
-    user: { username: user.username },
+    user: {
+      username: user.username,
+      role: user.role === "admin" ? "admin" : "student",
+    },
   });
 });
 
@@ -222,7 +225,7 @@ route("GET", /^\/api\/auth\/me$/, async (req, res) => {
   }
 
   sendJson(res, 200, {
-    user: { username: session.username },
+    user: { username: session.username, role: session.role },
   });
 });
 
@@ -317,6 +320,110 @@ route("GET", /^\/api\/stats$/, async (_req, res) => {
   }
 
   sendJson(res, 200, { users: Number(users?.n ?? 0), answers });
+});
+
+/* ---- admin ---- */
+
+/**
+ * Every account with the progress its owner sees on their own dashboard.
+ *
+ * The role is enforced here, not in the UI: hiding a route is not access
+ * control, and the session cookie is replayable from curl. Only counts,
+ * timestamps and the ladder counters are returned — never answers, never a
+ * password hash, never a session token.
+ *
+ * Two aggregate queries rather than one per account: SQLite makes the
+ * per-account shape look harmless, but the same endpoint has to stay affordable
+ * when the store is a network call.
+ */
+route("GET", /^\/api\/admin\/accounts$/, async (req, res) => {
+  const session = requireUser(req);
+
+  if (session.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  const users = db
+    .prepare(
+      `SELECT id, username, username_key, role, created_at, last_login_at
+         FROM users
+        ORDER BY username_key`
+    )
+    .all();
+
+  const progress = db
+    .prepare(
+      `SELECT user_id, data, updated_at FROM progress`
+    )
+    .all();
+
+  const perUser = new Map();
+
+  for (const row of progress) {
+    const entry = perUser.get(row.user_id) ?? {
+      answered: 0,
+      papersStarted: 0,
+      lastActiveAt: 0,
+    };
+
+    entry.papersStarted += 1;
+
+    try {
+      const data = JSON.parse(row.data);
+
+      if (Array.isArray(data?.sectionAnswered)) {
+        for (const count of data.sectionAnswered) {
+          if (typeof count === "number" && count > 0) entry.answered += count;
+        }
+      }
+    } catch {
+      // A corrupt row still counts as a started paper, not as a crash.
+    }
+
+    if (row.updated_at > entry.lastActiveAt) entry.lastActiveAt = row.updated_at;
+
+    perUser.set(row.user_id, entry);
+  }
+
+  const levels = new Map(
+    db
+      .prepare("SELECT user_id, data FROM notes WHERE slot = 'level'")
+      .all()
+      .map((row) => {
+        try {
+          return [row.user_id, JSON.parse(row.data)];
+        } catch {
+          return [row.user_id, null];
+        }
+      })
+  );
+
+  const accounts = users.map((user) => {
+    const entry = perUser.get(user.id) ?? {
+      answered: 0,
+      papersStarted: 0,
+      lastActiveAt: 0,
+    };
+    const level = levels.get(user.id);
+
+    return {
+      username: user.username,
+      role: user.role === "admin" ? "admin" : "student",
+      createdAt: user.created_at ?? 0,
+      lastLoginAt: user.last_login_at ?? 0,
+      answered: entry.answered,
+      papersStarted: entry.papersStarted,
+      lastActiveAt: entry.lastActiveAt,
+      level: {
+        answered: typeof level?.answered === "number" ? level.answered : 0,
+        solved: Array.isArray(level?.solved) ? level.solved.length : 0,
+        focusMinutes:
+          typeof level?.focusMinutes === "number" ? level.focusMinutes : 0,
+      },
+    };
+  });
+
+  sendJson(res, 200, { accounts });
 });
 
 /* ---- progress ---- */
