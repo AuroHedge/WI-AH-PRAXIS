@@ -34,6 +34,12 @@
   --panel-bg-hover: rgba(var(--fg-rgb), 0.05);
   --panel-border: rgba(var(--fg-rgb), 0.085);
   --sunken: rgba(0, 0, 0, 0.2);
+  /* Alpha of the translucent surfaces that sit over the watermark — answer
+     rows, inputs, the listening player. Themed, because the same number is two
+     different things on the two themes: over a dark card it is a dark veil, and
+     over a white card it is a white one, which washes the mark toward the card
+     instead of away from it. */
+  --veil: 0.185;
   --glass: rgba(var(--fg-rgb), 0.13);
   --glass-hover: rgba(var(--fg-rgb), 0.16);
   --glass-border: rgba(var(--fg-rgb), 0.085);
@@ -129,6 +135,12 @@
   --panel-bg-hover: #fff;
   --panel-border: rgba(var(--fg-rgb), 0.11);
   --sunken: rgba(var(--fg-rgb), 0.04);
+  /* See the note on the dark value. A white veil at 0.185 over a near-white
+     card is the one thing that actually erases the mark here: it pushes the
+     already-faint artwork the last couple of levels toward the card, and the
+     blur then smears what is left. This sits a notch below the dark value so
+     the mark still reads under the controls in light mode. */
+  --veil: 0.15;
   /* Light-mode glass is a translucent WHITE veil, never a dark `--fg-rgb` tint.
      A dark tint at low alpha is what reads as "greyed out" here: the page is
      `#f5f4f7`, so mixing ink into it dulls it instead of frosting it. White

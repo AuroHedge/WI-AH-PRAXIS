@@ -671,8 +671,13 @@
   align-items: center;
 }
 
+/* Light mode needs a higher number for the same perceived weight: the mark is
+   near-black over a white card, and the translucent white veils above it (the
+   answer rows, the listening player) each push it back toward the paper. Dark
+   mode has the opposite geometry — a white mark over a dark card, under a
+   dark veil — so the same opacity reads far stronger there. */
 [data-theme="light"] .paper-view .question-mark::before {
-  opacity: 0.145;
+  opacity: 0.19;
 }
 
 /* ------------------------------------------------------------
@@ -1969,7 +1974,7 @@
 .paper-view .choice-gap-option,
 .paper-view .task-context,
 .paper-view .qp-bank {
-  background: rgba(var(--elevated-rgb), 0.185);
+  background: rgba(var(--elevated-rgb), var(--veil));
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
   backdrop-filter: blur(10px) saturate(1.15);
 }

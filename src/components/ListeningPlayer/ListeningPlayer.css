@@ -13,7 +13,7 @@
   padding: 14px 16px;
   border-radius: var(--radius-m);
   border: 1px solid var(--panel-border);
-  background: rgba(var(--elevated-rgb), 0.185);
+  background: rgba(var(--elevated-rgb), var(--veil));
   backdrop-filter: blur(10px) saturate(1.15);
   -webkit-backdrop-filter: blur(10px) saturate(1.15);
 }
