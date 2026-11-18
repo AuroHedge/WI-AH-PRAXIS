@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useAuth } from "../auth/context";
 import { useTheme } from "../lib/theme";
+import type { ThemeChoice } from "../lib/theme";
 import { setPref, usePrefs } from "../lib/prefs";
 import type { ReadingSize } from "../lib/prefs";
 import { ApiError, api } from "../lib/api";
@@ -34,7 +35,7 @@ const TOGGLES: Array<{ key: PrefKey; label: string; hint: string }> = [
 
 export default function Settings() {
   const { user } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { choice, setTheme } = useTheme();
   const prefs = usePrefs();
 
   return (
@@ -52,23 +53,23 @@ export default function Settings() {
           </div>
 
           <div className="settings-theme" role="group" aria-label="Тема">
-            <button
-              type="button"
-              className={`settings-theme-option${theme === "dark" ? " is-active" : ""}`}
-              aria-pressed={theme === "dark"}
-              onClick={() => setTheme("dark")}
-            >
-              Тёмная
-            </button>
-
-            <button
-              type="button"
-              className={`settings-theme-option${theme === "light" ? " is-active" : ""}`}
-              aria-pressed={theme === "light"}
-              onClick={() => setTheme("light")}
-            >
-              Светлая
-            </button>
+            {(
+              [
+                { value: "system", label: "Как в системе" },
+                { value: "dark", label: "Тёмная" },
+                { value: "light", label: "Светлая" },
+              ] as Array<{ value: ThemeChoice; label: string }>
+            ).map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                className={`settings-theme-option${choice === option.value ? " is-active" : ""}`}
+                aria-pressed={choice === option.value}
+                onClick={() => setTheme(option.value)}
+              >
+                {option.label}
+              </button>
+            ))}
           </div>
 
           <div className="settings-block">

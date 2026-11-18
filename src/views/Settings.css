@@ -20,7 +20,9 @@
 
 .settings-theme {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* Three choices now (system / dark / light). `auto-fit` keeps them on one row
+     while there is width and stacks them cleanly when there is not. */
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 8px;
 }
 
