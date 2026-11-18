@@ -70,6 +70,7 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
 
   const shellRef = useRef<HTMLDivElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const pagerRef = useRef<HTMLInputElement | null>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
   // The page-count reporter is usually an inline arrow, so a new identity every
@@ -223,39 +224,111 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
 
   /* ------------------------------------------------------- keyboard map */
 
+  /**
+   * The reader is a full-screen dialog, so it is the one place where bare keys
+   * are unambiguously about the document: there is no text to type into and no
+   * page behind it competing for the same keys. That makes a real reading map
+   * viable instead of a few convenience bindings.
+   *
+   * The callbacks are read through a ref and the listener is bound once. Every
+   * one of them is a fresh identity on most renders — `onClose` is an inline
+   * arrow in the library list — so keying the effect on them would unbind and
+   * rebind a window listener on every scroll frame that moved the page counter.
+   *
+   * Keys that the browser or the OS owns are left alone: a modifier means the
+   * student wants Ctrl+`+` to zoom the *page*, not the document, and the print
+   * dialog must not be intercepted. The page-number field keeps its own keys,
+   * which is why `INPUT` is excluded rather than special-cased per key.
+   */
+  const keys = useRef({
+    page,
+    pageCount,
+    goToPage,
+    zoomBy,
+    onClose,
+    toggleFullscreen,
+    focusPager: () => {},
+  });
+
+  // Written after every render, before any key can fire, so the handler always
+  // sees current values. (`react-hooks/refs` forbids doing this during render.)
+  useEffect(() => {
+    keys.current = {
+      page,
+      pageCount,
+      goToPage,
+      zoomBy,
+      onClose,
+      toggleFullscreen,
+      focusPager: () => pagerRef.current?.focus(),
+    };
+  });
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
 
+      if (target?.isContentEditable) return;
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
 
-      switch (event.key) {
-        case "ArrowRight":
-        case "PageDown":
+      const k = keys.current;
+      const lower = event.key.toLowerCase();
+
+      switch (lower) {
+        case "arrowright":
+        case "pagedown":
+        case "j":
           event.preventDefault();
-          goToPage(page + 1);
+          k.goToPage(k.page + 1);
           break;
-        case "ArrowLeft":
-        case "PageUp":
+        case "arrowleft":
+        case "pageup":
+        case "k":
           event.preventDefault();
-          goToPage(page - 1);
+          k.goToPage(k.page - 1);
+          break;
+        case "home":
+          event.preventDefault();
+          k.goToPage(1);
+          break;
+        case "end":
+          event.preventDefault();
+          k.goToPage(k.pageCount);
           break;
         case "+":
         case "=":
           event.preventDefault();
-          zoomBy(ZOOM_STEP);
+          k.zoomBy(ZOOM_STEP);
           break;
         case "-":
         case "_":
           event.preventDefault();
-          zoomBy(-ZOOM_STEP);
+          k.zoomBy(-ZOOM_STEP);
           break;
+        // Fit-to-width and 100% are different intentions, so 0 and 1 are not
+        // the same key: one fills the column, the other is a true 1:1 page.
         case "0":
           event.preventDefault();
           setFitWidth(true);
           break;
-        case "Escape":
-          if (!document.fullscreenElement) onClose();
+        case "1":
+          event.preventDefault();
+          setFitWidth(false);
+          setZoom(1);
+          break;
+        case "f":
+          event.preventDefault();
+          k.toggleFullscreen();
+          break;
+        case "g":
+          event.preventDefault();
+          k.focusPager();
+          break;
+        case "escape":
+          // In full screen, Escape is the browser's own exit gesture; closing
+          // the file as well would skip a step the student did not ask for.
+          if (!document.fullscreenElement) k.onClose();
           break;
         default:
           break;
@@ -265,7 +338,7 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
     window.addEventListener("keydown", onKey);
 
     return () => window.removeEventListener("keydown", onKey);
-  }, [goToPage, page, zoomBy, onClose]);
+  }, []);
 
   const percent = Math.round(zoom * 100);
 
@@ -326,7 +399,7 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
             className="pdf-btn"
             onClick={() => goToPage(page - 1)}
             disabled={page <= 1}
-            title="Предыдущая страница (←)"
+            title="Предыдущая страница (←, K)"
             aria-label="Предыдущая страница"
           >
             <ChevronLeft size={16} aria-hidden="true" />
@@ -335,11 +408,13 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
           <div className="pdf-pager">
             <input
               className="pdf-pager-input"
+              ref={pagerRef}
               type="number"
               min={1}
               max={pageCount || 1}
               value={page}
               aria-label="Страница"
+              title="Страница (G)"
               onChange={(event) => {
                 const next = Number(event.target.value);
 
@@ -357,7 +432,7 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
             className="pdf-btn"
             onClick={() => goToPage(page + 1)}
             disabled={!pageCount || page >= pageCount}
-            title="Следующая страница (→)"
+            title="Следующая страница (→, J)"
             aria-label="Следующая страница"
           >
             <ChevronRight size={16} aria-hidden="true" />
@@ -380,7 +455,7 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
             type="button"
             className={`pdf-zoom${fitWidth ? " is-fit" : ""}`}
             onClick={() => setFitWidth((value) => !value)}
-            title="По ширине (0)"
+            title="По ширине (0) · 100% (1)"
           >
             {fitWidth ? "по ширине" : `${percent}%`}
           </button>
@@ -412,7 +487,9 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
             type="button"
             className="pdf-btn pdf-fullscreen"
             onClick={toggleFullscreen}
-            title={fullscreen ? "Выйти из полного экрана" : "На весь экран"}
+            title={
+              fullscreen ? "Выйти из полного экрана (F)" : "На весь экран (F)"
+            }
             aria-label={
               fullscreen ? "Выйти из полного экрана" : "На весь экран"
             }
