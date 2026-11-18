@@ -35,11 +35,15 @@
   --panel-border: rgba(var(--fg-rgb), 0.085);
   --sunken: rgba(0, 0, 0, 0.2);
   /* Alpha of the translucent surfaces that sit over the watermark — answer
-     rows, inputs, the listening player. Themed, because the same number is two
-     different things on the two themes: over a dark card it is a dark veil, and
-     over a white card it is a white one, which washes the mark toward the card
-     instead of away from it. */
-  --veil: 0.185;
+     rows, inputs, the listening player. This is the *glass over the mark*, and
+     it is the knob the brief means by "make the glass more transparent": the
+     mark's own opacity is fixed (see `PaperView.css`), so a surface that hides
+     it gets a thinner fill, never a stronger artwork.
+
+     Themed, because the same alpha is two different optical things: over a dark
+     card it is a dark veil, over a white card a white one that washes the mark
+     toward the paper. 0.185 → 0.165 dark, 0.15 → 0.12 light. */
+  --veil: 0.165;
   --glass: rgba(var(--fg-rgb), 0.13);
   --glass-hover: rgba(var(--fg-rgb), 0.16);
   --glass-border: rgba(var(--fg-rgb), 0.085);
@@ -135,12 +139,10 @@
   --panel-bg-hover: #fff;
   --panel-border: rgba(var(--fg-rgb), 0.11);
   --sunken: rgba(var(--fg-rgb), 0.04);
-  /* See the note on the dark value. A white veil at 0.185 over a near-white
-     card is the one thing that actually erases the mark here: it pushes the
-     already-faint artwork the last couple of levels toward the card, and the
-     blur then smears what is left. This sits a notch below the dark value so
-     the mark still reads under the controls in light mode. */
-  --veil: 0.15;
+  /* See the note on the dark value. Light runs lower than dark because a white
+     veil over a near-white card is the one thing that erases the mark: it drags
+     the faint artwork toward the card and the blur smears what is left. */
+  --veil: 0.12;
   /* Light-mode glass is a translucent WHITE veil, never a dark `--fg-rgb` tint.
      A dark tint at low alpha is what reads as "greyed out" here: the page is
      `#f5f4f7`, so mixing ink into it dulls it instead of frosting it. White
@@ -151,8 +153,8 @@
      (more white) instead of darkening with ink. `#fff` here would be opaque —
      no transparency at all — and an identical hover value would make the
      surface look inert. */
-  --glass: rgba(255, 255, 255, 0.3);
-  --glass-hover: rgba(255, 255, 255, 0.55);
+  --glass: rgba(255, 255, 255, 0.24);
+  --glass-hover: rgba(255, 255, 255, 0.5);
   --glass-border: rgba(var(--fg-rgb), 0.09);
 
   --text: #14111c;

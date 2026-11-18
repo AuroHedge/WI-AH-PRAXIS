@@ -671,13 +671,14 @@
   align-items: center;
 }
 
-/* Light mode needs a higher number for the same perceived weight: the mark is
-   near-black over a white card, and the translucent white veils above it (the
-   answer rows, the listening player) each push it back toward the paper. Dark
-   mode has the opposite geometry — a white mark over a dark card, under a
-   dark veil — so the same opacity reads far stronger there. */
+/* Light mode needs a slightly higher number for the same perceived weight: the
+   mark is near-black over a white card, and the white answer veils above it each
+   push it back toward the paper, whereas dark mode is a white mark over a dark
+   card under a dark veil. This is the artwork's own weight and is deliberately
+   not the knob used to solve "the mark is hard to see under a control" — that
+   is `--veil`, the surface above it. */
 [data-theme="light"] .paper-view .question-mark::before {
-  opacity: 0.19;
+  opacity: 0.145;
 }
 
 /* ------------------------------------------------------------

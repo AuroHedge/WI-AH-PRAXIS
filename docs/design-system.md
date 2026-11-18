@@ -237,13 +237,16 @@ the mark, and `0.21` still read as a box on the lighter themes. Legibility is
 held by the blur, not the fill. This applies only inside `.paper-view`; it is not
 a general "make inputs glassy" rule.
 
-`--veil` is **themed**: `0.185` on dark, `0.15` on light. The number cannot be
+`--veil` is **themed**: `0.165` on dark, `0.12` on light. The number cannot be
 shared, because it is two different optical things. Over a dark card the veil is
 dark and the mark is white, so it separates the mark from the card; over a white
 card the veil is white *and the mark is near-black*, so the same alpha drags the
 already-faint artwork toward the paper and the blur then smears what is left.
-Light mode runs a notch lower and lifts the mark's own opacity to compensate —
-see the watermark section.
+
+This token is **the** knob for "the mark is hard to see under a control". The
+mark's own opacity is fixed per theme in `PaperView.css` and deliberately not
+touched by that request: making the glass more transparent thins the glass, it
+does not strengthen the watermark.
 
 The grouped task contexts (`.task-context`) and the matching/cloze rows are on
 the same list: a reading passage sits directly over the mark, and a solid box
@@ -413,7 +416,7 @@ appears as a credit, not a brand. It has exactly three placements:
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Inside the question card  | `.question-mark`      | mask of the mark, 12% of `--text` (dark) / 19% (light) |
+| Inside the question card  | `.question-mark`      | mask of the mark: 12% of `--text` on dark, 14.5% on light |
 
 The card watermark is a **mask inside its own overlay layer**, not an `<img>`
 and not a background on the card. `.question-mark` is an absolutely positioned
@@ -463,14 +466,16 @@ underneath. The card keeps `isolation: isolate` so the mark belongs to its
 stacking context rather than the page's.
 
 Colour comes from `background-color: var(--text)`, so the theme supplies the ink:
-white on the dark card, near-black on the white one. Opacity is **themed**, not
-shared: `0.12` on dark, `0.19` on light. The artwork is the same, but the optics
-are opposite. A white mark on a dark card gains contrast from every translucent
-dark veil above it; a near-black mark on a white card *loses* contrast, because
-those veils are white and each one drags the artwork toward the paper. Light mode
-therefore runs lower-alpha veils (`--veil: 0.15`) **and** a higher mark opacity to
-arrive at the same perceived weight. Do not copy one theme's number into the
-other. The source artwork is amber and its canvas was trimmed to
+white on the dark card, near-black on the white one. Opacity is lightly themed —
+`0.12` on dark, `0.145` on light — because a near-black mark under white veils
+loses a little more contrast than a white mark under dark ones. The artwork is
+the same either way.
+
+That number is **not** the knob for "the watermark is hard to see under a
+control". If a surface hides the mark, the surface's fill is what moves — that is
+`--veil`, the glass above it. Raising the mark's opacity instead makes the
+watermark itself heavier everywhere, which is a different change and not what
+was asked for. The source artwork is amber and its canvas was trimmed to
 `viewBox="44 238 1196 242"` so it fills the mask box.
 
 Answer controls over the mark are liquid glass (see
