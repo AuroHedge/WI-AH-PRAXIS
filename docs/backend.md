@@ -69,8 +69,12 @@ bucket and the `user:<lowercased name>` bucket.
 
 #### `GET /api/auth/me`
 
-- `200` → `{ "user": { "username": "…" } }`
+- `200` → `{ "user": { "username": "…", "role": "student" | "admin" } }`
 - `401` → `{ "error": "Требуется вход", "code": "unauthenticated" }`
+
+`role` is also returned by login and register. It is advisory on the client: the
+only thing that acts on it is which sidebar link renders and whether `/admin`
+redirects. Authorization is enforced per route, server-side.
 
 #### `POST /api/auth/password`
 
@@ -159,6 +163,46 @@ Missing slot → `{ "data": null, "updatedAt": 0 }` with `200`.
 | `focus`    | `focusStore.ts`  | timer mode/phase/round, remaining seconds, checklist |
 | `level`    | `levelStore.ts`  | `answered`, `solved[]`, `focusMinutes` |
 | `attempts` | `attemptStore.ts`| the checked-run log, trimmed client-side to ≤ 28 KiB so it stays under the ceiling |
+
+### Admin (authenticated, `role: "admin"`)
+
+#### `GET /api/admin/accounts`
+
+`200` → `{ "accounts": AdminAccount[] }`, one row per account, sorted by name.
+`403 { "code": "forbidden" }` for a student, `401` when unauthenticated.
+
+```json
+{
+  "username": "…", "role": "admin" | "student",
+  "createdAt": 0, "lastLoginAt": 0,
+  "answered": 0, "papersStarted": 0, "lastActiveAt": 0,
+  "level": { "answered": 0, "solved": 0, "focusMinutes": 0 }
+}
+```
+
+`answered` is the sum of the progress snapshots' `sectionAnswered`; `papersStarted`
+counts progress rows; `lastActiveAt` is the newest progress write. The `level`
+triple is the ladder's own counters, so the dashboard shows the same level the
+student sees rather than recomputing it from different numbers.
+
+The payload is deliberately **counts, timestamps and ladder counters only**.
+Answers live in the browser and the keys ship with them, so "admin can read
+answers" would be a real power to lose for no gain; hashes and session tokens are
+never in it either. The cap is 500 rows and the whole list is memoised for 60 s —
+the same shape as `/api/stats`.
+
+Two implementations, same contract:
+
+- **SQLite** (`server/index.js`) aggregates with two queries, not per-account ones.
+- **Vercel** (`server/vercel/app.js`) reads the seed, overlays `users/<key>`
+  rows, then fetches `progress/`, `notes/<key>/level` and `logins/<key>` per
+  account.
+
+`logins/<key>` is a sibling row written on every successful login, holding
+`{ at }`. It is **not** written into `users/<key>`: an override beats the seed,
+so stamping a seeded account's own row would copy its hash into the override and
+a later reseed could never rotate that password. The admin list takes the later
+of this stamp and the seed's `lastLoginAt`.
 
 ### Modules (authenticated, read-only)
 
@@ -263,7 +307,7 @@ users (
   password_hash TEXT NOT NULL,          -- scrypt$N$r$p$salt$key
   created_at    INTEGER NOT NULL,       -- epoch ms
   last_login_at INTEGER,
-  role          TEXT NOT NULL DEFAULT 'student'  -- legacy; nothing reads it
+  role          TEXT NOT NULL DEFAULT 'student'  -- 'admin' | 'student'
 )
 
 sessions (
@@ -307,8 +351,9 @@ Schema is created with `CREATE TABLE IF NOT EXISTS` at boot — there is no
 migration runner. Changing a table means writing an idempotent `ALTER`/migration
 in `server/db.js` guarded by a check on the existing schema. `users.role` is
 exactly that: added by an `ALTER TABLE` only when `PRAGMA table_info(users)`
-does not already list it. Nothing reads the column now — the module library is
-a folder — but keeping it means an older database still opens unchanged.
+does not already list it. Keeping it meant an older database still opened
+unchanged while the column was unused; it now stores the admin dashboard's
+`role`, defaulting to `student` so every pre-existing row stays a student.
 
 ## Security model
 

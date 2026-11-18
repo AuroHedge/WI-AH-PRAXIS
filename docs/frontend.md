@@ -21,11 +21,17 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/resources`                        | `Resources` | curated link library, group + kind filter          |
 | `/focus`                            | `Focus`     | full-page focus timer and checklist                |
 | `/settings`                         | `Settings`  | appearance, reading size, sounds, password, account |
+| `/admin`                            | `Admin`     | beta roster: every account's progress; admins only |
 | `*`                                 | `NotFound`  |                                                    |
 
 `/` redirects to `/dashboard`. `PaperRoute` remounts `PaperView` whenever
 `paperId/sectionId` changes, so switching section starts from that section's own
 saved state instead of inheriting the previous one.
+
+`/admin` is nested under `<RequireAdmin>`, which redirects to `/dashboard` when
+`user.role !== "admin"`. That guard is cosmetic: the server refuses
+`/api/admin/accounts` with `403` regardless, and the route is never the thing
+protecting the data.
 
 Note: `/paper/:paperId` is the timed mock; the presence of `sectionId` in
 `/practice/:paperId/:sectionId` is what distinguishes practice from a mock.
@@ -196,6 +202,45 @@ An **empty run is not an attempt**. If nothing was answered, `checkRun()` stores
 nothing and pays nothing; the manual button stays disabled on that last page,
 and the clock path bails out the same way.
 
+### Keyboard shortcuts
+
+`usePaperShortcuts()` (`src/lib/usePaperShortcuts.ts`) binds one document-level
+listener; `useActiveItem()` (`src/lib/useActiveItem.ts`) owns what the digits
+point at.
+
+| Key        | Action |
+| ---------- | ------ |
+| `1`–`9`    | answer option A–I on the **active row** |
+| `←` / `→`  | previous / next task |
+
+The listener is bound once and reads its callbacks through a ref, so a keystroke
+that redraws an answer does not rebind it.
+
+**Why a cursor.** Every multiple-choice question in the content carries a `task`
+id, so all of them render as one grouped page — five stems on one audio track,
+ten TRUE/FALSE lines. "The current question" is therefore the lead row, which is
+the wrong target nearly every time. The active row is the one the pointer last
+touched (`activateAnswer` reads `data-question-id` off the row), falling back to
+the first unanswered row on a fresh page; answering advances to the next
+unanswered row, so a five-item task is `1`, `3`, `2`, `1`, `3` with no mouse. The
+cursor is stored with the step it belongs to, because question ids repeat across
+sections and a bare id would point at the wrong row after a jump.
+
+Keys decline rather than guess: anything typed into an `input`, `textarea`,
+`select`, contenteditable or a `slider`/`textbox`/`dialog` widget keeps its own
+meaning, modifiers are left alone (Ctrl+C must stay the copy guard's business),
+and the whole handler is off while `reviewing || paused`.
+
+A page with one question is **not** a grouped step, and `applyStepAnswer()`
+assigns the raw value to it rather than reading an `id → answer` map;
+`commitAnswer` therefore branches on `grouped`. A checkbox row also does not
+advance the cursor after a toggle, because ticking two options in one row is a
+single answer.
+
+`Enter` is deliberately **not** bound. Checking is one-way and the clock can
+expire, so a stray `Enter` must never be able to grade a run; the only way to
+check is the «Проверить» button.
+
 ### Result strip
 
 `CheckPanel` (`components/CheckPanel`) is the whole-run summary, and it is
@@ -323,7 +368,7 @@ There is no Redux/Zustand. State is module-level stores plus context:
 
 | Store                 | Mechanism                        | Persistence                             |
 | --------------------- | -------------------------------- | --------------------------------------- |
-| `lib/theme.ts`        | `useSyncExternalStore`           | `localStorage["praxis-theme"]`          |
+| `lib/theme.ts`        | `useSyncExternalStore`           | `localStorage["praxis-theme"]` — the *choice*, not the resolved theme |
 | `lib/prefs.ts`        | `useSyncExternalStore`           | `localStorage["praxis-reading"]`, `praxis-ui-sound`, `praxis-timer-sound`, `praxis-warn-10` |
 | `lib/focusStore.ts`   | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
 | `lib/levelStore.ts`   | `useSyncExternalStore`           | `localStorage["praxis-level-v1"]` + `notes/level` |

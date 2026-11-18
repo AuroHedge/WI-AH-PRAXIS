@@ -111,6 +111,7 @@ These are real and documented so nobody rediscovers them as bugs:
 | No PDF text layer | The reader rasterises pages to canvas, so module PDFs cannot be searched, selected or copied. Fine for reading, not a document tool. |
 | No CI | `build` and `lint` are local habits, not a pipeline. |
 | Mock clock is relative | `timeLeft` is stored as remaining seconds rather than an absolute deadline, so a backgrounded tab loses the seconds it was asleep. The focus timer does better; the paper clock should follow it. |
+| Admin dashboard reads the whole roster | `/api/admin/accounts` walks every account and fetches its level and login rows, capped at 500 and memoised for 60 s. Fine for a 34-account beta; not a query shape that survives growth. |
 
 ## Where to start
 

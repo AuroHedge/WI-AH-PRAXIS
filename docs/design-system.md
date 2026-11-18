@@ -345,12 +345,22 @@ countdown sits in the sidebar rail, see
 
 `src/lib/theme.ts` is the only writer of `<html data-theme>`.
 
-- The saved value lives in `localStorage["praxis-theme"]` (`"dark"` | `"light"`).
-- `public/theme-boot.js` applies it before first paint, so there is no flash of
-  the wrong theme. It is a file, not an inline script — the production CSP is
-  `script-src 'self'`.
-- `useTheme()` returns `{ theme, setTheme, toggle }` backed by
-  `useSyncExternalStore`.
+- The saved value lives in `localStorage["praxis-theme"]` and is the **choice**,
+  one of `"system"` | `"light"` | `"dark"`, defaulting to `"system"`.
+- `"system"` is resolved through `matchMedia("(prefers-color-scheme: light)")`;
+  the resolved value is what reaches `data-theme`, and the stored choice is left
+  alone. A change to the OS preference repaints live while the choice is
+  `"system"` — the listener is bound once at module level, not per component.
+- Choosing light or dark explicitly sets an **explicit** choice. The Settings
+  toggle does this rather than flipping to the opposite of the resolved theme,
+  which would silently pin the OS's current answer for someone who only meant to
+  nudge it.
+- `public/theme-boot.js` applies the same resolution before first paint, so there
+  is no flash of the wrong theme. It is a file, not an inline script — the
+  production CSP is `script-src 'self'`. **It must use the same query string as
+  `theme.ts`**; a mismatch shows up as a one-frame flash on load.
+- `useTheme()` returns `{ theme, choice, setTheme, toggle }` backed by
+  `useSyncExternalStore`. `theme` is the resolved value, `choice` the stored one.
 - `apply()` also updates `<meta name="theme-color">` so mobile browser chrome
   matches.
 
