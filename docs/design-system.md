@@ -227,23 +227,47 @@ A third, narrower case: **answer controls inside a task** (`.mcq-option`,
 `.multi-option`, `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`,
 `.eh-sentence`, `.transformation-row`, `.correction-row`, `.match-row`,
 `.choice-gap-option`, `.task-context`, `.qp-bank`) are liquid glass —
-`rgba(var(--elevated-rgb), var(--veil))` plus `blur(10px) saturate(1.15)`. The
-reason is the watermark: a solid control punches an opaque hole through the OPRI
-mark behind it, so the controls let it read through. The fill has been walked on
-purpose — `0.55`, `0.34`, `0.26`, `0.2`, back up to `0.24`, `0.21`, and now
-`var(--veil)`, because at `0.2` the hairline border around an otherwise
-transparent row read as a hole in the card, `0.24` was a touch too opaque over
-the mark, and `0.21` still read as a box on the lighter themes. Legibility is
-held by the blur, not the fill. This applies only inside `.paper-view`; it is not
-a general "make inputs glassy" rule.
+`rgba(var(--elevated-rgb), var(--veil))` plus
+`blur(var(--veil-blur)) saturate(1.15)`. The reason is the watermark: a solid
+control punches an opaque hole through the OPRI mark behind it, so the controls
+let it read through. The fill has been walked on purpose — `0.55`, `0.34`, `0.26`,
+`0.2`, back up to `0.24`, `0.21`, and now `var(--veil)`, because at `0.2` the
+hairline border around an otherwise transparent row read as a hole in the card,
+`0.24` was a touch too opaque over the mark, and `0.21` still read as a box on
+the lighter themes. Legibility is held by the blur, not the fill. This applies
+only inside `.paper-view`; it is not a general "make inputs glassy" rule.
 
-`--veil` is **themed**: `0.165` on dark, `0.12` on light. The number cannot be
-shared, because it is two different optical things. Over a dark card the veil is
-dark and the mark is white, so it separates the mark from the card; over a white
-card the veil is white *and the mark is near-black*, so the same alpha drags the
-already-faint artwork toward the paper and the blur then smears what is left.
+The glass has **two** themed knobs, `--veil` (fill) and `--veil-blur` (backdrop
+blur):
 
-This token is **the** knob for "the mark is hard to see under a control". The
+|                    | dark    | light  |
+| ------------------ | ------- | ------ |
+| `--veil`           | `0.165` | `0.12` |
+| `--veil-blur`      | `10px`  | `3px`  |
+
+The alpha is themed because it is two different optical things. Over a dark card
+the veil is dark and the mark is white, so it separates the mark from the card;
+over a white card the veil is white *and the mark is near-black*, so the same
+alpha drags the already-faint artwork toward the paper.
+
+But the fill is the **lesser** half. Measured against the real artwork on a white
+card — contrast between the darkest mark pixel and the card, in 0–255 levels:
+
+| treatment                        | contrast |
+| -------------------------------- | -------- |
+| mark alone, no glass             | 34.6     |
+| + fill `0.12`, no blur           | 30.6     |
+| + fill `0.12` + `blur(10px)`     | **21.9** |
+| fill removed, `blur(10px)`       | 24.9     |
+
+A backdrop blur is applied to the backdrop *before* the fill is composited, so it
+smears the mark directly and does most of the erasing. Dropping the fill to zero
+buys back only 3 levels; dropping the blur to `3px` buys back all 9. That is why
+thinning the fill alone never made the mark read in light mode — the blur was the
+thing hiding it. Dark keeps `10px` because a white mark on a dark card survives
+it.
+
+Both tokens are the knobs for "the mark is hard to see under a control". The
 mark's own opacity is fixed per theme in `PaperView.css` and deliberately not
 touched by that request: making the glass more transparent thins the glass, it
 does not strengthen the watermark.

@@ -1976,8 +1976,8 @@
 .paper-view .task-context,
 .paper-view .qp-bank {
   background: rgba(var(--elevated-rgb), var(--veil));
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(var(--veil-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--veil-blur)) saturate(1.15);
 }
 
 /* Group wrappers are rectangles that carry no text of their own; a translucent
@@ -2005,8 +2005,8 @@
 .paper-view .tf-btn--false.is-selected,
 .paper-view .tf-pill--true.is-selected,
 .paper-view .tf-pill--false.is-selected {
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(var(--veil-blur)) saturate(1.15);
+  backdrop-filter: blur(var(--veil-blur)) saturate(1.15);
 }
 
 /* ------------------------------------------------------------

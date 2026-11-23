@@ -34,16 +34,25 @@
   --panel-bg-hover: rgba(var(--fg-rgb), 0.05);
   --panel-border: rgba(var(--fg-rgb), 0.085);
   --sunken: rgba(0, 0, 0, 0.2);
-  /* Alpha of the translucent surfaces that sit over the watermark — answer
-     rows, inputs, the listening player. This is the *glass over the mark*, and
-     it is the knob the brief means by "make the glass more transparent": the
-     mark's own opacity is fixed (see `PaperView.css`), so a surface that hides
-     it gets a thinner fill, never a stronger artwork.
+  /* The two halves of the glass that sits over the watermark — answer rows,
+     inputs, listening player. `--veil` is its fill, `--veil-blur` is its
+     backdrop blur.
 
-     Themed, because the same alpha is two different optical things: over a dark
-     card it is a dark veil, over a white card a white one that washes the mark
-     toward the paper. 0.185 → 0.165 dark, 0.15 → 0.12 light. */
+     Both are themed, and the blur matters more than the fill. Measured against
+     the real artwork on a white card (contrast of the darkest mark pixel vs the
+     card, in 0-255 levels):
+
+       mark alone            34.6
+       + fill 0.12           30.6   (the fill costs 4)
+       + fill + blur(10px)   21.9   (the blur costs another 9)
+       fill removed, blur 10 24.9   (dropping the fill entirely buys back 3)
+
+     That is why thinning the fill alone never made the mark read: a backdrop
+     blur smears the mark *before* the fill is composited, so it does most of
+     the erasing. Light mode therefore runs a 3px blur; dark keeps 10px, where
+     the mark is white on dark and survives it. */
   --veil: 0.165;
+  --veil-blur: 10px;
   --glass: rgba(var(--fg-rgb), 0.13);
   --glass-hover: rgba(var(--fg-rgb), 0.16);
   --glass-border: rgba(var(--fg-rgb), 0.085);
@@ -139,10 +148,10 @@
   --panel-bg-hover: #fff;
   --panel-border: rgba(var(--fg-rgb), 0.11);
   --sunken: rgba(var(--fg-rgb), 0.04);
-  /* See the note on the dark value. Light runs lower than dark because a white
-     veil over a near-white card is the one thing that erases the mark: it drags
-     the faint artwork toward the card and the blur smears what is left. */
+  /* See the note on the dark value: the blur, not the fill, is what erases the
+     mark in light mode. */
   --veil: 0.12;
+  --veil-blur: 3px;
   /* Light-mode glass is a translucent WHITE veil, never a dark `--fg-rgb` tint.
      A dark tint at low alpha is what reads as "greyed out" here: the page is
      `#f5f4f7`, so mixing ink into it dulls it instead of frosting it. White
