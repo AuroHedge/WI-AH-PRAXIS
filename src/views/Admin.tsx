@@ -35,6 +35,76 @@ function lastSeen(row: AdminAccount) {
   return Math.max(row.lastActiveAt, row.lastLoginAt);
 }
 
+/** XP is the sortable form of "level": the whole ladder is one number. */
+function xpOf(row: AdminAccount) {
+  return xpFrom({
+    answered: row.level.answered,
+    correct: row.level.solved,
+    focusMinutes: row.level.focusMinutes,
+  });
+}
+
+type SortKey = "name" | "role" | "level" | "answered" | "papers" | "focus" | "seen";
+
+const SORT_VALUE: Record<SortKey, (row: AdminAccount) => number | string> = {
+  name: (row) => row.username.toLowerCase(),
+  role: (row) => row.role,
+  level: xpOf,
+  answered: (row) => row.answered,
+  papers: (row) => row.papersStarted,
+  focus: (row) => row.level.focusMinutes,
+  seen: lastSeen,
+};
+
+/** Numeric columns are read "biggest first"; names and roles read A–Z. */
+const SORT_DEFAULT_DIR: Record<SortKey, "asc" | "desc"> = {
+  name: "asc",
+  role: "asc",
+  level: "desc",
+  answered: "desc",
+  papers: "desc",
+  focus: "desc",
+  seen: "desc",
+};
+
+/**
+ * A column header that sorts.
+ *
+ * Clicking the active column flips it; clicking another starts from that
+ * column's natural direction, so the first click on "Задания" gives the busiest
+ * account rather than the quietest one. `aria-sort` is the only state a screen
+ * reader needs.
+ */
+function SortHeader({
+  label,
+  sortKey,
+  sort,
+  onSort,
+}: {
+  label: string;
+  sortKey: SortKey;
+  sort: { key: SortKey; dir: "asc" | "desc" };
+  onSort: (key: SortKey) => void;
+}) {
+  const active = sort.key === sortKey;
+
+  return (
+    <th scope="col" aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button
+        type="button"
+        className="admin-sort"
+        data-active={active || undefined}
+        onClick={() => onSort(sortKey)}
+      >
+        {label}
+        <span className="admin-sort-arrow" aria-hidden="true">
+          {active ? (sort.dir === "asc" ? "↑" : "↓") : ""}
+        </span>
+      </button>
+    </th>
+  );
+}
+
 /** "12–18 ноя" — the week a bucket covers, from its Monday. */
 function weekLabel(start: number) {
   const from = new Date(start);
@@ -438,6 +508,10 @@ export default function Admin() {
   const [accounts, setAccounts] = useState<AdminAccount[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
+    key: "seen",
+    dir: "desc",
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -469,12 +543,31 @@ export default function Admin() {
       ? accounts.filter((row) => row.username.toLowerCase().includes(needle))
       : accounts;
 
-    // Most recently active first: the interesting accounts are at the top, and
-    // the ones that have gone quiet sink, which is where an admin looks next.
-    return [...filtered].sort((a, b) => b.lastActiveAt - a.lastActiveAt);
-  }, [accounts, query]);
+    const read = SORT_VALUE[sort.key];
+    const sign = sort.dir === "asc" ? 1 : -1;
+
+    // Username breaks every tie, so equal values keep a stable, predictable
+    // order instead of shuffling between renders.
+    return [...filtered].sort((a, b) => {
+      const left = read(a);
+      const right = read(b);
+
+      if (left < right) return -sign;
+      if (left > right) return sign;
+
+      return a.username.localeCompare(b.username);
+    });
+  }, [accounts, query, sort]);
 
   const started = accounts?.filter((row) => row.papersStarted > 0).length ?? 0;
+
+  const handleSort = (key: SortKey) => {
+    setSort((current) =>
+      current.key === key
+        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: SORT_DEFAULT_DIR[key] }
+    );
+  };
 
   return (
     <div className="app-page admin-page">
@@ -518,25 +611,19 @@ export default function Admin() {
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th scope="col">Аккаунт</th>
-                  <th scope="col">Роль</th>
-                  <th scope="col">Уровень</th>
-                  <th scope="col">Задания</th>
-                  <th scope="col">Варианты</th>
-                  <th scope="col">Фокус</th>
-                  <th scope="col">Был(а)</th>
+                  <SortHeader label="Аккаунт" sortKey="name" sort={sort} onSort={handleSort} />
+                  <SortHeader label="Роль" sortKey="role" sort={sort} onSort={handleSort} />
+                  <SortHeader label="Уровень" sortKey="level" sort={sort} onSort={handleSort} />
+                  <SortHeader label="Задания" sortKey="answered" sort={sort} onSort={handleSort} />
+                  <SortHeader label="Варианты" sortKey="papers" sort={sort} onSort={handleSort} />
+                  <SortHeader label="Фокус" sortKey="focus" sort={sort} onSort={handleSort} />
+                  <SortHeader label="Был(а)" sortKey="seen" sort={sort} onSort={handleSort} />
                 </tr>
               </thead>
 
               <tbody>
                 {rows.map((row) => {
-                  const xp = xpFrom({
-                    answered: row.level.answered,
-                    correct: row.level.solved,
-                    focusMinutes: row.level.focusMinutes,
-                  });
-
-                  const ladder = levelProgress(xp);
+                  const ladder = levelProgress(xpOf(row));
 
                   return (
                     <tr key={row.username}>

@@ -242,7 +242,7 @@
   {
     "username": "e_arakelyan",
     "usernameKey": "e_arakelyan",
-    "passwordHash": "scrypt$32768$8$1$UBhTFHlC/eq37bFadYsjoA==$MTKZVv55fgeSChMVYLJiyOIcWtiadipEaX+mqtLoR82tQF9QIOc6u7A1BXjAFdvobIyQjtihA8v4saqznWWjrw==",
+    "passwordHash": "scrypt$32768$8$1$J1Sjz/N+MAWONirEQF2TdA==$v9umeKJ9jZWPs7SCxsBM5zFEEHu+My5qJ9Q859azdNL+M2ON+a08gO0L3ln+NqehZ9cydKtb/Wtap05DCXmMaA==",
     "role": "admin",
     "createdAt": 1795727580977,
     "lastLoginAt": null

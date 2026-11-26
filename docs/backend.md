@@ -208,6 +208,11 @@ answers" would be a real power to lose for no gain; hashes and session tokens ar
 never in it either. The cap is 500 rows and the whole list is memoised for 60 s —
 the same shape as `/api/stats`.
 
+Ordering happens in the browser, not in the query: the page sorts on any column,
+and each column opens in its natural direction (names A–Z, numbers largest
+first). Username breaks ties so the order is stable between renders. The API
+returns the roster unsorted on purpose — one order cannot serve every column.
+
 Two implementations, same contract:
 
 - **SQLite** (`server/index.js`) aggregates with two queries, not per-account ones.
