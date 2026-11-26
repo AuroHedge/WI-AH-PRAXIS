@@ -12,6 +12,19 @@ npm run build     # tsc -b && vite build
 
 `npm run build` is the real gate — it typechecks and bundles.
 
+Two more when the API is touched:
+
+```bash
+npm run test:serverless   # api/index.js, both serverless flows
+npm run test:metrics      # server/metrics.js definitions
+```
+
+`server/metrics.js` is shared by both API implementations, so a change there
+moves the admin dashboard in the SQLite build and the Vercel deployment at once.
+Pin the definitions in `scripts/test-metrics.mjs` rather than checking the
+numbers by eye: the module is pure and every case in it is a definition, not an
+implementation detail.
+
 Lint is clean: `npm run lint` exits 0. Keep it that way. `userAnswer` in
 `src/types/paper.ts` is genuinely polymorphic (string, number, boolean, array or
 object depending on `type`), so it is typed as `unknown` and each renderer

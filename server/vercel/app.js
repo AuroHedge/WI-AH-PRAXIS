@@ -36,6 +36,7 @@ import {
   serializeCookie,
 } from "../http.js";
 import { normalizeUsername, usernameKey, validatePassword } from "../validate.js";
+import { buildMetrics } from "../metrics.js";
 import { createStore, resolveDatabaseUrl } from "./kv.js";
 
 /**
@@ -907,6 +908,81 @@ route("GET", /^\/api\/admin\/accounts$/, async (req) => {
   }
 
   return { accounts: await adminAccounts() };
+});
+
+/**
+ * The product dashboard, on the same definitions as the SQLite server.
+ *
+ * Three scans feed `buildMetrics()`: the account keys, every `progress/` slot
+ * (the mock rows and the `practice-<paper>—<section>` drills share the prefix)
+ * and every `notes/<key>/attempts` row. Nothing per-student comes back out.
+ *
+ * Not memoised. The roster is, because it costs two gets per account and is
+ * read by whoever opens the page; this is read deliberately, at most a few
+ * times a session, and a stale funnel is worse than a slow one. The scan is a
+ * prefix list plus one get per row, which at beta volume is a few dozen reads.
+ */
+route("GET", /^\/api\/admin\/metrics$/, async (req) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (session.account.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  // Seed rows plus the store's overrides, minus tombstones — the same roster
+  // `adminAccounts()` reads, so the denominator matches the page above it.
+  const rows = new Map();
+
+  for (const [key, account] of seedMap()) rows.set(key, account);
+
+  for (const key of await kv().keys("users/")) {
+    const override = await kv().get(key);
+
+    if (override?.deleted) {
+      rows.delete(key.slice("users/".length));
+      continue;
+    }
+
+    if (override) rows.set(override.usernameKey, override);
+  }
+
+  const accounts = [...rows.keys()];
+
+  const opens = [];
+
+  for (const key of await kv().keys("progress/")) {
+    const rest = key.slice("progress/".length);
+    const slash = rest.indexOf("/");
+
+    /**
+     * Split at the first slash only: a username may not contain `/`, and the
+     * storage slot (`municipal-2025-9` or `practice-municipal-2025-9-reading`)
+     * must stay whole on the right of it.
+     */
+    if (slash <= 0) continue;
+
+    opens.push({ key: rest.slice(0, slash), slot: rest.slice(slash + 1) });
+  }
+
+  const attempts = [];
+
+  for (const key of await kv().keys("notes/")) {
+    // `notes/<usernameKey>/attempts`
+    const parts = key.split("/");
+
+    if (parts.length !== 3 || parts[2] !== "attempts") continue;
+
+    const row = await kv().get(key);
+
+    attempts.push({
+      key: parts[1],
+      attempts: Array.isArray(row?.data?.attempts) ? row.data.attempts : [],
+    });
+  }
+
+  return buildMetrics({ accounts, opens, attempts });
 });
 
 /* ---- libraries ---- */

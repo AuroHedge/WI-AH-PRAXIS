@@ -17,7 +17,6 @@ export class ApiError extends Error {
     this.code = code;
   }
 }
-
 /**
  * Turn an error response into a sentence a person can act on.
  *
@@ -163,6 +162,74 @@ export type SiteStats = {
 };
 
 /**
+ * The product dashboard.
+ *
+ * Aggregates only: `server/metrics.js` computes them and both API
+ * implementations return the same shape. Nothing here identifies a student —
+ * the numbers are counts, shares and week boundaries.
+ */
+export type MetricsWeek = {
+  /** Monday 00:00 UTC of the week. */
+  weekStart: number;
+  activeAccounts: number;
+  runs: number;
+  perAccount: number;
+};
+
+export type MetricsRetention = {
+  weekStart: number;
+  activeAccounts: number;
+  returned: number;
+  /** `null` when nobody was active that week, so a rate would be a lie. */
+  rate: number | null;
+};
+
+export type MetricsOpen = {
+  /** Storage slot: a paper id, or `practice-<paperId>-<sectionId>`. */
+  slot: string;
+  accounts: number;
+};
+
+export type MetricsCheck = {
+  paperId: string;
+  scope: "mock" | "practice";
+  sectionId?: string;
+  accounts: number;
+  runs: number;
+};
+
+export type AdminMetrics = {
+  generatedAt: number;
+  weeks: number;
+  totals: {
+    accounts: number;
+    /** Runs still present in the attempt slots, not a lifetime counter. */
+    runs: number;
+    withRun: number;
+  };
+  funnel: {
+    accounts: number;
+    opened: number;
+    checked: number;
+    activation: number | null;
+  };
+  northStar: {
+    value: number | null;
+    unit: string;
+    /** Weeks averaged over; the current, incomplete week is excluded. */
+    basis: number[];
+  };
+  weekly: MetricsWeek[];
+  retention: MetricsRetention[];
+  materials: {
+    opens: MetricsOpen[];
+    checks: MetricsCheck[];
+  };
+  /** Metrics that need a survey instrument the product does not have yet. */
+  deferred: Record<string, { available: false; reason: string }>;
+};
+
+/**
  * One PDF in the library.
  *
  * The library is a folder on the server: `title` is the filename tidied up and
@@ -193,6 +260,8 @@ export const api = {
 
   adminAccounts: () =>
     request<{ accounts: AdminAccount[] }>("/api/admin/accounts"),
+
+  adminMetrics: () => request<AdminMetrics>("/api/admin/metrics"),
 
   login: (username: string, password: string) =>
     request<{ user: AuthUser }>("/api/auth/login", {

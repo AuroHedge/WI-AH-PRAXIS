@@ -242,6 +242,14 @@ console.log("\nserverless API");
     res.status === 403,
     JSON.stringify(res.body)
   );
+
+  const metrics = await call("GET", "/api/admin/metrics");
+
+  check(
+    "admin metrics → 403 for a student",
+    metrics.status === 403,
+    JSON.stringify(metrics.body)
+  );
 }
 
 {
@@ -295,6 +303,98 @@ console.log("\nserverless API");
     typeof row?.lastLoginAt === "number" &&
       Date.now() - row.lastLoginAt < 120_000,
     String(row?.lastLoginAt)
+  );
+}
+
+/**
+ * The metrics dashboard.
+ *
+ * This account has one saved mock, one drilled section and no checked runs, so
+ * the funnel is the interesting part: opened 1 of 35+, checked 0, and no North
+ * Star — not 0.0. A student must be refused exactly like the roster, and the
+ * payload must not turn into a side door for answers.
+ */
+{
+  const res = await call("GET", "/api/admin/metrics");
+
+  check("admin metrics → 200", res.status === 200, JSON.stringify(res.body));
+
+  check(
+    "metrics: funnel opens the paper but never checks it",
+    res.body?.funnel?.opened === 1 && res.body?.funnel?.checked === 0,
+    JSON.stringify(res.body?.funnel)
+  );
+
+  check(
+    "metrics: the practice slot is its own material",
+    res.body?.materials?.opens?.some(
+      (row) => row.slot === "practice-municipal-2025-9-reading"
+    ) === true,
+    JSON.stringify(res.body?.materials?.opens)
+  );
+
+  check(
+    "metrics: no North Star without a checked run",
+    res.body?.northStar?.value === null,
+    JSON.stringify(res.body?.northStar)
+  );
+
+  check(
+    "metrics: NPS is declared unavailable, not fabricated",
+    res.body?.deferred?.nps?.available === false
+  );
+
+  check(
+    "metrics: one bucket per week",
+    Array.isArray(res.body?.weekly) && res.body.weekly.length === 4
+  );
+
+  check(
+    "metrics never leak a hash",
+    !JSON.stringify(res.body).includes("passwordHash")
+  );
+}
+
+/**
+ * A checked run, driven through the same note slot the client writes, must move
+ * the funnel and the North Star. Planted rather than played out because the
+ * attempt is client-computed; the slot is exactly what `attemptStore.ts` puts
+ * there.
+ */
+{
+  const store = createStore();
+  const key = username.toLowerCase();
+  const now = Date.now();
+
+  await store.put(`notes/${key}/attempts`, {
+    data: {
+      attempts: [
+        {
+          id: "m1",
+          paperId: "municipal-2025-9",
+          scope: "mock",
+          finishedAt: now,
+          results: [],
+        },
+      ],
+    },
+    updatedAt: now,
+  });
+
+  const res = await call("GET", "/api/admin/metrics");
+
+  check(
+    "metrics: a checked run activates the account",
+    res.body?.funnel?.checked === 1,
+    JSON.stringify(res.body?.funnel)
+  );
+
+  check(
+    "metrics: the mock shows up as a checked material",
+    res.body?.materials?.checks?.some(
+      (row) => row.paperId === "municipal-2025-9" && row.scope === "mock"
+    ) === true,
+    JSON.stringify(res.body?.materials?.checks)
   );
 }
 

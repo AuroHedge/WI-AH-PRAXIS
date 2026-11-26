@@ -35,6 +35,7 @@ import {
   validatePassword,
 } from "./validate.js";
 import { registerModuleRoutes } from "./modules.js";
+import { buildMetrics } from "./metrics.js";
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -426,6 +427,67 @@ route("GET", /^\/api\/admin\/accounts$/, async (req, res) => {
   });
 
   sendJson(res, 200, { accounts });
+});
+
+/**
+ * The product dashboard behind `/admin`.
+ *
+ * The roster above answers "is anyone stuck?". This answers "is the product
+ * being used at all, and where does it stop?": reach per material, the
+ * open → check funnel, week-over-week return and the North Star. All of it is
+ * computed by `server/metrics.js`, so the Vercel deployment reports the same
+ * numbers from the same definitions.
+ *
+ * Only three lists are read — account keys, the progress slots and the attempt
+ * notes — and nothing personal comes back out. No answers, no hashes, no
+ * session tokens, no per-student rows.
+ */
+route("GET", /^\/api\/admin\/metrics$/, async (req, res) => {
+  const session = requireUser(req);
+
+  if (session.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  const keysById = new Map(
+    db
+      .prepare("SELECT id, username_key FROM users")
+      .all()
+      .map((row) => [row.id, row.username_key])
+  );
+
+  const accounts = [...keysById.values()];
+
+  const opens = [];
+
+  for (const row of db.prepare("SELECT user_id, paper_id FROM progress").all()) {
+    const key = keysById.get(row.user_id);
+
+    if (key) opens.push({ key, slot: row.paper_id });
+  }
+
+  const attempts = [];
+
+  for (const row of db
+    .prepare("SELECT user_id, data FROM notes WHERE slot = 'attempts'")
+    .all()) {
+    const key = keysById.get(row.user_id);
+
+    if (!key) continue;
+
+    try {
+      const parsed = JSON.parse(row.data);
+
+      attempts.push({
+        key,
+        attempts: Array.isArray(parsed?.attempts) ? parsed.attempts : [],
+      });
+    } catch {
+      // A corrupt slot is a missing run, not a failed dashboard.
+    }
+  }
+
+  sendJson(res, 200, buildMetrics({ accounts, opens, attempts }));
 });
 
 /* ---- progress ---- */

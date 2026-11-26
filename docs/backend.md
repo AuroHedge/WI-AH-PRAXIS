@@ -221,6 +221,78 @@ so stamping a seeded account's own row would copy its hash into the override and
 a later reseed could never rotate that password. The admin list takes the later
 of this stamp and the seed's `lastLoginAt`.
 
+#### `GET /api/admin/metrics`
+
+`200` → the product dashboard, computed by **one shared module**,
+`server/metrics.js`, for both deployments. `403` for a student, `401`
+unauthenticated. Not memoised (unlike the roster): it is read deliberately, and a
+stale funnel is worse than a slow one.
+
+```json
+{
+  "generatedAt": 0,
+  "weeks": 4,
+  "totals": { "accounts": 34, "runs": 0, "withRun": 0 },
+  "funnel": { "accounts": 34, "opened": 0, "checked": 0, "activation": null },
+  "northStar": { "value": null, "unit": "checked runs / active account / week",
+                 "basis": [] },
+  "weekly": [ { "weekStart": 0, "activeAccounts": 0, "runs": 0, "perAccount": 0 } ],
+  "retention": [ { "weekStart": 0, "activeAccounts": 0, "returned": 0, "rate": null } ],
+  "materials": {
+    "opens": [ { "slot": "municipal-2025-9", "accounts": 1 } ],
+    "checks": [ { "paperId": "municipal-2025-9", "scope": "mock",
+                  "accounts": 1, "runs": 2 } ]
+  },
+  "deferred": {
+    "nps": { "available": false, "reason": "needs-poll" },
+    "feedback": { "available": false, "reason": "needs-poll" }
+  }
+}
+```
+
+The definitions, and why each is the one chosen:
+
+| Field | Definition |
+| ----- | ---------- |
+| unit of work | a **checked run** — a mock or section drill that reached the key. Not a page view, not time. |
+| `funnel.opened` | distinct accounts with a saved progress row (`progress/` slot) |
+| `funnel.checked` | distinct accounts with at least one row in the `attempts` note slot |
+| `funnel.activation` | `checked / accounts`; `null` when there are no accounts |
+| `northStar.value` | mean of `weekly[].perAccount` over **completed** weeks. `null` when no completed week had a run — a `0.0` would read as a measured quiet week. |
+| `weekly[]` | calendar weeks, Monday 00:00 **UTC**, oldest first; the last is the current, partial week |
+| `retention[]` | rolling week-over-week: of the accounts active in week *W*, how many ran in *W+1*. `rate` is `null` when nobody was active, never `0` |
+| `materials.opens[]` | `slot` → distinct accounts. Practice slots are `practice-<paperId>-<sectionId>`. |
+| `materials.checks[]` | checked runs grouped by paper + scope + section |
+
+Decisions worth keeping:
+
+- **Reach, not hits.** "Views per material" at beta scale is noise (one person
+  reloading a paper five times says nothing), so every material figure is a
+  count of *distinct accounts*.
+- **Outcome events only.** Time on page, scroll depth and session length are not
+  collected anywhere. The product's orientation is productivity over attention,
+  so a metric that would reward keeping a student on the page is not measured.
+- **Rolling retention, not first-touch cohorts.** The client trims the attempt
+  slot (10 mocks, 20 drills), so "their first ever run" can fall off the end.
+  Week-over-week only needs recent rows, which are still there.
+- **Only known accounts count.** A progress row whose owner is not in the roster
+  is dropped, so the funnel's stages can never exceed its own denominator.
+- **`runs` is what survives in the slot,** not a lifetime counter. The weekly
+  series is the number to read; it is complete for the window while the slot is
+  not full.
+- **Curated outbound links are not "materials".** They are not our content and
+  would need click tracking; see `src/content/resources.ts`.
+- **`deferred` is data, not an omission.** NPS and client feedback need a survey
+  instrument the product deliberately does not have yet. Returning them as
+  `{ available: false }` keeps the slot honest instead of deriving an NPS from
+  behaviour, which would be a fabrication.
+
+Collection is three scans: account keys, every `progress/` slot, and every
+`notes/<key>/attempts` row. `server/index.js` does it with three queries and a
+user-id map; `server/vercel/app.js` with a `keys("progress/")` prefix list, one
+get per row, and the same seed-plus-override roster `adminAccounts()` uses, so
+the denominator matches the table above it.
+
 ### Modules (authenticated, read-only)
 
 The PDF library behind `/modules`. Reading is open to any signed-in account.

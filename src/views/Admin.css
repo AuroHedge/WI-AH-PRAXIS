@@ -1,4 +1,284 @@
 /* ------------------------------------------------------------
+   ADMIN METRICS
+   Same flat language as the roster: one colour per rectangle,
+   no glass, no glow. Bars use the OPRI amber because this is a
+   reporting surface, not an action.
+   ------------------------------------------------------------ */
+
+.admin-metrics {
+  gap: 18px;
+}
+
+.admin-metrics-meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* Four KPIs across, wrapping to two on a narrow window. */
+.admin-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.admin-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--sunken);
+}
+
+.admin-kpi-label {
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.admin-kpi-value {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.admin-kpi-note {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.admin-metrics-lead {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.admin-metrics-lead strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.admin-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.admin-block:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.admin-block-title {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.admin-block-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.admin-block-title--sub {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+
+.admin-subtitle {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---- weekly bars ---- */
+
+.admin-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-week {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.admin-week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-week-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.admin-week-nums {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The track is sunk so a zero week still reads as a row, not a gap. */
+.admin-week-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--sunken);
+}
+
+.admin-week-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--opri);
+}
+
+/* ---- funnel ---- */
+
+.admin-funnel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.admin-funnel-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+}
+
+.admin-funnel-value {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-funnel-label {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+
+.admin-funnel-share {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+/* ---- per-material lists ---- */
+
+.admin-materials {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--panel-border);
+  font-size: 12.5px;
+}
+
+.admin-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.admin-list-name {
+  min-width: 0;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-list-sub {
+  margin-left: 6px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.admin-list-num {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-empty--tight {
+  padding: 8px 0;
+  font-size: 12px;
+  text-align: left;
+}
+
+/* ---- deferred metrics ---- */
+
+.admin-deferred {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-deferred li {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.admin-deferred strong {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------
    ADMIN ROSTER
    A plain table on a plain panel. No glass, no glow: this is a
    utility screen, and every rectangle keeps one colour.
