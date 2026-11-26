@@ -36,6 +36,26 @@ using `scripts/ts-resolve.mjs` to add the extensions the app's imports leave
 out. If you add a dependency to the recommendation core, keep it free of React
 and `localStorage` — `signal.ts` and `engine.ts` are meant to run in Node.
 
+The same rule applies to `src/lib/ml/`: it is imported by the trainer, by the
+tests and by the browser, so it must stay pure — no React, no DOM, no storage.
+A model file is an artefact, not state; regenerate it deliberately and commit
+it, never as part of a build.
+
+**The account roster.** `server/vercel/accounts.seed.json` is the source of
+truth for the deployment; the local SQLite is a copy. If localhost shows fewer
+accounts than the site, run:
+
+```bash
+npm run accounts:import -- --dry-run   # show what is missing locally
+npm run accounts:import                # add it
+```
+
+It is add-only by design: it never deletes an account and never overwrites a
+password hash, because the local database holds real progress. Do **not** run
+`accounts:export` in that situation — the export writes the seed from the local
+copy, and a partial local database would silently drop testers from the
+deployed roster.
+
 Lint is clean: `npm run lint` exits 0. Keep it that way. `userAnswer` in
 `src/types/paper.ts` is genuinely polymorphic (string, number, boolean, array or
 object depending on `type`), so it is typed as `unknown` and each renderer

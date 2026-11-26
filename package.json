@@ -16,6 +16,7 @@
     "audit:papers": "node scripts/audit-papers.mjs",
     "accounts": "node scripts/create-accounts.mjs",
     "accounts:export": "node scripts/export-accounts.mjs",
+    "accounts:import": "node scripts/import-seed-accounts.mjs",
     "test:serverless": "node scripts/test-vercel-api.mjs && node scripts/test-vercel-rewrite.mjs",
     "test:metrics": "node scripts/test-metrics.mjs",
     "test:recommend": "node --import ./scripts/ts-resolve.mjs scripts/test-recommend.mjs",
