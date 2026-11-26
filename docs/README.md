@@ -18,6 +18,7 @@ data model works, how to add a paper, and how to run it.
 | [design-system.md](design-system.md)| Colour tokens, typography, surfaces, theme switching               |
 | [recommendations.md](recommendations.md) | The recommendation engine, the model seam, feedback   |
 | [polls.md](polls.md)                | Authored surveys: question types, storage, aggregation             |
+| [ml.md](ml.md)                      | The three models, the trainer, the quality gate                    |
 | [operations.md](operations.md)      | Environment variables, deployment, backups, troubleshooting       |
 | [contributing.md](contributing.md)  | Checks, conventions, known gaps and where to start                |
 

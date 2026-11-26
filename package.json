@@ -20,6 +20,8 @@
     "test:serverless": "node scripts/test-vercel-api.mjs && node scripts/test-vercel-rewrite.mjs",
     "test:metrics": "node scripts/test-metrics.mjs",
     "test:recommend": "node --import ./scripts/ts-resolve.mjs scripts/test-recommend.mjs",
+    "test:ml": "node --import ./scripts/ts-resolve.mjs scripts/test-ml.mjs",
+    "train:models": "node scripts/train-models.mjs",
     "test:postgres": "node scripts/test-postgres-store.mjs",
     "fonts": "node scripts/fetch-fonts.mjs",
     "preview": "vite preview"

@@ -348,6 +348,7 @@ There is no Redux/Zustand. State is module-level stores plus context:
 | `lib/attemptStore.ts` | `useSyncExternalStore`           | `localStorage["praxis-attempts-v1"]` + `notes/attempts` |
 | `lib/recommend/feedbackStore.ts` | `useSyncExternalStore` | `localStorage["praxis-rec-feedback-v1"]` + `notes/rec-feedback` |
 | `lib/recommend/signal.ts`, `engine.ts` | pure functions, no state | none — recommendations and their evidence |
+| `lib/ml/*`            | pure functions, no state         | none — features, the model, `loadModel` reads a static file once |
 | `lib/levels.ts`       | pure functions, no state         | none — XP maths and the ladder only      |
 | `lib/grading.ts`      | pure functions, no state         | none — grades one question against its key |
 | `lib/storage.ts`      | synchronous cache + debounce     | `localStorage` mirror + `progress` table |
@@ -629,6 +630,17 @@ rather than an action.
 
 The composer keeps its draft in local state only. Nothing is sent until
 «Отправить», because an abandoned form should not leave a broken poll behind.
+
+## Models
+
+`components/ModelStatus/ModelStatus.tsx` on `/admin` shows one row per model
+(`исход попытки`, `возврат`, `ранжирование`) with held-out accuracy, baseline and
+row count — or `не обучена` when `public/models/<name>.json` is absent, which is
+the normal state at beta volume. Numbers only, no prose.
+
+Loading is soft by design: `lib/ml/artifact.ts` resolves every failure to `null`
+and memoises it, so a missing model is one failed request per session, never a
+broken panel. `docs/ml.md` explains the three models and the quality gate.
 
 ## Attempt history
 

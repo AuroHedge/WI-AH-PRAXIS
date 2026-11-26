@@ -31,10 +31,22 @@ One more when the recommendation engine changes:
 npm run test:recommend    # src/lib/recommend: ranking, dismissals, re-rank safety
 ```
 
+And when the models or the trainer change:
+
+```bash
+npm run test:ml           # src/lib/ml: learning, honesty, artefact loading, the gate
+npm run train:models -- --from-db --dry-run   # measure the real data, write nothing
+```
+
 That script runs the TypeScript modules directly through Node's type stripping,
 using `scripts/ts-resolve.mjs` to add the extensions the app's imports leave
 out. If you add a dependency to the recommendation core, keep it free of React
 and `localStorage` — `signal.ts` and `engine.ts` are meant to run in Node.
+
+The same rule applies to `src/lib/ml/`: it is imported by the trainer, by the
+tests and by the browser, so it must stay pure — no React, no DOM, no storage.
+A model file is an artefact, not state; regenerate it deliberately and commit
+it, never as part of a build.
 
 The same rule applies to `src/lib/ml/`: it is imported by the trainer, by the
 tests and by the browser, so it must stay pure — no React, no DOM, no storage.

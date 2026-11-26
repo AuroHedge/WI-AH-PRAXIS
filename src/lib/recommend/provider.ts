@@ -5,6 +5,8 @@ import type {
 } from "./types";
 
 import { applyRemoteScores, rankLocally } from "./engine";
+import { loadModel } from "../ml/artifact";
+import { scoreCandidate } from "../ml/predict";
 
 /**
  * The integration seam for a hosted model.
@@ -116,10 +118,54 @@ async function askRemote(
 }
 
 /**
+ * Re-rank the local candidates with the bundled model, if it shipped.
+ *
+ * This is the same seam as the remote path, only the model travels with the
+ * app: it reads a static JSON file, scores the cards the local engine already
+ * proposed, and returns them in a new order. It cannot invent a card, change a
+ * link, or remove one — `applyRemoteScores` guarantees that for any source.
+ *
+ * A model that is absent (which is the normal state at beta volume) produces
+ * `null` here, and the caller keeps the local order. That is why this function
+ * has no error handling: `loadModel` has already turned every failure into an
+ * absence, which is the honest value.
+ */
+async function askLocalModel(
+  signal: LearnerSignal,
+  candidates: Recommendation[]
+): Promise<Array<{ id: string; score: number }> | null> {
+  const artifact = await loadModel("ranker");
+
+  if (!artifact) return null;
+
+  const account = {
+    accuracy: signal.overall.accuracy,
+    runs: signal.overall.runs,
+  };
+
+  const ranked = candidates
+    .map((candidate) => {
+      const score = scoreCandidate(artifact, candidate, account);
+
+      return score === null ? null : { id: candidate.id, score };
+    })
+    .filter((row): row is { id: string; score: number } => row !== null);
+
+  return ranked.length > 0 ? ranked : null;
+}
+
+/**
  * Recommendations for one account: local candidates, optionally re-ranked.
  *
- * Pure with respect to storage — the caller passes the signal in. The remote
- * call is the only side effect, and it is optional.
+ * Pure with respect to storage — the caller passes the signal in. Two optional
+ * re-rankers, tried in order of authority:
+ *
+ *   1. a hosted model (`VITE_PRAXIS_RECOMMEND_URL`), which can be retrained
+ *      without a deploy;
+ *   2. the bundled model, which ships with the app.
+ *
+ * Both can only permute the local list. If neither exists, the local order is
+ * already the answer.
  */
 export async function getRecommendations(
   signal: LearnerSignal,
@@ -128,21 +174,33 @@ export async function getRecommendations(
 ): Promise<RecommendationResult> {
   const candidates = rankLocally(signal, dismissed, now);
 
-  if (candidates.length === 0 || !remoteConfigured()) {
+  if (candidates.length === 0) {
     return { source: "local", model: null, items: candidates };
   }
 
-  const remote = await askRemote(signal, candidates);
+  if (remoteConfigured()) {
+    const remote = await askRemote(signal, candidates);
 
-  if (!remote) {
-    return { source: "local", model: null, items: candidates };
+    if (remote) {
+      return {
+        source: "remote",
+        model: remote.model,
+        items: applyRemoteScores(candidates, remote.ranked),
+      };
+    }
   }
 
-  return {
-    source: "remote",
-    model: remote.model,
-    items: applyRemoteScores(candidates, remote.ranked),
-  };
+  const local = await askLocalModel(signal, candidates);
+
+  if (local) {
+    return {
+      source: "remote",
+      model: "local-ranker",
+      items: applyRemoteScores(candidates, local),
+    };
+  }
+
+  return { source: "local", model: null, items: candidates };
 }
 
 /** Flatten the signal into a row suitable for export or model monitoring. */

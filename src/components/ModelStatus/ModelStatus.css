@@ -1,0 +1,69 @@
+/* ------------------------------------------------------------
+   MODEL STATUS
+
+   One row per model, numbers only. Same flat reporting language as
+   the metrics panel above it: no colour coding, no glow — a model
+   that is not there is stated as "не обучена", not dressed up.
+   ------------------------------------------------------------ */
+
+.model-panel {
+  gap: 12px;
+}
+
+.model-count {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.model-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.model-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.model-row:first-child {
+  border-top: none;
+}
+
+.model-name {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.model-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.model-num,
+.model-none {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.model-none {
+  color: var(--text-muted);
+  font-style: italic;
+}

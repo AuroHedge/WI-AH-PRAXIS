@@ -21,6 +21,10 @@ server/data
 *.sqlite-wal
 *.sqlite-shm
 
+# Model training data: per-account rows, never committed. The trained artefacts
+# in public/models/ ARE committed — they are the reviewable output.
+data/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

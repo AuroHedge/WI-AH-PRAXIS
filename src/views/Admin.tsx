@@ -6,6 +6,7 @@ import { papers } from "../content";
 import { levelProgress, xpFrom } from "../lib/levels";
 import { plural, taskWordGenitive } from "../lib/plural";
 import PollAdmin from "../components/Polls/PollAdmin";
+import ModelStatus from "../components/ModelStatus/ModelStatus";
 
 import "./Admin.css";
 
@@ -585,6 +586,8 @@ export default function Admin() {
         <MetricsPanel />
 
         <PollAdmin accounts={(accounts ?? []).map((row) => row.username)} />
+
+        <ModelStatus />
 
         <section className="panel admin-panel">
         <div className="panel-head">
