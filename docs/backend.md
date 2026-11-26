@@ -285,7 +285,8 @@ Decisions worth keeping:
 - **`deferred` is data, not an omission.** NPS and client feedback need a survey
   instrument the product deliberately does not have yet. Returning them as
   `{ available: false }` keeps the slot honest instead of deriving an NPS from
-  behaviour, which would be a fabrication.
+  behaviour, which would be a fabrication. The admin page shows a single
+  `TODO: опрос, NPS` line for it.
 
 Collection is three scans: account keys, every `progress/` slot, and every
 `notes/<key>/attempts` row. `server/index.js` does it with three queries and a

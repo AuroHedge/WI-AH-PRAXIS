@@ -57,18 +57,6 @@
   line-height: 1.35;
 }
 
-.admin-metrics-lead {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 12.5px;
-  line-height: 1.55;
-}
-
-.admin-metrics-lead strong {
-  color: var(--text);
-  font-weight: 500;
-}
-
 .admin-block {
   display: flex;
   flex-direction: column;
@@ -90,16 +78,16 @@
   font-weight: 500;
 }
 
-.admin-block-note {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
 .admin-block-title--sub {
   margin-top: 6px;
   font-size: 12.5px;
+}
+
+.admin-todo {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
 }
 
 .admin-subtitle {
@@ -254,28 +242,6 @@
   padding: 8px 0;
   font-size: 12px;
   text-align: left;
-}
-
-/* ---- deferred metrics ---- */
-
-.admin-deferred {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-deferred li {
-  color: var(--text-muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.admin-deferred strong {
-  color: var(--text-secondary);
-  font-weight: 500;
 }
 
 /* ------------------------------------------------------------

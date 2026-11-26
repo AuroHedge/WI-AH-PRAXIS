@@ -64,7 +64,7 @@ const items = [
 const adminItems = [
   {
     title: "Администрирование",
-    links: [{ to: "/admin", label: "Аккаунты", icon: Users }],
+    links: [{ to: "/admin", label: "Аналитика", icon: Users }],
   },
 ];
 

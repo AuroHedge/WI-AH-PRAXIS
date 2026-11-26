@@ -8,22 +8,7 @@ import { taskWordGenitive } from "../lib/plural";
 
 import "./Admin.css";
 
-/**
- * The admin area: product metrics, then the closed-beta roster.
- *
- * Two screens' worth of question, one page:
- *
- *   - *Is the product working?* — reach, the open → check funnel, weekly
- *     return, the North Star. Aggregates only, computed by one shared module
- *     (`server/metrics.js`) so the SQLite and Vercel deployments cannot drift.
- *   - *Is anyone stuck?* — the roster: counts, badges, timestamps.
- *
- * Neither opens a student's answers. The trainer ships its keys to the
- * browser, which makes "admin can read answers" a pointless power to grant and
- * a real one to lose. The server enforces `role === "admin"`; this component
- * only decides whether to render a link.
- */
-
+/** Analytics for the closed beta: product metrics, then the roster. */
 function dayTime(timestamp: number) {
   if (!timestamp) return "—";
 
@@ -35,7 +20,6 @@ function dayTime(timestamp: number) {
   }).format(new Date(timestamp));
 }
 
-/** "сегодня" / "3 дня назад" — the column is a nudge, not an audit log. */
 function ago(timestamp: number) {
   if (!timestamp) return "ни разу";
 
@@ -47,14 +31,6 @@ function ago(timestamp: number) {
   return `${days} дн. назад`;
 }
 
-/**
- * Last time the account did *anything*: a saved position or a login.
- *
- * They are two different writes, and a student who logs in and reads the task
- * list has no progress row yet — reporting only the progress write would call
- * them "ни разу" on the same line as their login date, which reads as a
- * contradiction rather than as two facts.
- */
 function lastSeen(row: AdminAccount) {
   return Math.max(row.lastActiveAt, row.lastLoginAt);
 }
@@ -88,10 +64,8 @@ function percent(value: number | null) {
 /**
  * The latest retention pair that is already fully observed.
  *
- * The last row compares a finished week against the *current, partial* one, so
- * on a Tuesday it reads as a collapse or a miracle depending on nothing. The
- * headline must use a pair whose second week is over; when there is none yet,
- * the metric is honestly unavailable.
+ * The last row compares a finished week against the current, partial one, so
+ * mid-week it reads as a collapse or a miracle depending on nothing.
  */
 function latestCompleteRetention(metrics: AdminMetrics) {
   const currentWeek = metrics.weekly[metrics.weekly.length - 1]?.weekStart;
@@ -109,8 +83,8 @@ function latestCompleteRetention(metrics: AdminMetrics) {
 
 /**
  * A storage slot in words: `practice-municipal-2025-9-reading` is
- * «9 класс · Reading». All three papers share their title, so the grade is what
- * actually tells them apart.
+ * «9 класс · Reading». All three papers share a title, so the grade is what
+ * tells them apart.
  */
 function paperLabel(paper: (typeof papers)[number]) {
   return paper.level || paper.title;
@@ -137,8 +111,6 @@ function slotLabel(slot: string) {
   }`;
 }
 
-/* ------------------------------------------------------------------ panel */
-
 function MetricsPanel() {
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -164,10 +136,7 @@ function MetricsPanel() {
     };
   }, []);
 
-  /**
-   * Bars are scaled to the tallest week, not to an absolute ceiling: with a
-   * dozen testers a fixed axis would draw four flat lines and say nothing.
-   */
+  /* Bars scale to the tallest week; a fixed axis would be flat at beta size. */
   const tallest = useMemo(
     () => Math.max(1, ...(metrics?.weekly.map((week) => week.runs) ?? [])),
     [metrics]
@@ -245,14 +214,6 @@ function MetricsPanel() {
             </div>
           </div>
 
-          <p className="admin-metrics-lead">
-            Единица работы — <strong>проверенная работа</strong>: вариант или
-            раздел, дошедший до ключей. Ориентация — продуктивность, а не
-            удержание внимания, поэтому время на странице, глубина скролла и
-            длина сессии не собираются вовсе.
-          </p>
-
-          {/* ---- weekly series ---- */}
           <div className="admin-block">
             <h3 className="admin-block-title">По неделям</h3>
 
@@ -291,18 +252,6 @@ function MetricsPanel() {
               })}
             </div>
 
-            <p className="admin-block-note">
-              Проверок на активного ученика:{" "}
-              {metrics.weekly
-                .map((week, index) =>
-                  `${weekLabel(week.weekStart)}${
-                    index === metrics.weekly.length - 1 ? " (идёт)" : ""
-                  } — ${week.activeAccounts ? week.perAccount.toFixed(1) : "—"}`
-                )
-                .join("; ")}
-              .
-            </p>
-
             <h3 className="admin-block-title admin-block-title--sub">
               Возврат по неделям
             </h3>
@@ -326,14 +275,8 @@ function MetricsPanel() {
                 );
               })}
             </ul>
-
-            <p className="admin-block-note">
-              Последняя пара неполная: вторая неделя ещё идёт, поэтому в шапке
-              берётся последняя завершённая.
-            </p>
           </div>
 
-          {/* ---- funnel ---- */}
           <div className="admin-block">
             <h3 className="admin-block-title">Воронка</h3>
 
@@ -356,15 +299,8 @@ function MetricsPanel() {
                 </div>
               ))}
             </div>
-
-            <p className="admin-block-note">
-              «Открыли материал» — сохранили прогресс в варианте или разделе. Это
-              не то же самое, что проверили работу: открыть и уйти — обычное
-              поведение, и именно этот разрыв показывает воронка.
-            </p>
           </div>
 
-          {/* ---- per material ---- */}
           <div className="admin-block">
             <h3 className="admin-block-title">Материалы</h3>
 
@@ -416,38 +352,14 @@ function MetricsPanel() {
                 )}
               </div>
             </div>
-
-            <p className="admin-block-note">
-              Число — сколько разных аккаунтов, а не сколько раз открывали:
-              повторные заходы одного человека ничего не говорят о материале.
-              Внешние ссылки из подборки ресурсов намеренно не считаются — это
-              не наши материалы.
-            </p>
           </div>
 
-          {/* ---- deferred ---- */}
-          <div className="admin-block">
-            <h3 className="admin-block-title">Ждут опроса</h3>
-
-            <ul className="admin-deferred">
-              <li>
-                <strong>NPS</strong> — готовность порекомендовать другу. Нужен
-                один вопрос после проверки; без него любая цифра была бы
-                выдумкой, поэтому её здесь нет.
-              </li>
-              <li>
-                <strong>Обратная связь</strong> — регулярный опрос клиентов. Та
-                же причина: пока не спрашиваем, показывать нечего.
-              </li>
-            </ul>
-          </div>
+          <p className="admin-todo">TODO: опрос, NPS</p>
         </>
       )}
     </section>
   );
 }
-
-/* ----------------------------------------------------------------- roster */
 
 export default function Admin() {
   const [accounts, setAccounts] = useState<AdminAccount[] | null>(null);
@@ -494,7 +406,7 @@ export default function Admin() {
   return (
     <div className="app-page admin-page">
       <header className="app-page-head">
-        <h1>Аккаунты</h1>
+        <h1>Аналитика</h1>
         <div className="app-page-meta">
           {accounts === null
             ? "загрузка"
@@ -506,7 +418,7 @@ export default function Admin() {
 
       <section className="panel admin-panel">
         <div className="panel-head">
-          <h2 className="panel-title">Прогресс бета-теста</h2>
+          <h2 className="panel-title">Аккаунты</h2>
 
           <input
             className="admin-search"
