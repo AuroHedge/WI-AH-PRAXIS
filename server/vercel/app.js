@@ -37,6 +37,14 @@ import {
 } from "../http.js";
 import { normalizeUsername, usernameKey, validatePassword } from "../validate.js";
 import { buildMetrics } from "../metrics.js";
+import {
+  PollError,
+  POLL_ID_RE,
+  normalizeAnswers,
+  normalizePoll,
+  pollReaches,
+} from "../polls.js";
+import { buildPollResults } from "../pollResults.js";
 import { createStore, resolveDatabaseUrl } from "./kv.js";
 
 /**
@@ -1014,6 +1022,318 @@ route("GET", /^\/api\/admin\/metrics$/, async (req) => {
  * Vercel serves them from the CDN and no API route exists for them at all.
  */
 route("GET", /^\/api\/modules$/, async () => ({ modules: [] }));
+
+/* ---- authored polls ---- */
+
+/**
+ * Key layout, mirroring `notes/` and `progress/`:
+ *
+ *   polls/<id>                        the poll itself
+ *   poll-answers/<id>/<usernameKey>   one account's answers
+ *
+ * Two prefixes rather than one nested document, because listing "every response
+ * to this poll" is then a single prefix scan, and closing a poll is one write to
+ * the poll row rather than a rewrite of every response.
+ */
+function pollKey(id) {
+  return `polls/${id}`;
+}
+
+function pollAnswersPrefix(id) {
+  return `poll-answers/${id}/`;
+}
+
+function pollAnswerKey(id, usernameKeyValue) {
+  return `poll-answers/${id}/${usernameKeyValue}`;
+}
+
+/** Poll ids are minted here, never accepted from a client. */
+function newPollId() {
+  const now = new Date();
+  const stamp = `${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, "0")}${String(
+    now.getUTCDate()
+  ).padStart(2, "0")}`;
+
+  return `poll-${stamp}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+route("GET", /^\/api\/polls$/, async (req) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  const keys = await kv().keys("polls/");
+  const polls = [];
+
+  for (const key of keys) {
+    const row = await kv().get(key);
+
+    if (!row || row.closedAt) continue;
+    if (!pollReaches(row, session.account.usernameKey)) continue;
+
+    const answers = await kv().get(
+      pollAnswerKey(row.id, session.account.usernameKey)
+    );
+
+    const answered = answers
+      ? row.questions.filter((question) => question.id in answers.answers).length
+      : 0;
+
+    polls.push({
+      id: row.id,
+      title: row.title,
+      intro: row.intro,
+      createdAt: row.createdAt,
+      questions: row.questions.length,
+      answered,
+    });
+  }
+
+  polls.sort((a, b) => {
+    const aDone = a.answered >= a.questions;
+    const bDone = b.answered >= b.questions;
+
+    if (aDone !== bDone) return aDone ? 1 : -1;
+
+    return b.createdAt - a.createdAt;
+  });
+
+  return { polls };
+});
+
+route("GET", /^\/api\/polls\/([^/]+)$/, async (req, _res, params) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (!POLL_ID_RE.test(params[0])) throw new HttpError(404, "Опрос не найден");
+
+  const poll = await kv().get(pollKey(params[0]));
+
+  if (!poll || !pollReaches(poll, session.account.usernameKey)) {
+    throw new HttpError(404, "Опрос не найден");
+  }
+
+  const stored = await kv().get(
+    pollAnswerKey(poll.id, session.account.usernameKey)
+  );
+
+  return { poll, answers: stored?.answers ?? {} };
+});
+
+route("PUT", /^\/api\/polls\/([^/]+)\/answers$/, async (req, _res, params) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (!POLL_ID_RE.test(params[0])) throw new HttpError(404, "Опрос не найден");
+
+  const poll = await kv().get(pollKey(params[0]));
+
+  if (!poll || !pollReaches(poll, session.account.usernameKey)) {
+    throw new HttpError(404, "Опрос не найден");
+  }
+
+  if (poll.closedAt) throw new HttpError(409, "Опрос закрыт", "poll-closed");
+
+  const body = await readJson(req);
+
+  let incoming;
+
+  try {
+    incoming = normalizeAnswers(poll, body);
+  } catch (error) {
+    if (error instanceof PollError) {
+      throw new HttpError(400, error.message, error.code);
+    }
+
+    throw error;
+  }
+
+  const key = pollAnswerKey(poll.id, session.account.usernameKey);
+  const existing = await kv().get(key);
+  const merged = { ...(existing?.answers ?? {}), ...incoming };
+
+  await kv().put(key, {
+    pollId: poll.id,
+    usernameKey: session.account.usernameKey,
+    answers: merged,
+    updatedAt: Date.now(),
+  });
+
+  return {
+    answers: merged,
+    answered: poll.questions.filter((question) => question.id in merged).length,
+  };
+});
+
+/* ---- admin ---- */
+
+/** Every poll, with a response count. Admin only, checked here not in the UI. */
+route("GET", /^\/api\/admin\/polls$/, async (req) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (session.account.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  const keys = await kv().keys("polls/");
+  const polls = [];
+
+  for (const key of keys) {
+    const poll = await kv().get(key);
+
+    if (!poll) continue;
+
+    const responses = await kv().keys(pollAnswersPrefix(poll.id));
+
+    polls.push({
+      id: poll.id,
+      title: poll.title,
+      createdAt: poll.createdAt,
+      closedAt: poll.closedAt ?? null,
+      questions: poll.questions.length,
+      audience: poll.audience,
+      audienceSize: poll.audience === null ? null : poll.audience.length,
+      responses: responses.length,
+    });
+  }
+
+  polls.sort((a, b) => b.createdAt - a.createdAt);
+
+  return { polls };
+});
+
+route("POST", /^\/api\/admin\/polls$/, async (req, res) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (session.account.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  const body = await readJson(req);
+
+  let normalized;
+
+  try {
+    normalized = normalizePoll(body);
+  } catch (error) {
+    if (error instanceof PollError) {
+      throw new HttpError(400, error.message, error.code);
+    }
+
+    throw error;
+  }
+
+  const id = newPollId();
+
+  await kv().put(pollKey(id), {
+    ...normalized,
+    id,
+    createdAt: Date.now(),
+    closedAt: null,
+    createdBy: session.account.usernameKey,
+  });
+
+  res.statusCode = 201;
+  return { id };
+});
+
+route("PATCH", /^\/api\/admin\/polls\/([^/]+)$/, async (req, _res, params) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (session.account.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  if (!POLL_ID_RE.test(params[0])) throw new HttpError(404, "Опрос не найден");
+
+  const key = pollKey(params[0]);
+  const poll = await kv().get(key);
+
+  if (!poll) throw new HttpError(404, "Опрос не найден");
+
+  const body = await readJson(req);
+  const closedAt = body.closed === false ? null : Date.now();
+
+  await kv().put(key, { ...poll, closedAt });
+
+  return { id: poll.id, closedAt };
+});
+
+route("GET", /^\/api\/admin\/polls\/([^/]+)$/, async (req, _res, params) => {
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (session.account.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  if (!POLL_ID_RE.test(params[0])) throw new HttpError(404, "Опрос не найден");
+
+  const poll = await kv().get(pollKey(params[0]));
+
+  if (!poll) throw new HttpError(404, "Опрос не найден");
+
+  const keys = await kv().keys(pollAnswersPrefix(poll.id));
+  const responses = [];
+
+  for (const key of keys) {
+    const row = await kv().get(key);
+
+    if (!row) continue;
+
+    responses.push({
+      usernameKey: row.usernameKey,
+      answers: row.answers ?? {},
+      updatedAt: row.updatedAt ?? 0,
+    });
+  }
+
+  responses.sort((a, b) => b.updatedAt - a.updatedAt);
+
+  const url = new URL(req.url, "http://localhost");
+
+  return buildPollResults(poll, responses, {
+    reveal: url.searchParams.get("reveal") === "1",
+  });
+});
+
+route("DELETE", /^\/api\/admin\/polls\/([^/]+)$/, async (req, res, params) => {
+  assertCsrfHeader(req);
+
+  const session = await currentSession(req);
+
+  if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  if (session.account.role !== "admin") {
+    throw new HttpError(403, "Недостаточно прав", "forbidden");
+  }
+
+  if (!POLL_ID_RE.test(params[0])) throw new HttpError(404, "Опрос не найден");
+
+  for (const key of await kv().keys(pollAnswersPrefix(params[0]))) {
+    await kv().remove(key);
+  }
+
+  await kv().remove(pollKey(params[0]));
+
+  res.statusCode = 204;
+  return null;
+});
 
 /**
  * Turn a driver error into something a tester can act on, without leaking the

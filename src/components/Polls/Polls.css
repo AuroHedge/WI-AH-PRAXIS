@@ -1,0 +1,240 @@
+/* ------------------------------------------------------------
+   POLLS (student)
+
+   One rectangle, purple, no glass — the same working-panel rule as
+   the recommendations card below it. A poll is a request, and a
+   request does not get a reward treatment.
+
+   The answer controls are the app's existing "tint, never fill"
+   grammar: an answer that is chosen gets accent tint and accent
+   border, exactly like a selected option in a paper.
+   ------------------------------------------------------------ */
+
+.poll-panel {
+  gap: 14px;
+}
+
+.poll-progress {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.poll-intro {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.poll-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.poll-question {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.poll-question:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.poll-question-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.poll-question-num {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.poll-question-prompt {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.poll-question-type {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+/* ---- scale ---- */
+
+.poll-scale {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.poll-scale-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--sunken);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.poll-scale-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent-border);
+}
+
+.poll-scale-btn[data-on="true"] {
+  color: var(--accent-hover);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.poll-scale-btn:disabled,
+.poll-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* ---- choices ---- */
+
+.poll-choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.poll-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--sunken);
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.poll-choice:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent-border);
+}
+
+.poll-choice[data-on="true"] {
+  color: var(--accent-hover);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.poll-choice svg {
+  flex: none;
+}
+
+.poll-hint {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* ---- text ---- */
+
+.poll-text {
+  width: 100%;
+  max-width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  background: var(--sunken);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+.poll-text:focus-visible {
+  border-color: var(--accent);
+}
+
+.poll-text::placeholder {
+  color: var(--text-muted);
+}
+
+/* ---- state lines ---- */
+
+.poll-thanks {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.poll-thanks svg {
+  flex: none;
+  color: var(--accent-hover);
+}
+
+.poll-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Reserves its line so "Сохраняем…" appearing does not shift the card. */
+.poll-saved {
+  margin: 0;
+  min-height: 15px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}

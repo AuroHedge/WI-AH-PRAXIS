@@ -45,16 +45,20 @@ export function weekStart(ts) {
 }
 
 /**
- * Metrics that need a survey instrument we have deliberately not built.
+ * Metrics that still need an instrument we have deliberately not built.
  *
  * They are returned as explicit "unavailable" facts rather than omitted or
  * guessed: an NPS number derived from behaviour would be a fabrication, and a
  * dashboard that silently drops a metric reads as if it were never intended.
  * The copy lives in the UI; the API only names the reason.
+ *
+ * Polls now exist (`server/polls.js`), so a survey can finally be *sent* — but
+ * NPS is a specific scored question with a published formula, and reading it off
+ * whichever poll happens to be open would be inventing a standard. It stays
+ * deferred until a poll is deliberately flagged as the NPS instrument.
  */
 const DEFERRED = {
-  nps: { available: false, reason: "needs-poll" },
-  feedback: { available: false, reason: "needs-poll" },
+  nps: { available: false, reason: "needs-nps-instrument" },
 };
 
 /** Verdicts a recommendation card can receive, and the field each one bumps. */

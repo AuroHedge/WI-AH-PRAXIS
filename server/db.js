@@ -62,6 +62,27 @@ db.exec(`
     first_at   INTEGER NOT NULL,
     last_at    INTEGER NOT NULL
   );
+
+  /* Authored polls. The questions live in "data" as JSON: they are read as a
+     whole, never queried by field, and the shape is validated on the way in by
+     server/polls.js rather than by the schema. */
+  CREATE TABLE IF NOT EXISTS polls (
+    id         TEXT PRIMARY KEY,
+    data       TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    closed_at  INTEGER
+  );
+
+  /* One row per account per poll. The answers are JSON for the same reason, and
+     the composite key makes the "merge on save" an upsert rather than a
+     read-modify-write in application code. */
+  CREATE TABLE IF NOT EXISTS poll_answers (
+    poll_id    TEXT NOT NULL REFERENCES polls(id) ON DELETE CASCADE,
+    user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    data       TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (poll_id, user_id)
+  );
 `);
 
 /**

@@ -17,6 +17,7 @@ data model works, how to add a paper, and how to run it.
 | [content.md](content.md)            | Paper/question data model and the prompt markup conventions       |
 | [design-system.md](design-system.md)| Colour tokens, typography, surfaces, theme switching               |
 | [recommendations.md](recommendations.md) | The recommendation engine, the model seam, feedback   |
+| [polls.md](polls.md)                | Authored surveys: question types, storage, aggregation             |
 | [operations.md](operations.md)      | Environment variables, deployment, backups, troubleshooting       |
 | [contributing.md](contributing.md)  | Checks, conventions, known gaps and where to start                |
 

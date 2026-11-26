@@ -6,6 +6,15 @@
  * (a cross-site form cannot set it, which blocks CSRF).
  */
 
+import type {
+  AdminPollSummary,
+  DraftQuestion,
+  Poll,
+  PollAnswers,
+  PollResults,
+  PollSummary,
+} from "./polls/types";
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -57,7 +66,7 @@ function messageFor(payload: unknown, status: number, code?: string): string {
 }
 
 type Options = {
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
 };
@@ -349,6 +358,50 @@ export const api = {
       `/api/modules/${encodeURIComponent(id)}`,
       { method: "PUT", body: { pages } }
     ),
+
+  /* ---- authored polls ---- */
+
+  polls: () => request<{ polls: PollSummary[] }>("/api/polls"),
+
+  poll: (id: string) =>
+    request<{ poll: Poll; answers: PollAnswers }>(
+      `/api/polls/${encodeURIComponent(id)}`
+    ),
+
+  savePollAnswers: (id: string, answers: PollAnswers) =>
+    request<{ answers: PollAnswers; answered: number }>(
+      `/api/polls/${encodeURIComponent(id)}/answers`,
+      { method: "PUT", body: { answers } }
+    ),
+
+  adminPolls: () => request<{ polls: AdminPollSummary[] }>("/api/admin/polls"),
+
+  createPoll: (draft: {
+    title: string;
+    intro: string;
+    audience: string[] | null;
+    questions: DraftQuestion[];
+  }) =>
+    request<{ id: string }>("/api/admin/polls", {
+      method: "POST",
+      body: draft,
+    }),
+
+  setPollClosed: (id: string, closed: boolean) =>
+    request<{ id: string; closedAt: number | null }>(
+      `/api/admin/polls/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: { closed } }
+    ),
+
+  adminPollResults: (id: string, reveal = false) =>
+    request<PollResults>(
+      `/api/admin/polls/${encodeURIComponent(id)}${reveal ? "?reveal=1" : ""}`
+    ),
+
+  deletePoll: (id: string) =>
+    request<void>(`/api/admin/polls/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
 };
 
 /** Streamed URL for the viewer. Same-origin, so the session cookie applies. */

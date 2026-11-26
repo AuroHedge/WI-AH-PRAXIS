@@ -169,6 +169,32 @@ Missing slot → `{ "data": null, "updatedAt": 0 }` with `200`.
 | `focus`    | `focusStore.ts`  | timer mode/phase/round, remaining seconds, checklist |
 | `level`    | `levelStore.ts`  | `answered`, `solved[]`, `focusMinutes` |
 | `attempts` | `attemptStore.ts`| the checked-run log, trimmed client-side to ≤ 28 KiB so it stays under the ceiling |
+| `rec-feedback` | `feedbackStore.ts` | recommendation verdicts (`useful` / `not-useful` / `dismissed`) |
+
+### Polls (authenticated)
+
+Authored surveys. The full reference — question types, targeting, aggregation —
+is in [polls.md](polls.md); this is the route list.
+
+| Method   | Path                            | Role    |
+| -------- | ------------------------------- | ------- |
+| `GET`    | `/api/polls`                    | student |
+| `GET`    | `/api/polls/:id`                | student |
+| `PUT`    | `/api/polls/:id/answers`        | student |
+| `GET`    | `/api/admin/polls`              | admin   |
+| `POST`   | `/api/admin/polls`              | admin   |
+| `PATCH`  | `/api/admin/polls/:id`          | admin   |
+| `GET`    | `/api/admin/polls/:id`          | admin   |
+| `DELETE` | `/api/admin/polls/:id`          | admin   |
+
+Validation and aggregation live in `server/polls.js` and
+`server/pollResults.js` — pure modules imported by both API implementations, so
+the SQLite build and the Vercel deployment cannot disagree about what a valid
+answer is or what an aggregate means.
+
+Answers are validated **server-side against the stored poll**, never against the
+client's copy: a client could otherwise submit an out-of-range scale value or an
+option that was never offered.
 
 ### Admin (authenticated, `role: "admin"`)
 

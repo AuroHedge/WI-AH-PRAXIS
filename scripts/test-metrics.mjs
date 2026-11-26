@@ -298,7 +298,11 @@ console.log("\nmetrics");
   );
   check(
     "feedback: the survey metric stays deferred",
-    m.deferred.feedback.available === false
+    m.deferred.nps.available === false
+  );
+  check(
+    "feedback: the loop itself is no longer deferred",
+    m.deferred.feedback === undefined
   );
 }
 

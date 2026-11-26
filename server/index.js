@@ -35,6 +35,7 @@ import {
   validatePassword,
 } from "./validate.js";
 import { registerModuleRoutes } from "./modules.js";
+import { registerPollRoutes } from "./pollRoutes.js";
 import { buildMetrics } from "./metrics.js";
 
 /* ---------------------------------------------------------------- helpers */
@@ -634,6 +635,10 @@ route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
 /* ---- module library (developer PDFs) ---- */
 
 registerModuleRoutes(route, { requireUser, assertAuthRequest });
+
+/* ---- authored polls ---- */
+
+registerPollRoutes(route, { db, requireUser, assertAuthRequest });
 
 /* ---- static SPA (production) ---- */
 

@@ -254,6 +254,15 @@
   gap: 14px;
 }
 
+/* The metrics panel and the roster are two sibling panels. Without a stack they
+   are block-level siblings with no gap, so the roster's rounded head sits flush
+   against the metrics card above it — it reads as one broken card, not two. */
+.admin-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .admin-search {
   flex: 0 1 220px;
   min-width: 160px;

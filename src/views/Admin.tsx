@@ -5,6 +5,7 @@ import type { AdminAccount, AdminMetrics } from "../lib/api";
 import { papers } from "../content";
 import { levelProgress, xpFrom } from "../lib/levels";
 import { plural, taskWordGenitive } from "../lib/plural";
+import PollAdmin from "../components/Polls/PollAdmin";
 
 import "./Admin.css";
 
@@ -497,7 +498,7 @@ function MetricsPanel() {
             ) : null}
           </div>
 
-          <p className="admin-todo">TODO: опрос, NPS</p>
+          <p className="admin-todo">TODO: NPS</p>
         </>
       )}
     </section>
@@ -580,9 +581,12 @@ export default function Admin() {
         </div>
       </header>
 
-      <MetricsPanel />
+      <div className="admin-stack">
+        <MetricsPanel />
 
-      <section className="panel admin-panel">
+        <PollAdmin accounts={(accounts ?? []).map((row) => row.username)} />
+
+        <section className="panel admin-panel">
         <div className="panel-head">
           <h2 className="panel-title">Аккаунты</h2>
 
@@ -672,7 +676,8 @@ export default function Admin() {
             </table>
           </div>
         )}
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

@@ -608,11 +608,32 @@ own messages — the 10-minute warning, time-up and the check award — pass
 ticker can wake after the deadline was already handled, and without the flag the
 same session produced two toasts and two finish cues.
 
+## Polls
+
+Two components, both server-backed (no local mirror — a poll answer on one
+device should be the same answer on another):
+
+| Component                     | Where        | Does                                  |
+| ----------------------------- | ------------ | ------------------------------------- |
+| `components/Polls/Polls.tsx`  | `/dashboard` | shows the first unanswered poll, saves each answer as it is given |
+| `components/Polls/PollAdmin.tsx` | `/admin`  | list / compose / results, three views in one panel |
+
+`Polls` is deliberately silent on failure. A poll is optional furniture; a
+500 or a 401 must not put an error on the dashboard. When there is nothing to
+answer it renders `null`, so no empty rectangle appears.
+
+The student answer controls use the app's "tint, never fill" grammar: a chosen
+answer gets `--accent-soft` background and `--accent` border, never an opaque
+fill. The admin result bars use OPRI amber, because they are a reporting surface
+rather than an action.
+
+The composer keeps its draft in local state only. Nothing is sent until
+«Отправить», because an abandoned form should not leave a broken poll behind.
+
 ## Attempt history
 
 `lib/attemptStore.ts` keeps a per-account log of checked runs and feeds the two
 tables on `/papers` (`components/AttemptHistory`).
-
 A row stores the numbers the UI needs plus a clipped per-question outcome
 (`results`, each `given`/`key` truncated to 120 characters):
 

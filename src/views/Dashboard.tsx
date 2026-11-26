@@ -13,6 +13,7 @@ import {
 } from "../lib/focusStore";
 
 import EduXpPanel from "../components/EduXpPanel/EduXpPanel";
+import Polls from "../components/Polls/Polls";
 import Recommendations from "../components/Recommendations/Recommendations";
 
 import "./Dashboard.css";
@@ -226,6 +227,10 @@ export default function Dashboard() {
         {/* RECOMMENDATIONS ------------------------------------------ */}
 
         <Recommendations />
+
+        {/* POLL ----------------------------------------------------- */}
+
+        <Polls />
       </div>
     </div>
   );
