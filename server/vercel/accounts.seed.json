@@ -240,12 +240,12 @@
     "lastLoginAt": 1793822965285
   },
   {
-    "username": "e_levonovna",
-    "usernameKey": "e_levonovna",
-    "passwordHash": "scrypt$32768$8$1$wdXQXK58/kvLhqreAd0kIQ==$pb2FDKpl448bJ4ZieHoS/s1/dLA4EAPaYKuh7Tb2lP/eSpQb8/v0DetqVcGxaAHPgao/WsP5ISj6D8tRm2CERQ==",
+    "username": "e_arakelyan",
+    "usernameKey": "e_arakelyan",
+    "passwordHash": "scrypt$32768$8$1$UBhTFHlC/eq37bFadYsjoA==$MTKZVv55fgeSChMVYLJiyOIcWtiadipEaX+mqtLoR82tQF9QIOc6u7A1BXjAFdvobIyQjtihA8v4saqznWWjrw==",
     "role": "admin",
-    "createdAt": 1793821997065,
-    "lastLoginAt": 1793822969044
+    "createdAt": 1795727580977,
+    "lastLoginAt": null
   },
   {
     "username": "g_kudykov",
