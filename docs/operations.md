@@ -14,6 +14,12 @@ Copy `.env.example` to `.env`. Never commit `.env` (it is in `.gitignore`).
 | `TRUST_PROXY`    | `0`              | Trust `X-Forwarded-For`. Enable only behind a proxy you control.    |
 | `ALLOWED_ORIGINS`| —                | Comma-separated extra `Origin` hosts the CSRF check accepts. Only needed for a split deployment (SPA on Vercel, API elsewhere). |
 
+Build-time variables, inlined into the bundle by Vite:
+
+| Variable | Default | Meaning |
+| -------- | ------- | ------- |
+| `VITE_PRAXIS_RECOMMEND_URL` | — | Endpoint that may re-rank the local recommendation candidates. Unset means the local engine only, which is the normal case. Never put a secret here — the bundle is public. See [recommendations.md](recommendations.md). |
+
 `secureCookies` defaults to on when `NODE_ENV=production`, so a local production
 smoke test over plain HTTP needs `SECURE_COOKIES=0` or the cookie is never stored.
 

@@ -399,6 +399,66 @@ console.log("\nserverless API");
 }
 
 /**
+ * The recommendation feedback log, through the same note slot the client
+ * writes, must surface as counts on the dashboard — and only for real accounts.
+ */
+{
+  const store = createStore();
+  const key = username.toLowerCase();
+  const now = Date.now();
+
+  await store.put(`notes/${key}/rec-feedback`, {
+    data: {
+      events: [
+        { id: "municipal-2025-9:reading", kind: "drill", verdict: "useful", at: now, score: 0.7 },
+        { id: "municipal-2025-9:reading", kind: "drill", verdict: "not-useful", at: now - 1, score: 0.7 },
+        { id: "municipal-2025-9:mock", kind: "stretch", verdict: "dismissed", at: now - 2, score: 0.88 },
+      ],
+    },
+    updatedAt: now,
+  });
+
+  // An orphan log must not be counted: the panel would report feedback from an
+  // account its own roster says does not exist.
+  await store.put(`notes/ghost-account/rec-feedback`, {
+    data: {
+      events: [
+        { id: "x", kind: "drill", verdict: "useful", at: now, score: 0.5 },
+      ],
+    },
+    updatedAt: now,
+  });
+
+  const res = await call("GET", "/api/admin/metrics");
+  const loop = res.body?.recommendations;
+
+  check(
+    "metrics: recommendation feedback is counted",
+    loop?.totals?.events === 3,
+    JSON.stringify(loop)
+  );
+  check(
+    "metrics: an orphaned feedback log is ignored",
+    loop?.totals?.accounts === 1,
+    JSON.stringify(loop?.totals)
+  );
+  check(
+    "metrics: the useful rate excludes dismissals",
+    loop?.totals?.usefulRate === 0.5,
+    String(loop?.totals?.usefulRate)
+  );
+  check(
+    "metrics: feedback is grouped by kind",
+    loop?.byKind?.length === 2,
+    JSON.stringify(loop?.byKind)
+  );
+  check(
+    "metrics: the feedback log leaks no answer text",
+    !JSON.stringify(res.body).includes('"given"')
+  );
+}
+
+/**
  * Deleting an account must take its progress with it.
  *
  * This is a regression test with a specific history: the route used to remove

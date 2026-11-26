@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import type { AdminAccount, AdminMetrics } from "../lib/api";
 import { papers } from "../content";
 import { levelProgress, xpFrom } from "../lib/levels";
-import { taskWordGenitive } from "../lib/plural";
+import { plural, taskWordGenitive } from "../lib/plural";
 
 import "./Admin.css";
 
@@ -111,6 +111,19 @@ function slotLabel(slot: string) {
   }`;
 }
 
+/** Recommendation kinds, in the words the student sees on the card. */
+const KIND_LABELS: Record<string, string> = {
+  start: "первый шаг",
+  resume: "незаконченное",
+  drill: "слабое место",
+  unseen: "не открыто",
+  stretch: "полный вариант",
+};
+
+function kindLabel(kind: string) {
+  return KIND_LABELS[kind] ?? kind;
+}
+
 function MetricsPanel() {
   const [metrics, setMetrics] = useState<AdminMetrics | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -144,6 +157,18 @@ function MetricsPanel() {
 
   const opens = metrics?.materials.opens ?? [];
   const checks = metrics?.materials.checks ?? [];
+
+  const feedback = metrics?.recommendations ?? {
+    totals: {
+      events: 0,
+      accounts: 0,
+      useful: 0,
+      notUseful: 0,
+      dismissed: 0,
+      usefulRate: null,
+    },
+    byKind: [],
+  };
 
   return (
     <section className="panel admin-metrics">
@@ -352,6 +377,54 @@ function MetricsPanel() {
                 )}
               </div>
             </div>
+          </div>
+
+          <div className="admin-block">
+            <h3 className="admin-block-title">Советы</h3>
+
+            <p className="admin-todo">
+              советов оценено: {feedback.totals.events}
+              {feedback.totals.useful > 0
+                ? ` · полезно ${feedback.totals.useful}`
+                : ""}
+              {feedback.totals.notUseful > 0
+                ? ` · не полезно ${feedback.totals.notUseful}`
+                : ""}
+              {feedback.totals.dismissed > 0
+                ? ` · скрыто ${feedback.totals.dismissed}`
+                : ""}
+              {feedback.totals.usefulRate === null
+                ? ""
+                : ` · доля полезных ${percent(feedback.totals.usefulRate)}`}
+            </p>
+
+            {feedback.byKind.length > 0 ? (
+              <ul className="admin-list">
+                {feedback.byKind.map((row) => (
+                  <li key={row.kind}>
+                    <span className="admin-list-name">
+                      {kindLabel(row.kind)}
+                      <span className="admin-list-sub">
+                        {row.useful + row.notUseful}{" "}
+                        {plural(
+                          row.useful + row.notUseful,
+                          "оценка",
+                          "оценки",
+                          "оценок"
+                        )}
+                      </span>
+                    </span>
+                    <span className="admin-list-num">
+                      {percent(
+                        row.useful + row.notUseful > 0
+                          ? row.useful / (row.useful + row.notUseful)
+                          : null
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
 
           <p className="admin-todo">TODO: опрос, NPS</p>

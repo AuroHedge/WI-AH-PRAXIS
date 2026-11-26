@@ -16,6 +16,7 @@ data model works, how to add a paper, and how to run it.
 | [backend.md](backend.md)            | HTTP API reference, SQLite schema, security model, throttling      |
 | [content.md](content.md)            | Paper/question data model and the prompt markup conventions       |
 | [design-system.md](design-system.md)| Colour tokens, typography, surfaces, theme switching               |
+| [recommendations.md](recommendations.md) | The recommendation engine, the model seam, feedback   |
 | [operations.md](operations.md)      | Environment variables, deployment, backups, troubleshooting       |
 | [contributing.md](contributing.md)  | Checks, conventions, known gaps and where to start                |
 
@@ -66,6 +67,7 @@ npm run dev              # Vite on localhost:5173
 Working: authentication, timed mocks, untimed section practice, server-side
 progress sync (position, clock, bookmarks, answered counters), focus timer with
 checklist, Praxis EduXP ladder with per-run checking and attempt history,
+evidence-based recommendations with a feedback loop and an optional model seam,
 curated resource library, notifications with confetti, themes, timer sound cues,
 and a custom listening player fed from audio committed in `public/listening/`.
 

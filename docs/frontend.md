@@ -346,6 +346,8 @@ There is no Redux/Zustand. State is module-level stores plus context:
 | `lib/focusStore.ts`   | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
 | `lib/levelStore.ts`   | `useSyncExternalStore`           | `localStorage["praxis-level-v1"]` + `notes/level` |
 | `lib/attemptStore.ts` | `useSyncExternalStore`           | `localStorage["praxis-attempts-v1"]` + `notes/attempts` |
+| `lib/recommend/feedbackStore.ts` | `useSyncExternalStore` | `localStorage["praxis-rec-feedback-v1"]` + `notes/rec-feedback` |
+| `lib/recommend/signal.ts`, `engine.ts` | pure functions, no state | none — recommendations and their evidence |
 | `lib/levels.ts`       | pure functions, no state         | none — XP maths and the ladder only      |
 | `lib/grading.ts`      | pure functions, no state         | none — grades one question against its key |
 | `lib/storage.ts`      | synchronous cache + debounce     | `localStorage` mirror + `progress` table |

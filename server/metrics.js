@@ -57,6 +57,95 @@ const DEFERRED = {
   feedback: { available: false, reason: "needs-poll" },
 };
 
+/** Verdicts a recommendation card can receive, and the field each one bumps. */
+const VERDICT_FIELD = {
+  useful: "useful",
+  "not-useful": "notUseful",
+  dismissed: "dismissed",
+};
+
+/**
+ * Aggregate the recommendation feedback log.
+ *
+ * This is the loop a model would train on, reported as counts: how often a card
+ * was judged useful, how often it was dismissed, and which kinds of card do
+ * better. It is deliberately *not* an NPS — "was this advice useful" judges one
+ * suggestion, "would you recommend us" judges the product, and averaging the
+ * two would produce a number that means neither.
+ */
+function buildRecommendationFeedback(feedback, accountSet, now) {
+  const byKind = new Map();
+  const accounts = new Set();
+
+  let events = 0;
+  let useful = 0;
+  let notUseful = 0;
+  let dismissed = 0;
+
+  for (const row of feedback) {
+    if (!row || typeof row.key !== "string" || !Array.isArray(row.events)) {
+      continue;
+    }
+
+    // Counts feed the funnel's denominator elsewhere; an orphaned key here
+    // would report feedback from an account the panel says does not exist.
+    if (!accountSet.has(row.key)) continue;
+
+    for (const event of row.events) {
+      if (!event || typeof event !== "object") continue;
+
+      const field = VERDICT_FIELD[event.verdict];
+
+      if (!field) continue;
+
+      const at = event.at;
+
+      if (typeof at !== "number" || !Number.isFinite(at) || at <= 0) continue;
+      if (at > now + DAY_MS) continue;
+
+      const kind =
+        typeof event.kind === "string" && event.kind ? event.kind : "unknown";
+
+      events += 1;
+      accounts.add(row.key);
+
+      if (field === "useful") useful += 1;
+      else if (field === "notUseful") notUseful += 1;
+      else dismissed += 1;
+
+      const entry = byKind.get(kind) ?? {
+        kind,
+        useful: 0,
+        notUseful: 0,
+        dismissed: 0,
+      };
+
+      entry[field] += 1;
+      byKind.set(kind, entry);
+    }
+  }
+
+  return {
+    totals: {
+      events,
+      accounts: accounts.size,
+      useful,
+      notUseful,
+      dismissed,
+      /**
+       * Of the cards that got a thumbs verdict, the share judged useful.
+       * Dismissals are excluded on purpose: "not now" is not a verdict on the
+       * advice, and counting it as a negative would make a tidy panel look like
+       * a failing one.
+       */
+      usefulRate:
+        useful + notUseful > 0 ? round3(useful / (useful + notUseful)) : null,
+    },
+    byKind: [...byKind.values()].sort((a, b) => a.kind.localeCompare(b.kind)),
+  };
+}
+
+
 function round1(value) {
   return Math.round(value * 10) / 10;
 }
@@ -86,6 +175,8 @@ function usableFinish(attempt, now) {
  *        (`<paperId>` for a mock, `practice-<paperId>-<sectionId>` for a drill)
  * @param {Array<{key: string, attempts: unknown[]}>} input.attempts
  *        the `attempts` note slot of each account
+ * @param {Array<{key: string, events: unknown[]}>} [input.feedback]
+ *        the `rec-feedback` note slot: verdicts on recommendation cards
  * @param {number} [input.now]
  * @param {number} [input.weeks]
  */
@@ -93,6 +184,7 @@ export function buildMetrics({
   accounts = [],
   opens = [],
   attempts = [],
+  feedback = [],
   now = Date.now(),
   weeks = 4,
 } = {}) {
@@ -318,6 +410,12 @@ export function buildMetrics({
         .sort((a, b) => b.accounts - a.accounts || a.slot.localeCompare(b.slot)),
       checks,
     },
+    /**
+     * The recommendation loop. `deferred.feedback` above stays `false` on
+     * purpose and now means specifically the *survey* feedback; this is the
+     * behavioural log, which does not need one.
+     */
+    recommendations: buildRecommendationFeedback(feedback, accountSet, now),
     deferred: DEFERRED,
   };
 }

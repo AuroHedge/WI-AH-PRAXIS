@@ -198,6 +198,26 @@ export type MetricsCheck = {
   runs: number;
 };
 
+export type MetricsFeedbackKind = {
+  kind: string;
+  useful: number;
+  notUseful: number;
+  dismissed: number;
+};
+
+export type MetricsRecommendations = {
+  totals: {
+    events: number;
+    accounts: number;
+    useful: number;
+    notUseful: number;
+    dismissed: number;
+    /** Share judged useful, dismissals excluded; `null` with no votes. */
+    usefulRate: number | null;
+  };
+  byKind: MetricsFeedbackKind[];
+};
+
 export type AdminMetrics = {
   generatedAt: number;
   weeks: number;
@@ -225,6 +245,8 @@ export type AdminMetrics = {
     opens: MetricsOpen[];
     checks: MetricsCheck[];
   };
+  /** Verdicts on recommendation cards: the training loop, as counts. */
+  recommendations: MetricsRecommendations;
   /** Metrics that need a survey instrument the product does not have yet. */
   deferred: Record<string, { available: false; reason: string }>;
 };

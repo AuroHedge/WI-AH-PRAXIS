@@ -487,7 +487,28 @@ route("GET", /^\/api\/admin\/metrics$/, async (req, res) => {
     }
   }
 
-  sendJson(res, 200, buildMetrics({ accounts, opens, attempts }));
+  const feedback = [];
+
+  for (const row of db
+    .prepare("SELECT user_id, data FROM notes WHERE slot = 'rec-feedback'")
+    .all()) {
+    const key = keysById.get(row.user_id);
+
+    if (!key) continue;
+
+    try {
+      const parsed = JSON.parse(row.data);
+
+      feedback.push({
+        key,
+        events: Array.isArray(parsed?.events) ? parsed.events : [],
+      });
+    } catch {
+      // A corrupt log is a missing loop, not a failed dashboard.
+    }
+  }
+
+  sendJson(res, 200, buildMetrics({ accounts, opens, attempts, feedback }));
 });
 
 /* ---- progress ---- */

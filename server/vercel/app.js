@@ -967,22 +967,39 @@ route("GET", /^\/api\/admin\/metrics$/, async (req) => {
   }
 
   const attempts = [];
+  const feedback = [];
 
   for (const key of await kv().keys("notes/")) {
-    // `notes/<usernameKey>/attempts`
+    /**
+     * `notes/<usernameKey>/<slot>`. Two slots matter to this dashboard: the
+     * attempt history (what was checked) and the recommendation feedback log
+     * (what advice was judged useful). The rest — level counters, focus state —
+     * is already summarised elsewhere or is not a product metric.
+     */
     const parts = key.split("/");
 
-    if (parts.length !== 3 || parts[2] !== "attempts") continue;
+    if (parts.length !== 3) continue;
+
+    const slot = parts[2];
+
+    if (slot !== "attempts" && slot !== "rec-feedback") continue;
 
     const row = await kv().get(key);
 
-    attempts.push({
-      key: parts[1],
-      attempts: Array.isArray(row?.data?.attempts) ? row.data.attempts : [],
-    });
+    if (slot === "attempts") {
+      attempts.push({
+        key: parts[1],
+        attempts: Array.isArray(row?.data?.attempts) ? row.data.attempts : [],
+      });
+    } else {
+      feedback.push({
+        key: parts[1],
+        events: Array.isArray(row?.data?.events) ? row.data.events : [],
+      });
+    }
   }
 
-  return buildMetrics({ accounts, opens, attempts });
+  return buildMetrics({ accounts, opens, attempts, feedback });
 });
 
 /* ---- libraries ---- */

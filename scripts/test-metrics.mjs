@@ -248,6 +248,76 @@ console.log("\nmetrics");
   check("funnel still shows the open", m.funnel.opened === 1);
 }
 
+/* --------------------------------------------------- recommendation loop */
+
+{
+  const m = buildMetrics({
+    accounts: ["a", "b"],
+    now: NOW,
+    feedback: [
+      {
+        key: "a",
+        events: [
+          { id: "p:reading", kind: "drill", verdict: "useful", at: NOW, score: 0.7 },
+          { id: "p:reading", kind: "drill", verdict: "not-useful", at: NOW - 1000, score: 0.7 },
+          { id: "p:listening", kind: "unseen", verdict: "dismissed", at: NOW - 2000, score: 0.2 },
+        ],
+      },
+      {
+        key: "b",
+        events: [
+          { id: "p:mock", kind: "stretch", verdict: "useful", at: NOW - 3000, score: 0.9 },
+        ],
+      },
+      // Not a real account: must not move the totals.
+      {
+        key: "ghost",
+        events: [
+          { id: "p:mock", kind: "stretch", verdict: "useful", at: NOW, score: 0.9 },
+        ],
+      },
+    ],
+  });
+
+  const loop = m.recommendations;
+
+  check("feedback: counts every verdict", loop.totals.events === 4, String(loop.totals.events));
+  check("feedback: drops an unknown account", loop.totals.accounts === 2);
+  check("feedback: useful total", loop.totals.useful === 2);
+  check("feedback: not-useful total", loop.totals.notUseful === 1);
+  check("feedback: dismissed total", loop.totals.dismissed === 1);
+  check(
+    "feedback: useful rate ignores dismissals",
+    loop.totals.usefulRate === 0.667,
+    String(loop.totals.usefulRate)
+  );
+  check("feedback: one row per kind", loop.byKind.length === 3);
+  check(
+    "feedback: a kind with a single vote reads 100%",
+    loop.byKind.find((row) => row.kind === "stretch")?.useful === 1
+  );
+  check(
+    "feedback: the survey metric stays deferred",
+    m.deferred.feedback.available === false
+  );
+}
+
+{
+  // Garbage must not crash the dashboard, and must not be counted.
+  const m = buildMetrics({
+    accounts: ["a"],
+    now: NOW,
+    feedback: [
+      { key: "a", events: [{ verdict: "useful" }, { id: "x", kind: "drill", verdict: "maybe", at: NOW }, { id: "y", kind: "drill", verdict: "useful", at: NOW + 10 * 86_400_000 }] },
+      { key: "a", events: "not-an-array" },
+      { nope: true },
+    ],
+  });
+
+  check("feedback: malformed events are skipped", m.recommendations.totals.events === 0);
+  check("feedback: no votes means a null rate", m.recommendations.totals.usefulRate === null);
+}
+
 console.log(`\n${pass} passed, ${fail} failed\n`);
 
 process.exit(fail === 0 ? 0 : 1);

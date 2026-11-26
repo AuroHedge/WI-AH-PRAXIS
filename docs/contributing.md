@@ -25,6 +25,17 @@ Pin the definitions in `scripts/test-metrics.mjs` rather than checking the
 numbers by eye: the module is pure and every case in it is a definition, not an
 implementation detail.
 
+One more when the recommendation engine changes:
+
+```bash
+npm run test:recommend    # src/lib/recommend: ranking, dismissals, re-rank safety
+```
+
+That script runs the TypeScript modules directly through Node's type stripping,
+using `scripts/ts-resolve.mjs` to add the extensions the app's imports leave
+out. If you add a dependency to the recommendation core, keep it free of React
+and `localStorage` — `signal.ts` and `engine.ts` are meant to run in Node.
+
 Lint is clean: `npm run lint` exits 0. Keep it that way. `userAnswer` in
 `src/types/paper.ts` is genuinely polymorphic (string, number, boolean, array or
 object depending on `type`), so it is typed as `unknown` and each renderer

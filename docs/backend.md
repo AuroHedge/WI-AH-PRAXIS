@@ -243,6 +243,11 @@ stale funnel is worse than a slow one.
     "checks": [ { "paperId": "municipal-2025-9", "scope": "mock",
                   "accounts": 1, "runs": 2 } ]
   },
+  "recommendations": {
+    "totals": { "events": 3, "accounts": 1, "useful": 1, "notUseful": 1,
+                "dismissed": 1, "usefulRate": 0.5 },
+    "byKind": [ { "kind": "drill", "useful": 1, "notUseful": 1, "dismissed": 0 } ]
+  },
   "deferred": {
     "nps": { "available": false, "reason": "needs-poll" },
     "feedback": { "available": false, "reason": "needs-poll" }
@@ -263,6 +268,7 @@ The definitions, and why each is the one chosen:
 | `retention[]` | rolling week-over-week: of the accounts active in week *W*, how many ran in *W+1*. `rate` is `null` when nobody was active, never `0` |
 | `materials.opens[]` | `slot` → distinct accounts. Practice slots are `practice-<paperId>-<sectionId>`. |
 | `materials.checks[]` | checked runs grouped by paper + scope + section |
+| `recommendations.totals` | verdicts from the `rec-feedback` note slot, by kind; `usefulRate` is `useful / (useful + notUseful)`, dismissals excluded, `null` with no votes |
 
 Decisions worth keeping:
 
@@ -287,12 +293,17 @@ Decisions worth keeping:
   `{ available: false }` keeps the slot honest instead of deriving an NPS from
   behaviour, which would be a fabrication. The admin page shows a single
   `TODO: опрос, NPS` line for it.
+- **Recommendation feedback is not NPS.** "Was this advice useful" judges one
+  card and needs no survey; "would you recommend us" judges the product and does.
+  They stay in separate fields so neither is an average of the other. See
+  [recommendations.md](recommendations.md).
 
-Collection is three scans: account keys, every `progress/` slot, and every
-`notes/<key>/attempts` row. `server/index.js` does it with three queries and a
-user-id map; `server/vercel/app.js` with a `keys("progress/")` prefix list, one
-get per row, and the same seed-plus-override roster `adminAccounts()` uses, so
-the denominator matches the table above it.
+Collection is four scans: account keys, every `progress/` slot, and the
+`notes/<key>/attempts` and `notes/<key>/rec-feedback` rows. `server/index.js`
+does it with four queries and a user-id map; `server/vercel/app.js` with a
+`keys("progress/")` prefix list, one get per row, and the same seed-plus-
+override roster `adminAccounts()` uses, so the denominator matches the table
+above it.
 
 ### Modules (authenticated, read-only)
 

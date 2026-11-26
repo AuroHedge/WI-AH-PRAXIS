@@ -7,6 +7,10 @@ import { hydrateProgress, resetProgressCache } from "../lib/storage";
 import { hydrateFocus, resetFocusCache } from "../lib/focusStore";
 import { hydrateLevels, resetLevelCache } from "../lib/levelStore";
 import { hydrateAttempts, resetAttemptCache } from "../lib/attemptStore";
+import {
+  hydrateRecommendationFeedback,
+  resetRecommendationFeedbackCache,
+} from "../lib/recommend/feedbackStore";
 import { AuthContext } from "./context";
 import type { AuthStatus } from "./context";
 
@@ -21,6 +25,7 @@ async function hydrateAccount(account: AuthUser) {
     hydrateFocus(),
     hydrateLevels(),
     hydrateAttempts(),
+    hydrateRecommendationFeedback(),
   ]);
 
   return account;
@@ -99,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       resetFocusCache();
       resetLevelCache();
       resetAttemptCache();
+      resetRecommendationFeedbackCache();
       setUser(null);
       setStatus("anonymous");
     }

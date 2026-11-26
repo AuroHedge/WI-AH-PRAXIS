@@ -1,0 +1,158 @@
+/* ------------------------------------------------------------
+   RECOMMENDATIONS
+
+   One rectangle, purple — the page's primary — and no glass. This is a
+   working panel, not a reward surface: the amber cards above it own the
+   glow, and a third treatment here would make the dashboard look like
+   three products.
+
+   Each row is a link plus a reason line and three small verdict
+   buttons. The buttons are deliberately quiet: feedback is a by-product
+   of reading the card, never a task of its own.
+   ------------------------------------------------------------ */
+
+.rec-panel {
+  gap: 14px;
+}
+
+.rec-source {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+.rec-empty {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--panel-border);
+}
+
+.rec-item:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.rec-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rec-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* The global `* { font-family: … }` resets every element, so the display face
+   has to be set on the leaf rather than inherited from the link. */
+.rec-title {
+  font-family: var(--font-display);
+}
+
+.rec-link svg {
+  flex: none;
+  color: var(--accent-hover);
+  opacity: 0.75;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+
+.rec-link:hover svg {
+  transform: translateX(2px);
+  opacity: 1;
+}
+
+.rec-reason {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* A measured weakness gets the accent sliver; a suggestion for something
+   never opened stays neutral. The difference is evidence, so it is legible
+   at a glance without a badge. */
+.rec-item[data-kind="drill"] .rec-reason,
+.rec-item[data-kind="resume"] .rec-reason {
+  color: var(--text-secondary);
+}
+
+.rec-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding-top: 1px;
+}
+
+.rec-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.rec-action:hover {
+  color: var(--text);
+  background: var(--sunken);
+  border-color: var(--panel-border);
+}
+
+/* The verdict already given. Same accent as a selected answer elsewhere: a
+   tint, never a filled block. */
+.rec-action[data-on="true"] {
+  color: var(--accent-hover);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.rec-action:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 560px) {
+  .rec-item {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .rec-actions {
+    align-self: flex-end;
+  }
+}
