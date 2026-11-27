@@ -10,8 +10,10 @@
  * login, hydrate, save progress, check the history survives a restart-shaped
  * request, change the password, and confirm the old one stops working.
  */
+import fs from "node:fs";
 import http from "node:http";
 
+import { hashPassword } from "../server/crypto.js";
 import { handleApi } from "../server/vercel/app.js";
 import { createStore } from "../server/vercel/kv.js";
 
@@ -566,6 +568,87 @@ console.log("\nserverless API");
   process.env.PRAXIS_KV = saved;
 
   if (savedUsers !== undefined) process.env.DATABASE_URL = savedUsers;
+}
+
+/**
+ * A seeded account's role belongs to the seed, not to an override row.
+ *
+ * This is a real outage that shipped: `e_arakelyan` first logged in as a
+ * student, which wrote `users/e_arakelyan` with `role: "student"`. The seed
+ * later promoted her to admin, but the override won the lookup, so the deploy
+ * answered 403 on every admin route — and nothing on the row looked wrong.
+ *
+ * The override exists for the credential (a password change, a deletion) and
+ * must not be able to pin a stale role over the roster. The stale override is
+ * written here directly, exactly as a login from before the promotion would
+ * have left it.
+ *
+ * The deployed seed holds hashes, not plaintexts, so this plants a known
+ * password in the override and lets the seed supply the role. That is the split
+ * under test: the password comes from the override, the role from the seed.
+ */
+{
+  const seedRows = JSON.parse(
+    fs.readFileSync(
+      new URL("../server/vercel/accounts.seed.json", import.meta.url),
+      "utf8"
+    )
+  );
+
+  const admin = seedRows.find((row) => row.role === "admin");
+  const student = seedRows.find((row) => row.role === "student");
+  const store = createStore();
+
+  check("seed has an admin and a student to test with", Boolean(admin && student));
+
+  // Both accounts as they looked *before* any promotion, with a password we
+  // know so the login can succeed.
+  const known = await hashPassword("stale-role-1");
+
+  for (const row of [admin, student]) {
+    await store.put(`users/${row.usernameKey}`, {
+      username: row.username,
+      usernameKey: row.usernameKey,
+      passwordHash: known,
+      role: "student",
+      createdAt: row.createdAt,
+    });
+  }
+
+  const login = await call("POST", "/api/auth/login", {
+    username: admin.username,
+    password: "stale-role-1",
+  });
+
+  check("login with the override's password → 200", login.status === 200, JSON.stringify(login.body));
+  check(
+    "a stale student override cannot demote a seeded admin",
+    login.body?.user?.role === "admin",
+    JSON.stringify(login.body?.user)
+  );
+
+  const res = await call("GET", "/api/admin/accounts");
+
+  check(
+    "the seeded admin still reaches admin routes",
+    res.status === 200,
+    String(res.status)
+  );
+
+  // The other direction: a seeded student stays a student even though the
+  // override is what supplies the password.
+  await call("POST", "/api/auth/logout");
+
+  const studentLogin = await call("POST", "/api/auth/login", {
+    username: student.username,
+    password: "stale-role-1",
+  });
+
+  check(
+    "the seed cannot be promoted by an override",
+    studentLogin.body?.user?.role === "student",
+    JSON.stringify(studentLogin.body?.user)
+  );
 }
 
 server.close();

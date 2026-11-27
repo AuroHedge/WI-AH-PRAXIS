@@ -135,15 +135,46 @@ function seedMap() {
 const userKey = (key) => `users/${key}`;
 
 /**
- * Account lookup: an override in the store wins, because that is where a
- * registered account, a password change and a deletion all land.
+ * Account lookup: an override in the store wins for the *credential*, the seed
+ * wins for the *roster*.
+ *
+ * The split matters, and getting it wrong locked an admin out of the deployed
+ * site. An override row exists because something per-account happened — a
+ * registration, a password change, a deletion. It is written by spreading the
+ * account that was current at the time, which means it also freezes `role` as
+ * that moment saw it.
+ *
+ * So a `users/<key>` row written while `e_arakelyan` was still a student kept
+ * saying `role: "student"` forever, and shadowed the seed after the seed
+ * promoted her. The password was right, the role was stale, and the only
+ * symptom was a 403 on every admin route — with nothing on the row looking
+ * wrong.
+ *
+ * The rule that fixes it: a seeded account's identity, role and creation date
+ * are roster facts owned by `accounts.seed.json`; only `passwordHash` and
+ * `deleted` belong to the override. That makes a promotion or a demotion in the
+ * seed take effect on the next request without anyone editing the database, and
+ * it keeps the reason overrides exist — rotating a password, deleting an
+ * account — working unchanged.
+ *
+ * A registered account is not in the seed, so its override is the whole
+ * account, role included (always `student`).
  */
 async function findUser(key) {
   const override = await kv().get(userKey(key));
 
-  if (override) return override.deleted ? null : override;
+  if (override?.deleted) return null;
 
-  return seedMap().get(key) ?? null;
+  const seeded = seedMap().get(key);
+
+  if (!seeded) return override;
+
+  if (!override) return seeded;
+
+  return {
+    ...seeded,
+    passwordHash: override.passwordHash ?? seeded.passwordHash,
+  };
 }
 
 /* --------------------------------------------------------------- bodies */

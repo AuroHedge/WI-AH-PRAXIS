@@ -258,6 +258,34 @@ scrypt hashes, never plaintext, so committing it does not publish a password.
 Registration, password changes and account deletion write an override row into
 Postgres, so they persist across restarts and devices.
 
+**Who owns what on a seeded account.** This is the one rule to know before
+changing a role, because getting it wrong shipped an outage:
+
+| fact           | owner                                   |
+| -------------- | --------------------------------------- |
+| `username`     | the seed                                |
+| `role`         | the seed                                |
+| `createdAt`    | the seed                                |
+| `passwordHash` | an override row, when one exists        |
+| `deleted`      | an override row                         |
+
+An override row is written by spreading the account as it was at the time, so it
+freezes whatever `role` that moment saw. `e_arakelyan` first logged in as a
+student, which wrote `users/e_arakelyan` with `role: "student"`; the seed later
+promoted her, but the override won the lookup, so the deployment answered 403 on
+every admin route — and nothing on the row looked wrong. The lookup in
+`server/vercel/app.js` now takes identity and role from the seed and only the
+credential from the override, so a promotion or a demotion takes effect on the
+next request with no database edit.
+
+The local SQLite has the same split at a coarser grain: it is still a copy, but
+`npm run accounts:import` now syncs `role` as well as adding missing accounts
+(it still never touches a hash or deletes anyone). Run it after promoting
+someone in the seed, or localhost will disagree with the deployment about who is
+an admin. Note that `accounts:export` writes the seed *from* local, which is the
+wrong direction whenever local is behind — importing is usually what you want.
+
+
 **TLS is configured in one place, `tlsOptionsFor()` in `server/vercel/kv.js`.**
 Two `pg` behaviours make this necessary, and both produce the same symptom —
 every query fails while routes that never touch the database keep working:
@@ -448,8 +476,10 @@ mints a fresh password for an existing name. Without it the passwords are not
 recoverable afterwards — if one is lost, either re-run with `--reset` or delete
 the row and create the account again.
 
-`role` is stored but nothing in the product reads it: the module library is a
-folder, so there are no admin-only screens.
+`role` now gates real routes: `/api/admin/*` (accounts, metrics, polls) refuses
+anything that is not `admin`, on the server rather than in the UI. The seed owns
+the role for a seeded account — see the ownership table above — and
+`npm run accounts:import` pushes it into local SQLite.
 
 To check a generated list against a running API before handing it out:
 

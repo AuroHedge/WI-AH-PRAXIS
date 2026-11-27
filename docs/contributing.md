@@ -58,15 +58,23 @@ truth for the deployment; the local SQLite is a copy. If localhost shows fewer
 accounts than the site, run:
 
 ```bash
-npm run accounts:import -- --dry-run   # show what is missing locally
-npm run accounts:import                # add it
+npm run accounts:import -- --dry-run   # show what is missing or drifted
+npm run accounts:import                # add and sync
 ```
 
-It is add-only by design: it never deletes an account and never overwrites a
-password hash, because the local database holds real progress. Do **not** run
+It is add-only for *accounts* by design: it never deletes anyone and never
+overwrites a password hash, because the local database holds real progress. It
+does sync `role`, because a role is authority rather than a credential and the
+seed owns it — a promotion that reached the site but not localhost is the local
+half of the bug that once locked an admin out of the deployment. Do **not** run
 `accounts:export` in that situation — the export writes the seed from the local
 copy, and a partial local database would silently drop testers from the
 deployed roster.
+
+The deployed side has the same ownership rule inside `findUser()`: for a seeded
+account, identity and role come from the seed, and only `passwordHash` (and
+`deleted`) come from the override row. Do not "fix" a role by editing
+`users/<key>` in Postgres — the lookup will ignore it, which is the point.
 
 Lint is clean: `npm run lint` exits 0. Keep it that way. `userAnswer` in
 `src/types/paper.ts` is genuinely polymorphic (string, number, boolean, array or
