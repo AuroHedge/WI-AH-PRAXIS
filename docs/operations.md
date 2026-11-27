@@ -246,6 +246,51 @@ the environment. When the probe fails the response carries a classified reason:
 The unredacted error is written to the deployment's Function logs, never to the
 public response, because the message can contain the database host.
 
+### Closing the `kv` table to the Data API
+
+Supabase's Data API publishes every table in the `public` schema over HTTPS to
+anyone holding the project URL. `kv` is not only app data — it holds session
+records (`sessions/<sha256>`), progress, poll answers, login stamps, and the
+password hashes of every account that registered or changed a password
+(`users/<key>`). On 22 Nov 2026 Supabase reported it as publicly readable and
+writable because Row-Level Security was off. That was accurate.
+
+```bash
+npm run db:secure                      # dry run: reports the state, changes nothing
+npm run db:secure -- --apply           # enable RLS, revoke anon/authenticated
+npm run db:secure -- --apply --kill-sessions   # ...and invalidate every session
+```
+
+The script refuses to run when enabling RLS would break the app, which is the
+only genuinely dangerous outcome here. It reads the connecting role, the table
+owner and `BYPASSRLS` first; RLS does not apply to any of those, so the app —
+which connects with `pg` as the owner and never uses the Data API — is
+unaffected while the public path closes. After applying it re-reads the result
+and runs the app's own `SELECT 1 FROM kv` rather than reporting success.
+
+**Do not use `FORCE ROW LEVEL SECURITY`.** It applies RLS to the table owner
+too, and the app would lose access to its own table immediately.
+
+**Do not add a `CREATE POLICY`.** With RLS on and no policy the default is deny,
+which is the intent; a policy that grants anything re-opens the path being
+closed. The grants to `anon` and `authenticated` are revoked as well, so the
+table is not even addressable through the API.
+
+Why session invalidation is a separate flag: a session token is stored as a bare
+SHA-256, not an HMAC (`server/crypto.js`), so anyone who could read the table
+could insert a row under a hash of their choosing and set that cookie. Closing
+the API does not retract a token already copied out. Deleting the rows is the
+only way to be certain none survived, but it logs out every tester — so it is
+never implied by `--apply`. `db/incident-sessions.sql` has the same statements
+for the Supabase SQL editor, including the counts to look at first.
+
+**Rotate the database password afterwards** (Settings → Database in Supabase,
+then update `DATABASE_POSTGRES_URL` in Vercel). SQL cannot do this, and the
+password is worth assuming exposed for the same reason the sessions are.
+
+`npm run test:rls` pins the guard's decisions — owner versus anon versus
+superuser, and the difference between "RLS enabled" and "RLS forced".
+
 **Accounts on that deployment** come from `server/vercel/accounts.seed.json`,
 which is generated from the SQLite user table:
 

@@ -38,6 +38,12 @@ npm run test:ml           # src/lib/ml: learning, honesty, artefact loading, the
 npm run train:models -- --from-db --dry-run   # measure the real data, write nothing
 ```
 
+And when the database hardening changes:
+
+```bash
+npm run test:rls          # the guard that decides whether RLS is safe to enable
+```
+
 That script runs the TypeScript modules directly through Node's type stripping,
 using `scripts/ts-resolve.mjs` to add the extensions the app's imports leave
 out. If you add a dependency to the recommendation core, keep it free of React
