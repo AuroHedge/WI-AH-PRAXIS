@@ -1,16 +1,10 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { papers } from "../content";
 import { getCombinedStats, loadPaperProgress } from "../lib/paperStats";
 import { taskWordGenitive } from "../lib/plural";
-import {
-  POMODORO,
-  formatClock,
-  pomodoroRound,
-  useFocus,
-} from "../lib/focusStore";
 
 import EduXpPanel from "../components/EduXpPanel/EduXpPanel";
 import Polls from "../components/Polls/Polls";
@@ -35,9 +29,6 @@ const today = new Intl.DateTimeFormat("ru-RU", {
 
 export default function Dashboard() {
   const paper = papers[0];
-  const focus = useFocus();
-
-  const focusRound = pomodoroRound(focus);
 
   const saved = useMemo(() => loadPaperProgress(paper), [paper]);
 
@@ -50,18 +41,6 @@ export default function Dashboard() {
     : null;
 
   const started = stats.answered > 0;
-
-  const todaySessions = useMemo(() => {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
-    return focus.sessions.filter((session) => session.at >= startOfDay.getTime());
-  }, [focus.sessions]);
-
-  const todayMinutes = todaySessions.reduce(
-    (sum, session) => sum + session.minutes,
-    0
-  );
 
   return (
     <div className="app-page dashboard-page">
@@ -128,67 +107,14 @@ export default function Dashboard() {
           </div>
         </section>
 
-        {/* FOCUS --------------------------------------------------- */}
-
-        <section className="panel panel--5 dash-focus">
-          <div className="panel-head">
-            <h2 className="panel-title">Фокус</h2>
-            <Link className="panel-link" to="/focus">
-              Настроить
-            </Link>
-          </div>
-
-          <div className="dash-focus-mode">
-            <span className="dash-focus-mode-chip">
-              {focus.mode === "pomodoro" ? "помодоро" : "сессия"}
-            </span>
-
-            <span className="dash-focus-mode-note">
-              {focus.mode === "pomodoro"
-                ? `${
-                    focus.phase === "work" ? "работа" : "перерыв"
-                  } · раунд ${focusRound}/${POMODORO.cycle}`
-                : `сессия ${focus.minutes} мин`}
-            </span>
-          </div>
-
-          <span
-            className={`dash-focus-time${
-              focus.remaining > 0 && focus.remaining <= 60 ? " is-low" : ""
-            }${focus.remaining > 0 && focus.remaining <= 30 ? " is-critical" : ""}`}
-          >
-            {formatClock(focus.remaining === 0 ? focus.minutes * 60 : focus.remaining)}
-          </span>
-
-          <div className="dash-focus-actions">
-            <button
-              type="button"
-              className="dash-cta"
-              onClick={focus.running ? focus.pause : focus.start}
-            >
-              {focus.running ? <Pause size={14} /> : <Play size={14} />}
-              {focus.running
-                ? "Пауза"
-                : focus.remaining === 0
-                ? "Заново"
-                : focus.remaining === focus.minutes * 60
-                ? "Старт"
-                : "Продолжить"}
-            </button>
-
-            {todaySessions.length > 0 ? (
-              <span className="dash-focus-meta">
-                сегодня {todaySessions.length} · {todayMinutes} мин
-              </span>
-            ) : null}
-          </div>
-        </section>
-
         {/* SECTIONS ------------------------------------------------ */}
 
-        <section className="panel panel--12">
+        <section className="panel panel--5 dash-sections-panel">
           <div className="panel-head">
             <h2 className="panel-title">Разделы</h2>
+            <Link className="panel-link" to={`/paper/${paper.id}`}>
+              К варианту
+            </Link>
           </div>
 
           <ul className="dash-sections">

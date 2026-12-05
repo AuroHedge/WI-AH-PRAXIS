@@ -12,7 +12,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | Path                                | View        | Notes                                              |
 | ----------------------------------- | ----------- | -------------------------------------------------- |
 | `/login`                            | `Login`     | credentials + live site counters                   |
-| `/dashboard`                        | `Dashboard` | paper progress, focus widget, per-section progress |
+| `/dashboard`                        | `Dashboard` | paper progress, per-section progress |
 | `/modules`                          | `Modules`   | PDF library, read-only; files come from the server folder |
 | `/papers`                           | `Papers`    | full variant + section practice grid               |
 | `/paper/:paperId`                   | `PaperView` | timed mock for the whole paper                     |

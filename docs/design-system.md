@@ -64,14 +64,14 @@ Two brand colours, and a module picks **one** of them rather than mixing:
   check/result strip), bookmarks, the focus timer.
 
 The one-colour rule is **scoped to the dashboard**, not the whole site. On the
-dashboard, a module is one colour end to end: `EduXpPanel` and the focus module
-(`.dash-focus`) are amber — border, fill, heading, chip, value and CTA all switch
-together — while the paper and sections modules are purple. A module that mixes
-them reads as two modules stapled together.
+dashboard, a module is one colour end to end: `EduXpPanel` is amber — border,
+fill, heading, chip, value and CTA all switch together — while the paper and
+sections modules are purple. A module that mixes them reads as two modules
+stapled together.
 
-The EduXP module is amber *and* glass; the focus module is amber and solid. That
-is not a mix of colours — the glass is a fill treatment, and its corner glow is
-the same amber at low alpha. See [Surfaces](#surfaces).
+The EduXP module is amber *and* glass. That is not a mix of colours — the glass
+is a fill treatment, and its corner glow is the same amber at low alpha. See
+[Surfaces](#surfaces).
 
 Elsewhere amber is ordinary interface colour, so the rule does not force it out.
 The paper view's `CheckPanel` is amber throughout, including its primary CTA,
@@ -278,17 +278,19 @@ under it would cut the artwork in half. Selected states stay on the list too —
 `is-selected` adds a tint, never an opaque fill, or checking an option would
 punch the hole back open.
 
-A fourth exception: the **two amber dashboard panels** — the **EduXP panel**
-(`.panel.eduxp-panel`) and the **focus timer** (`.dash-focus.panel`). Both use an
-`rgba(var(--opri-rgb), 0.11)` fill, a hairline top highlight, one soft amber
-radial in a corner behind the content, and `blur()` + `saturate()`. EduXP takes
-`blur(22px) saturate(1.35)`, the smaller focus card `blur(18px) saturate(1.3)`,
-because the two sit in the same column and a translucent block above a flat one
-read as a rendering bug rather than as a choice. A flat amber fill at that size
-read as a very large label; the glass gives both depth without introducing a
-second colour, since the glow is the same amber at low alpha. These two are the
-only glass *modules*; every other rectangular module stays solid, and the paper
-and section cards on the same page stay purple.
+A fourth exception: the **EduXP panel** (`.panel.eduxp-panel`), the dashboard's
+one glass module. It uses an `rgba(var(--opri-rgb), 0.11)` fill, a hairline top
+highlight, one soft amber radial in a corner behind the content, and
+`blur(22px) saturate(1.35)`. The glass gives it depth without introducing a
+second colour, since the glow is the same amber at low alpha. It is the only
+glass *module*; every other rectangular module stays solid, and the paper and
+section cards on the same page stay purple.
+
+The dashboard carried a second glass card, the focus timer (`.dash-focus`), until
+it was removed: the countdown is already in the sidebar rail on every page and
+full-size on `/focus`, so a third copy was duplication that pushed EduXP and the
+recommendations below the fold. The focus colour rule still applies on `/focus`,
+where the timer is the page.
 
 ### The pause frost
 
