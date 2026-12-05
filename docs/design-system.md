@@ -24,11 +24,20 @@ Defined twice in `src/design/tokens.css`: once on `:root` (dark) and once on
 | `--opri-rgb`      | `196, 154, 43` | `176, 125, 10` |                               |
 | `--opri-soft`     | amber @ 14% | amber @ 14% | timer chips, in-progress states      |
 | `--opri-border`   | amber @ 45% | amber @ 42% |                                      |
+| `--eduxp-wash`    | brand amber @ 11% | `#e9c65a` @ 7% | EduXP panel fill — see below |
 | `--on-accent`     | `#fff`      | `#fff`      | text/icons on a solid brand fill     |
 
 Light mode deliberately pushes both brands harder — the pale variants washed out
 against white, so the purple gains chroma and the amber turns to gold. Do not
 reuse the dark values in light mode.
+
+The EduXP wash is the exception the table makes explicit: it is **not**
+`rgba(var(--opri-rgb), a)`. `--opri-rgb` in light mode is a dark gold chosen to
+be legible as *text*, and pouring that into a white panel at low alpha produces
+olive-grey, not pale gold — the card goes beige and reads as dirty. The wash
+therefore has its own lighter amber (`#e9c65a`, 65% HSL) and a lower alpha, so
+the panel stays near-white and the corner glow is what carries the colour. In
+dark mode the two coincide, and the wash is the brand amber as before.
 
 ### Foreground and surfaces
 
@@ -279,12 +288,12 @@ under it would cut the artwork in half. Selected states stay on the list too —
 punch the hole back open.
 
 A fourth exception: the **EduXP panel** (`.panel.eduxp-panel`), the dashboard's
-one glass module. It uses an `rgba(var(--opri-rgb), 0.11)` fill, a hairline top
-highlight, one soft amber radial in a corner behind the content, and
+one glass module. It uses the `--eduxp-wash` fill (above), a hairline top
+highlight, one soft radial in a corner behind the content (also a token,
+`--eduxp-glow`, because its colours differ per theme), and
 `blur(22px) saturate(1.35)`. The glass gives it depth without introducing a
-second colour, since the glow is the same amber at low alpha. It is the only
-glass *module*; every other rectangular module stays solid, and the paper and
-section cards on the same page stay purple.
+second colour. It is the only glass *module*; every other rectangular module
+stays solid, and the paper and section cards on the same page stay purple.
 
 The dashboard carried a second glass card, the focus timer (`.dash-focus`), until
 it was removed: the countdown is already in the sidebar rail on every page and

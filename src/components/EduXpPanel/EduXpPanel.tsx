@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Flame, Target, Timer } from "lucide-react";
 
 import { useLevels } from "../../lib/levelStore";
-import { EDUXP_NAME, XP_WEIGHTS, titleFor } from "../../lib/levels";
+import { EDUXP_NAME, titleFor } from "../../lib/levels";
 import { useAllAttempts } from "../../lib/attemptStore";
 
 import "./EduXpPanel.css";
@@ -105,11 +105,6 @@ export default function EduXpPanel() {
           <span className="eduxp-stat-label">лучший вариант</span>
         </div>
       </div>
-
-      <p className="eduxp-foot">
-        {XP_WEIGHTS.correct} XP за верный ответ · {XP_WEIGHTS.answered} XP за
-        ответ · {XP_WEIGHTS.focusMinute} XP за минуту фокуса
-      </p>
     </section>
   );
 }

@@ -2,19 +2,22 @@
    EDUXP PANEL
    The ladder's main surface on the dashboard.
 
-   Bigger than the surrounding modules on purpose: this is the page's
-   main block, sitting under the paper and the focus timer.
+   Bigger than the surrounding modules on purpose: it is the page's
+   main block, sitting under the paper and section cards.
 
-   Liquid glass, amber end to end. It is the dashboard's second and
-   last amber rectangle: the paper and the section list stay purple, so
-   the page has two colours across four cards and no card carries both.
+   Liquid glass, amber end to end. It is the dashboard's only amber
+   rectangle: the paper and the section list stay purple, so the page
+   has two colours across four cards and no card carries both.
 
    The glass is the one deliberate exception to the flat-panel rule on
    this page. A flat amber fill made the block read as a very large
    label; a translucent amber fill with a blurred highlight behind it
-   gives the ladder some depth without spending a second colour. The
-   highlight is the same amber at low alpha — a glow, not a gradient
-   from one hue to another — so the module is still one colour.
+   gives the ladder some depth without spending a second colour.
+
+   Both the fill and the glow are theme tokens (`--eduxp-wash`,
+   `--eduxp-glow`) rather than inline amber alphas, because the two
+   themes need *different* ambers for the wash and the reason is not
+   obvious: see the long note in `tokens.css`.
    ------------------------------------------------------------ */
 
 /* Two classes so this beats `.panel` regardless of stylesheet order (page.css
@@ -26,14 +29,18 @@
   padding: 30px 32px 28px;
   overflow: hidden;
   border-color: var(--opri-border);
-  background: rgba(var(--opri-rgb), 0.11);
+  background: var(--eduxp-wash);
   -webkit-backdrop-filter: blur(22px) saturate(1.35);
   backdrop-filter: blur(22px) saturate(1.35);
   box-shadow: inset 0 1px 0 rgba(var(--fg-rgb), 0.09), var(--glow-amber);
 }
 
 /* The light behind the glass. Sits in the panel's own plane, blurred out,
-   at an alpha low enough to stay a sheen rather than a second surface. */
+   at an alpha low enough to stay a sheen rather than a second surface.
+
+   The gradient itself is a theme token because its colours invert between
+   themes: dark mode glows with the brand amber over near-black, light mode
+   tints a white veil with a lighter gold. See `tokens.css`. */
 .panel.eduxp-panel::before {
   content: "";
   position: absolute;
@@ -43,12 +50,7 @@
   width: 560px;
   height: 560px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(var(--opri-rgb), 0.38),
-    rgba(var(--opri-rgb), 0.1) 45%,
-    transparent 70%
-  );
+  background: var(--eduxp-glow);
   filter: blur(14px);
   pointer-events: none;
 }
@@ -197,14 +199,6 @@
   gap: 5px;
   font-size: 11.5px;
   line-height: 1.4;
-  color: var(--text-muted);
-}
-
-.eduxp-foot {
-  margin: 0;
-  padding-top: 2px;
-  font-size: 11px;
-  line-height: 1.6;
   color: var(--text-muted);
 }
 

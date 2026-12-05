@@ -26,6 +26,19 @@
   --opri-soft: rgba(var(--opri-rgb), 0.14);
   --opri-border: rgba(var(--opri-rgb), 0.45);
 
+  /* The EduXP panel's amber wash: its flat fill and the blurred glow behind it.
+
+     These are separate tokens from `--opri` because the wash and the ink want
+     different ambers in light mode, as the light block explains. In dark mode the
+     brand amber already reads as light behind glass, so the two agree. */
+  --eduxp-wash: rgba(var(--opri-rgb), 0.11);
+  --eduxp-glow: radial-gradient(
+    circle,
+    rgba(var(--opri-rgb), 0.38),
+    rgba(var(--opri-rgb), 0.1) 45%,
+    transparent 70%
+  );
+
   /* Surfaces */
   --bg: #111114;
   --bg-elevated: #17171c;
@@ -140,6 +153,30 @@
   --opri-hover: #8a6004;
   --opri-soft: rgba(var(--opri-rgb), 0.14);
   --opri-border: rgba(var(--opri-rgb), 0.42);
+
+  /* The EduXP wash, light mode. This is the bug this token exists to fix.
+
+     `--opri` above is a dark gold (#b07d0a, 35% HSL) because it has to be legible
+     as *text* on white. Diluting a dark gold into white at 11% does not produce
+     pale gold, it produces olive-grey — the panel goes beige and reads as dirty
+     rather than warm. Gold is light; a dark gold at low alpha is greyed ink.
+
+     So the wash takes a lighter amber (#e9c65a, 65% HSL) at a low alpha instead.
+     A dark gold at 11% filled the whole card with olive-grey; a light gold at
+     7% is nearly white with a warmth you feel rather than see, and the corner
+     glow is then the only strong gold — which is what stops a big rectangle from
+     reading as a flat beige slab.
+
+     The glow is dialled right back for the same reason light mode softens
+     `--glow-amber`: a strong blurred halo on a light page is a smudge, not a
+     light. It stays mostly in the corner and never reaches the stats row. */
+  --eduxp-wash: rgba(233, 198, 90, 0.07);
+  --eduxp-glow: radial-gradient(
+    circle,
+    rgba(233, 198, 90, 0.34),
+    rgba(233, 198, 90, 0.09) 42%,
+    transparent 68%
+  );
 
   --bg: #f5f4f7;
   --bg-elevated: #fff;
