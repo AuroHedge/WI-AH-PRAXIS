@@ -8,7 +8,6 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
-  Send,
   Settings,
   Timer,
   UserRound,
@@ -28,6 +27,8 @@ import { OPRI_CHANNEL, OPRI_CHANNEL_LABEL } from "../../content/links";
 import { levelTier, EDUXP_NAME } from "../../lib/levels";
 import { useLevels } from "../../lib/levelStore";import { useTheme } from "../../lib/theme";
 import { playCue } from "../../lib/uiSound";
+
+import TelegramIcon from "../../components/TelegramIcon/TelegramIcon";
 
 import SidebarTimer from "./SidebarTimer";
 
@@ -184,8 +185,8 @@ export default function Sidebar() {
           aria-label={OPRI_CHANNEL_LABEL}
           onClick={() => playCue(clickRef)}
         >
-          <Send size={18} aria-hidden="true" />
-          <span>Канал</span>
+          <TelegramIcon size={18} />
+          <span>OPRI</span>
         </a>
 
         <div

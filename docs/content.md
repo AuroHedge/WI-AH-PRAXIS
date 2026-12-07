@@ -254,6 +254,13 @@ human-readable name cannot drift apart:
 | Sidebar rail     | `.sidebar-channel` above the user row | persistent for testers |
 | `/resources`     | `community` group, last          | durable, filterable     |
 
+The sidebar row is labelled «OPRI» and carries the real Telegram mark
+(`components/TelegramIcon`), not `lucide`'s generic `Send` paper plane: the
+brand mark is a filled disc and redrawing it as an outline would make it a
+different logo. It uses `fill="currentColor"`, so it follows the row's colour
+and hover state like the `lucide` icons around it; in the collapsed rail the
+label gives way and the `title`/`aria-label` carry the full name.
+
 It is deliberately **not** in `resources.ts` alone: that file is a study library,
 and the channel is not a learning material. The resources entry exists so the
 link is discoverable and filterable like everything else, but it lives in its own
