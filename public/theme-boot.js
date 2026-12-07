@@ -11,20 +11,31 @@
  * asks the OS, and it must be resolved here — deferring to `matchMedia` later
  * from the bundle would paint the wrong theme first and then correct it, which
  * is the exact flash this script exists to prevent.
+ *
+ * With nothing stored the product defaults to **light**, not to the OS: this is
+ * a study tool used in classrooms and on projectors, where a dark page is the
+ * odd one out. "system" is still available in Settings for anyone who wants it.
  */
 (function () {
   try {
     var root = document.documentElement;
 
     var choice = localStorage.getItem("praxis-theme");
-    var theme =
-      choice === "light" || choice === "dark"
-        ? choice
-        : // "system", or nothing stored yet: ask the OS. Keep the query in step
-          // with `lib/theme.ts`; both must agree or the first paint is wrong.
-          window.matchMedia("(prefers-color-scheme: light)").matches
-          ? "light"
-          : "dark";
+    var theme;
+
+    if (choice === "light" || choice === "dark") {
+      theme = choice;
+    } else if (
+      choice === "system" &&
+      !window.matchMedia("(prefers-color-scheme: light)").matches
+    ) {
+      // Explicit "system" and the OS is dark. Keep the query in step with
+      // `lib/theme.ts`; both must agree or the first paint is wrong.
+      theme = "dark";
+    } else {
+      // Nothing stored, or an unrecognised value: the product default.
+      theme = "light";
+    }
 
     root.dataset.theme = theme;
 
@@ -35,6 +46,6 @@
 
     if (meta) meta.setAttribute("content", theme === "light" ? "#f5f4f7" : "#111114");
   } catch (error) {
-    /* Private mode or blocked storage: the default dark theme still applies. */
+    /* Private mode or blocked storage: the default light theme still applies. */
   }
 })();

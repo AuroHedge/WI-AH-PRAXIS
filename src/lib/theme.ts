@@ -16,6 +16,11 @@ import { useSyncExternalStore } from "react";
  *
  * Only the choice is persisted. A student who picks `system` expects the app to
  * follow their machine later, so storing the resolved value would freeze it.
+ *
+ * The default choice is **light**, not `system`: this is a study tool used in
+ * classrooms and on projectors, where a dark page is the odd one out. `system`
+ * is still offered in Settings. `public/theme-boot.js` defaults to light too and
+ * must keep agreeing with this file, or first paint and first render disagree.
  */
 
 const KEY = "praxis-theme";
@@ -44,10 +49,13 @@ function readChoice(): ThemeChoice {
     const raw = localStorage.getItem(KEY);
 
     // Anything else — including the pre-"system" builds, which only ever wrote
-    // "light" or "dark" — is honoured as an explicit choice.
-    return raw === "light" || raw === "dark" ? raw : "system";
+    // "light" or "dark" — is honoured as an explicit choice. Nothing stored
+    // means a new visitor, who gets the product default: light.
+    if (raw === "light" || raw === "dark" || raw === "system") return raw;
+
+    return "light";
   } catch {
-    return "system";
+    return "light";
   }
 }
 

@@ -159,12 +159,13 @@ specifics you verified.
    chords must be declined (Ctrl/Alt/Cmd, so browser zoom and print still work),
    and keys typed into the page field must never move a page. `Esc` in fullscreen
    must only leave fullscreen, not also close the file.
-3. **OS theme priority.** Theme is `system | light | dark`, defaulting to
-   `system`; `public/theme-boot.js` resolves `prefers-color-scheme` **before**
+3. **OS theme priority.** Theme is `system | light | dark`; a new visitor gets
+   `light` (the product default), and `system` is an explicit opt-in from
+   Settings. `public/theme-boot.js` resolves `prefers-color-scheme` **before**
    first paint, and `src/lib/theme.ts` listens for a change to the OS preference
-   so a `system` choice repaints live. The two files must agree on the query
-   string, or the page will flash the wrong theme for one frame. Only the choice
-   is persisted — the *resolved* value goes to `data-theme`.
+   so a `system` choice repaints live. The two files must agree on the default
+   *and* the query string, or the page will flash the wrong theme for one frame.
+   Only the choice is persisted — the *resolved* value goes to `data-theme`.
 4. **Admin dashboard.** `/admin` lists every account with its progress, is
    reachable from the sidebar only for `role: "admin"`, and is refused by the
    server — not merely hidden — for everyone else. The payload is counts,
