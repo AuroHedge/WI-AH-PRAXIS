@@ -25,6 +25,11 @@ server/data
 # in public/models/ ARE committed — they are the reviewable output.
 data/
 
+# Font instances for the branded task papers. Derived from the OFL sources in
+# google/fonts by scripts/build-paper-pdfs.py, rebuilt on first run, so only the
+# generator and the OPRI mark next to it belong in the repository.
+scripts/pdf-fonts/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -35,3 +40,4 @@ data/
 *.njsproj
 *.sln
 *.sw?
+__pycache__/

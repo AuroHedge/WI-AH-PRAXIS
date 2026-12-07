@@ -31,6 +31,8 @@ const municipal2025: Paper = {
 
   duration: 180,
 
+  taskPdf: true,
+
   sections: [
     /* ---------------------------------------------------------------- */
     /* LISTENING                                                         */

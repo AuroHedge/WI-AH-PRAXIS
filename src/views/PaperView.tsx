@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Bookmark, TimerOff } from "lucide-react";
+import { Bookmark, Download, TimerOff } from "lucide-react";
 
 import selectSound from "../assets/sfx/answer select.mp3";
 import questionNavSound from "../assets/sfx/switch questions.mp3";
@@ -47,6 +47,7 @@ import {
   isGrouped,
   stepIndexFor,
 } from "../lib/taskSteps";
+import { paperFileUrl, paperFileName } from "../lib/api";
 
 function formatTime(total: number) {
   const minutes = Math.floor(total / 60);
@@ -957,6 +958,19 @@ export default function PaperView() {
                 alt="OPRI"
                 aria-hidden="true"
               />
+
+              {paper.taskPdf && (
+                <a
+                  className="paper-task-pdf"
+                  href={paperFileUrl(paper.id)}
+                  download={paperFileName(paper)}
+                  title="Скачать задания (PDF)"
+                  aria-label="Скачать задания в формате PDF"
+                >
+                  <Download size={15} aria-hidden="true" />
+                  PDF
+                </a>
+              )}
 
               {isPractice ? (
                 <div className="timer timer--off" title="Таймер отключён">

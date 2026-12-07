@@ -656,6 +656,10 @@ const MIME = {
   ".jpg": "image/jpeg",
   ".webp": "image/webp",
   ".ico": "image/x-icon",
+  /* The branded task papers. Without this they would be served as
+     octet-stream: browsers would still save them, but a direct navigation
+     would download instead of opening the reader. */
+  ".pdf": "application/pdf",
   ".ogg": "audio/ogg",
   ".mp3": "audio/mpeg",
   ".m4a": "audio/mp4",
@@ -691,6 +695,14 @@ function serveStatic(req, res, pathname) {
   try {
     stat = fs.statSync(filePath);
   } catch {
+    // An extension means the request named a concrete file (`/papers/x.pdf`).
+    // Falling back to index.html there would answer a missing document with
+    // HTML at a `.pdf` URL, so only extension-less paths get the SPA shell.
+    if (path.extname(filePath)) {
+      sendJson(res, 404, { error: "Not found" });
+      return;
+    }
+
     filePath = path.join(config.staticDir, "index.html");
 
     try {

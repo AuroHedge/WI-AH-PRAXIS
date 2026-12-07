@@ -333,3 +333,47 @@ The transport is custom (`src/components/ListeningPlayer/`), not
 affordance an exam should not have, and cannot be themed. The files are served
 with range support, so seeking does not restart the download. The CSP allows
 `media-src 'self' data:`, so a track must be same-origin.
+
+## Task papers
+
+The official task paper ships the same way, as a **build artefact** rather than
+a library file:
+
+```
+public/papers/municipal-2025-10-11.pdf
+public/papers/municipal-2025-9.pdf
+public/papers/municipal-2025-7-8.pdf
+```
+
+Each is generated from the supplied ВсОШ source PDF by
+`scripts/build-paper-pdfs.py`, which adds an OPRI cover and a contents page and
+then places the exam pages verbatim — copied, never re-typeset — so the text
+stays selectable and nothing can drift from the official wording. Its own footer
+number is redacted so one continuous page count runs through the document.
+
+Why static rather than `/api/modules`: the module library is a folder a
+developer uploads to, so it needs a server and is empty on Vercel. A task paper
+changes only when the paper does, so it ships with the paper — same reasoning as
+the audio, and it gets range requests for free.
+
+A paper opts in with one flag; `paperFileUrl()` and `paperFileName()` build the
+link, and the header chip and card button are both rendered from the flag, so a
+paper without a PDF has no dead control:
+
+```ts
+const municipal2025Nine: Paper = {
+  id: "municipal-2025-9",
+  taskPdf: true,
+  // …
+};
+```
+
+To rebuild after swapping a source document:
+
+```
+python scripts/build-paper-pdfs.py --src <folder with the tasks-engl-*.pdf files>
+```
+
+The fonts it needs are OFL licensed and cached in `scripts/pdf-fonts/` on the
+first run. `scripts/build-paper-pdfs.py` is the only place that writes to
+`public/papers/`, so a hand-edited PDF there will be overwritten.

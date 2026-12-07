@@ -53,10 +53,11 @@ export default function PaperView() {
 
 import "./PaperCard.css";
 import { Link } from "react-router-dom"; 
-import { ArrowRight, Clock3 } from "lucide-react";
+import { ArrowRight, Clock3, Download } from "lucide-react";
 import type { Paper } from "../../types/paper";
 import { getCombinedStats, loadPaperProgress } from "../../lib/paperStats";
 import { playCue } from "../../lib/uiSound";
+import { paperFileUrl, paperFileName } from "../../lib/api";
 
 type Props = {
   paper: Paper;
@@ -121,14 +122,29 @@ export default function PaperCard({ paper }: Props) {
           {solvedQuestions} / {totalQuestions} решено
         </span>
 
-        <Link
-          onClick={handleResumeClick}
-          to={`/paper/${paper.id}`}
-          className="resume-button"
-        >
-          {saved ? "Продолжить" : "Начать"}
-          <ArrowRight size={16} />
-        </Link>
+        <div className="paper-actions">
+          {paper.taskPdf && (
+            <a
+              className="paper-pdf-button"
+              href={paperFileUrl(paper.id)}
+              download={paperFileName(paper)}
+              title="Скачать задания (PDF)"
+              aria-label="Скачать задания в формате PDF"
+            >
+              <Download size={15} aria-hidden="true" />
+              PDF
+            </a>
+          )}
+
+          <Link
+            onClick={handleResumeClick}
+            to={`/paper/${paper.id}`}
+            className="resume-button"
+          >
+            {saved ? "Продолжить" : "Начать"}
+            <ArrowRight size={16} />
+          </Link>
+        </div>
       </div>
 
       <audio ref={enterRef} src={enterSound} preload="auto" />

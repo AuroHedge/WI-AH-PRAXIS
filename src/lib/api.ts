@@ -414,7 +414,7 @@ export function moduleFileUrl(id: string) {
  *
  * Audio is a *build artefact*, not a server library: the files live in
  * `public/listening/<paper>/listening-1.mp3`, and Vite copies `public/` into
- * `dist/` verbatim. Every host therefore serves them as ordinary static files —
+ * `dist/` verbatim. Every host therefore serves them as ordinary static files -
  * Vercel from its CDN, the Node server from `dist`, the dev server straight
  * from `public/`. None of those need a route, a session cookie or a volume.
  *
@@ -431,4 +431,22 @@ export function listeningFileUrl(id: string) {
     .split("/")
     .map((segment) => encodeURIComponent(segment))
     .join("/")}.mp3`;
+}
+
+/**
+ * Downloadable task paper.
+ *
+ * The official municipal papers are branded at build time into
+ * `public/papers/<paper id>.pdf` (see `scripts/build-paper-pdfs.py`) and served
+ * as static files for the same reason the audio is: they change only when the
+ * paper does. That also keeps them off `/api/modules`, which is a
+ * developer-managed folder and is empty on Vercel.
+ */
+export function paperFileUrl(paperId: string) {
+  return `/papers/${encodeURIComponent(paperId)}.pdf`;
+}
+
+/** Filename a saved paper gets, rather than the bare id from the URL. */
+export function paperFileName(paper: { title: string; level: string }) {
+  return `${paper.title} — ${paper.level}.pdf`;
 }

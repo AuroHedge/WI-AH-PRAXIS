@@ -48,6 +48,8 @@ const municipal2025Eight: Paper = {
 
   duration: 90,
 
+  taskPdf: true,
+
   sections: [
     /* ---------------------------------------------------------------- */
     /* LISTENING                                                         */

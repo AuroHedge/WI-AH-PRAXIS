@@ -418,6 +418,22 @@ to the paper that uses it. `listeningFileUrl()` appends `.mp3`.
 Being static also means the audio works in exactly the deployment shape that
 has no volume — which is the Vercel one the beta runs on.
 
+### Task papers (static, no API)
+
+The downloadable task papers take the same route, for a sharper reason:
+`/api/modules` is a developer-uploaded folder and is empty on Vercel, so a paper
+served from there would 404 for every tester.
+
+```
+public/papers/municipal-2025-10-11.pdf
+```
+
+`server/index.js` serves the directory from `dist`, and `MIME` now maps `.pdf`
+to `application/pdf` so a direct hit opens rather than downloads. A request for
+a missing `.pdf` answers 404 instead of the SPA shell — the SPA fallback applies
+only to extension-less paths, so a bad download link cannot silently return
+HTML. On Vercel the file is a plain CDN asset, outside the `/api` rewrite.
+
 ### Errors
 
 Every failure uses the same envelope:

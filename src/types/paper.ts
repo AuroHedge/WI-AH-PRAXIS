@@ -133,5 +133,13 @@ export interface Paper {
 
   duration: number; // fallback global timer
 
+  /**
+   * The official task paper as a branded PDF, shipped under
+   * `public/papers/<id>.pdf` and served as a static file. Set only for papers
+   * whose source document we actually hold — the download control is rendered
+   * from this flag, so a paper without one has no link rather than a dead one.
+   */
+  taskPdf?: boolean;
+
   sections: PaperSection[];
 }
