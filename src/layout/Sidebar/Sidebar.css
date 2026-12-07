@@ -289,6 +289,17 @@
   color: var(--danger);
 }
 
+/* The channel sits with the utility rows, not in the navigation groups: it
+   leaves the app, so it must not take the active-pill treatment a route gets. */
+.sidebar-channel {
+  opacity: 0.8;
+}
+
+.sidebar-channel:hover {
+  opacity: 1;
+  color: var(--opri-hover);
+}
+
 /* COLLAPSE */
 
 .sidebar-collapse {

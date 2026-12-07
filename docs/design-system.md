@@ -453,6 +453,11 @@ appears as a credit, not a brand. It has exactly three placements:
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
 | Inside the question card  | `.question-mark`      | mask of the mark: 12% of `--text` on dark, 14.5% on light |
 
+On the login screen the credit line also carries the project's Telegram channel
+(`login-partner-channel`, muted, pushed to the right edge with an external-link
+glyph). The mark stays a credit; the channel is the only outbound link on the
+signed-out screen and the URL lives in `content/links.ts`, never inline.
+
 The card watermark is a **mask inside its own overlay layer**, not an `<img>`
 and not a background on the card. `.question-mark` is an absolutely positioned
 `inset: 0` layer, so it takes no space in the card's flex column, and the

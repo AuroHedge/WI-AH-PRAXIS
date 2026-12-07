@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, User } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, ExternalLink, LockKeyhole, User } from "lucide-react";
 
 import { useAuth } from "../auth/context";
 import { useTheme } from "../lib/theme";
 import { ApiError, api } from "../lib/api";
 import { PASSWORD_HINT, PASSWORD_MIN, checkPassword } from "../lib/password";
 import { papers } from "../content";
+import { OPRI_CHANNEL } from "../content/links";
 import { getCombinedStats } from "../lib/paperStats";
 
 import BetaRibbon from "../components/BetaRibbon/BetaRibbon";
@@ -294,7 +295,18 @@ export default function Login() {
 
           <div className="login-partner">
             <span className="login-partner-label">проект</span>
+
             <img src={opriLogo} alt="OPRI" />
+
+            <a
+              className="login-partner-channel"
+              href={OPRI_CHANNEL}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Telegram
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
           </div>
         </div>
       </aside>

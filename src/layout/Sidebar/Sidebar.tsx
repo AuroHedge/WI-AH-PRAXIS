@@ -8,6 +8,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  Send,
   Settings,
   Timer,
   UserRound,
@@ -23,6 +24,7 @@ import logoLight from "../../assets/praxis-logo-light-theme.svg";
 import logoLightCompact from "../../assets/praxis-logo-light-theme-compact.svg";
 
 import { useAuth } from "../../auth/context";
+import { OPRI_CHANNEL, OPRI_CHANNEL_LABEL } from "../../content/links";
 import { levelTier, EDUXP_NAME } from "../../lib/levels";
 import { useLevels } from "../../lib/levelStore";import { useTheme } from "../../lib/theme";
 import { playCue } from "../../lib/uiSound";
@@ -172,6 +174,19 @@ export default function Sidebar() {
 
       <div className="sidebar-bottom">
         <SidebarTimer />
+
+        <a
+          className="sidebar-item sidebar-channel"
+          href={OPRI_CHANNEL}
+          target="_blank"
+          rel="noreferrer noopener"
+          title={OPRI_CHANNEL_LABEL}
+          aria-label={OPRI_CHANNEL_LABEL}
+          onClick={() => playCue(clickRef)}
+        >
+          <Send size={18} aria-hidden="true" />
+          <span>Канал</span>
+        </a>
 
         <div
           className={`sidebar-user tier-${levelTier(progress.level)}`}

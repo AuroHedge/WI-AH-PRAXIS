@@ -242,6 +242,23 @@ and `useAttempts`. A paper with no `legacyIds` simply has one slot.
 The `/resources` page has no editor on purpose: students read it, the course
 author edits it. To change the library, edit `src/content/resources.ts`.
 
+## The project channel
+
+`https://t.me/opri_start` is linked from three places, and all three read it from
+`src/content/links.ts` (`OPRI_CHANNEL`, `OPRI_CHANNEL_LABEL`) so the URL and the
+human-readable name cannot drift apart:
+
+| Where            | Component                        | Role                    |
+| ---------------- | -------------------------------- | ----------------------- |
+| Login screen     | `login-partner-channel`          | the only signed-out link |
+| Sidebar rail     | `.sidebar-channel` above the user row | persistent for testers |
+| `/resources`     | `community` group, last          | durable, filterable     |
+
+It is deliberately **not** in `resources.ts` alone: that file is a study library,
+and the channel is not a learning material. The resources entry exists so the
+link is discoverable and filterable like everything else, but it lives in its own
+`Канал проекта` group with `kind: "community"` so it never reads as coursework.
+
 ```ts
 {
   id: "listening",                       // stable, used as a React key

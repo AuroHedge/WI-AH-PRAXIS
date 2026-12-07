@@ -1,5 +1,7 @@
 import type { ResourceGroup } from "../types/resource";
 
+import { OPRI_CHANNEL, OPRI_CHANNEL_LABEL } from "./links";
+
 /**
  * The resource library.
  *
@@ -101,6 +103,18 @@ export const resourceGroups: ResourceGroup[] = [
         title: "YouGlish",
         url: "https://youglish.com",
         kind: "tool",
+      },
+    ],
+  },
+  {
+    id: "community",
+    title: "Канал проекта",
+    items: [
+      {
+        title: OPRI_CHANNEL_LABEL,
+        url: OPRI_CHANNEL,
+        kind: "community",
+        tag: "анонсы",
       },
     ],
   },

@@ -15,7 +15,8 @@ export type ResourceKind =
   | "reading"
   | "writing"
   | "exam"
-  | "tool";
+  | "tool"
+  | "community";
 
 export type Resource = {
   title: string;
@@ -48,4 +49,5 @@ export const RESOURCE_KINDS: Array<{
   { value: "writing", label: "Письмо" },
   { value: "exam", label: "Экзамен" },
   { value: "tool", label: "Инструмент" },
+  { value: "community", label: "Канал" },
 ];
