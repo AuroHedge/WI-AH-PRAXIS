@@ -355,6 +355,20 @@ No restart is needed for a new file to appear. Underscores in filenames become
 spaces and the first letter is capitalised; the rest of the name is left alone,
 so «2024», abbreviations and acronyms survive.
 
+Two naming rules that matter, because the folder *is* the catalogue:
+
+- **The folder carries the grouping, not the filename.** «Гайды/Письмо на МЭ.pdf»
+  renders as title «Письмо на МЭ», tag «Гайды». Repeating the group in the title
+  would read as «Гайды · Письмо на МЭ — гайд».
+- **Do not put the publisher in the title.** The OPRI credit is already in the
+  PDF's own footer and in the app chrome; a title suffix like `— OPRI` repeats it
+  and has to be stripped again by every reader. Use an em dash only inside a real
+  phrase («Письмо на МЭ — разбор 2025»), never as a separator before the org.
+
+The module PDFs live under `DATA_DIR/modules/` and, like the SQLite file, are
+**not committed** (`server/data` is gitignored). A checkout without them shows
+the empty library; copy the files into place on the machine that runs the API.
+
 Page counts are cached in `DATA_DIR/modules/.pages.json` — a cache, not
 state. Deleting it costs a re-parse and nothing else.
 
