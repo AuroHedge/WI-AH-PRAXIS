@@ -5,7 +5,8 @@ OPRI brand template (``OPRI Branded Template var1 ver1``):
 
     page 1   brand cover  — logo, mono meta, amber Cormorant title, blurb,
                             rule, tag line, © OPRI footer
-    page 2   contents     — section list with the real page ranges
+    page 2   contents     — section list with the real page ranges and times,
+                            closed by the paper's headline totals
     page 3+  the exam itself, verbatim, in a uniform A4 frame
 
 The exam pages are *copied*, never redrawn: each is pulled into a scratch
@@ -306,7 +307,7 @@ def draw_cover(doc, fonts, paper, logo_bytes) -> None:
 
 # ---------------------------------------------------------------- contents
 
-def draw_contents(doc, fonts, paper, sections, exam_pages) -> None:
+def draw_contents(doc, fonts, paper, sections) -> None:
     sheet = Sheet(doc, fonts)
 
     # the small mark in the header, plus the running credit
@@ -315,45 +316,60 @@ def draw_contents(doc, fonts, paper, sections, exam_pages) -> None:
 
     sheet.text(MARGIN, 44.0, "© OPRI", "ui", 8.4, GREY_FOOT)
 
-    sheet.text((MARGIN + RIGHT) / 2, 110.0, "Содержание", "title", 32.0, INK, align="centre")
+    sheet.text((MARGIN + RIGHT) / 2, 152.0, "Содержание", "title", 34.0, INK, align="centre")
 
-    top = 190.0
-    step = 42.0
+    # One mono subline names the document, so the page answers "contents of
+    # what?" without repeating the cover's title stack.
+    sheet.text(
+        (MARGIN + RIGHT) / 2,
+        182.0,
+        "ВсОШ 2025–2026 · английский язык · %s" % paper["grade_word"],
+        "ui",
+        11.0,
+        GREY_BLUE,
+        align="centre",
+    )
+
+    sheet.rule(206.0, MARGIN, RIGHT)
+
+    # The list is anchored under the rule rather than centred in the page: a
+    # contents list that floats in the middle with a void above it reads as an
+    # accident, while one that hangs from the rule reads as a list.
+    step = 52.0
+    top = 280.0
 
     for index, section in enumerate(sections):
         baseline = top + index * step
 
-        sheet.text(94.0, baseline, section["range"], "mono", 10.5, GREY_BLUE)
-        sheet.text(160.0, baseline, section["name"], "ui_mid", 13.0, INK)
+        sheet.mono(94.0, baseline, section["range"], 10.5, GREY_BLUE)
+        sheet.text(160.0, baseline, section["name"], "ui_mid", 13.5, INK)
+
+        # Time line under the name. Not a point value per section: on these
+        # papers the section heads and their task sums disagree (Use of English
+        # is headed 40 points, its tasks add to 45), so printing a per-section
+        # figure would expose a discrepancy that belongs to the source. The
+        # totals line states the paper's own headline numbers instead.
         sheet.text(
-            RIGHT,
-            baseline,
+            160.0,
+            baseline + 16.0,
             f"{section['minutes']} мин",
             "ui",
-            13.0,
+            11.0,
             GREY_BLUE,
-            align="right",
         )
 
         # A hairline between rows, not under the last one: it reads as a table
         # without drawing a box around one.
         if index < len(sections) - 1:
-            sheet.rule(baseline + 13.0, 94.0, RIGHT)
+            sheet.rule(baseline + 26.0, 94.0, RIGHT)
 
-    # the paper's shape, stated once — this is the page's reason to exist.
-    # These labels are Cyrillic, so they go through the fallback helper rather
-    # than the mono face.
-    baseline = top + len(sections) * step + 26.0
-    summary = [
-        ("Всего", f"{paper['minutes']} минут"),
-        ("Баллов", paper["total"]),
-        ("Страниц", str(exam_pages)),
-    ]
-
-    for row, (label, value) in enumerate(summary):
-        y = baseline + row * 26.0
-        sheet.mono(94.0, y, label, 9.0, GREY_BLUE)
-        sheet.text(160.0, y, value, "ui", 12.5, INK)
+    # The paper's shape, stated once. Deliberately not a "страниц" count: the
+    # document has two pages of cover, so any number here would disagree with
+    # the page numbers the reader sees.
+    totals = top + (len(sections) - 1) * step + 44.0
+    sheet.rule(totals - 18.0, 94.0, RIGHT)
+    sheet.mono(160.0, totals, f"{paper['minutes']} минут", 11.0, GREY_FOOT)
+    sheet.mono(RIGHT, totals, f"{paper['total']} баллов", 11.0, GREY_FOOT, align="right")
 
     sheet.rule(812.0)
     sheet.text(MARGIN, 830.0, "2", "ui", 9.0, INK)
@@ -565,7 +581,7 @@ def build(paper, source_dir, out_dir) -> None:
     fonts = ensure_fonts()
 
     draw_cover(doc, fonts, paper, logo_bytes)
-    draw_contents(doc, fonts, paper, sections, len(source))
+    draw_contents(doc, fonts, paper, sections)
     draw_body(doc, fonts, source)
 
     doc.subset_fonts()

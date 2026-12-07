@@ -351,6 +351,13 @@ then places the exam pages verbatim — copied, never re-typeset — so the text
 stays selectable and nothing can drift from the official wording. Its own footer
 number is redacted so one continuous page count runs through the document.
 
+The contents page reads section page ranges, times and the paper's headline
+totals out of the source itself, so it cannot disagree with the document behind
+it. It deliberately prints **no per-section point value**: on these papers the
+section heads and their task sums disagree (Use of English is headed 40 points,
+its tasks add to 45), and that is the source's inconsistency, not something to
+surface on a cover.
+
 Why static rather than `/api/modules`: the module library is a folder a
 developer uploads to, so it needs a server and is empty on Vercel. A task paper
 changes only when the paper does, so it ships with the paper — same reasoning as
@@ -375,5 +382,8 @@ python scripts/build-paper-pdfs.py --src <folder with the tasks-engl-*.pdf files
 ```
 
 The fonts it needs are OFL licensed and cached in `scripts/pdf-fonts/` on the
-first run. `scripts/build-paper-pdfs.py` is the only place that writes to
-`public/papers/`, so a hand-edited PDF there will be overwritten.
+first run; that folder is gitignored, so a clean checkout fetches them once.
+The build is reproducible: MuPDF's random `/ID` is pinned after saving, so
+rebuilding unchanged sources produces byte-identical files rather than a
+binary diff on every run. `scripts/build-paper-pdfs.py` is the only place that
+writes to `public/papers/`, so a hand-edited PDF there will be overwritten.
