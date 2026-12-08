@@ -414,12 +414,13 @@ countdown sits in the sidebar rail, see
   is no flash of the wrong theme. It is a file, not an inline script — the
   production CSP is `script-src 'self'`. **It must use the same default and the
   same query string as `theme.ts`**; a mismatch shows up as a one-frame flash on
-  load. `index.html` is seeded `data-theme="light"` with the light compact logo
-  and `#f5f4f7` theme-color for the same reason.
+  load. `index.html` is seeded `data-theme="light"`, and `#f5f4f7` theme-color for
+  the same reason.
 - `useTheme()` returns `{ theme, choice, setTheme, toggle }` backed by
   `useSyncExternalStore`. `theme` is the resolved value, `choice` the stored one.
 - `apply()` also updates `<meta name="theme-color">` so mobile browser chrome
-  matches.
+  matches. Note that the **tab icon** is not part of this: it follows the OS
+  scheme instead (see Logos).
 
 `src/lib/prefs.ts` follows the same pattern for the reading size and the sound
 toggles, and is the only writer of `<html data-reading>`.
@@ -448,7 +449,18 @@ through `setTheme`.
 
 Mapping is by artwork colour, not by filename intuition: the **dark theme** uses
 the **white** artwork, the **light theme** uses the **dark** artwork. The compact
-variant is what the collapsed 76px rail shows, and it is also the favicon.
+variant is what the collapsed 76px rail shows.
+
+The tab icon is the one asset that is neither of those four: it is
+`src/assets/praxis-favicon.svg`, which carries both fills and swaps the glyph
+colour on `prefers-color-scheme: dark`. The tab strip belongs to the browser, so
+the icon follows the **browser's** scheme, never the in-app theme — a tester on
+a dark OS keeps a white tab icon while reading the app in light mode, which is
+correct. It is deliberately a single file with an internal media query rather
+than a `media` pair on two `link` elements: browsers do not reliably honour
+`media` on `<link rel="icon">`, and a broken reference would leave no icon at
+all. If you edit it, keep angle brackets out of the `<style>` comment — an SVG
+style block is parsed as XML, and one stray `<` kills the whole icon.
 
 The exports carry a lot of empty canvas. Full logos are trimmed with
 `viewBox="52 158 1174 405"` and compact ones with

@@ -1,0 +1,24 @@
+<svg version="1.2" xmlns="http://www.w3.org/2000/svg" viewBox="230 165 738 870" width="738" height="870">
+	<style>
+		/* The tab icon follows the *browser's* colour scheme, not the in-app
+		   theme: the tab strip belongs to the browser, so the mark has to be
+		   legible on the strip's background. The compact artwork is a
+		   transparent glyph, so near-black vanishes on a dark strip and white
+		   vanishes on a light one. Default is the light-strip artwork; the
+		   media query swaps it for the dark strip. Keeping both colours in one
+		   file means a single icon request and no reliance on the media
+		   attribute being honoured on an icon link.
+
+		   No angle brackets in this comment: an SVG style element is parsed as
+		   XML, so a literal less-than character here breaks the document and
+		   the icon fails to load entirely. */
+		.s0 { fill: #14111c }
+		.s1 { fill: #6842bd }
+
+		@media (prefers-color-scheme: dark) {
+			.s0 { fill: #ffffff }
+		}
+	</style>
+	<path id="pi" class="s0" aria-label="pi" d="m340.6 1030.4h-105.2v-662.9h78.7l21.9 76.8q29.3-35.6 75-60.3 45.7-25.6 105.1-25.6 66.8 0 119.8 32 53.1 31.1 82.3 87.8 30.2 55.7 30.2 127.1 0 71.3-30.2 128-29.2 55.8-82.3 87.8-53 31-119.8 31-57.6 0-102.4-22.8-44.8-23.8-73.1-58.5zm149.9-272.5q65.9 0 107-42.1 41.2-43 41.2-110.6 0-67.7-41.2-109.7-41.1-43-107-43-66.7 0-108.8 43-41.1 42-41.1 109.7 0 67.6 41.1 110.6 42.1 42.1 108.8 42.1z"/>
+	<path id="pi" class="s1" aria-label="pi" d="m949.2 367.5v475.5h-105.2v-475.5zm-52.1-67.6q-29.3 0-47.6-17.4-18.2-18.3-18.2-46.6 0-28.4 18.2-46.7 19.2-18.3 47.6-18.3 28.3 0 46.6 18.3 18.3 18.3 18.3 46.7 0 28.3-18.3 46.6-18.3 17.4-46.6 17.4z"/>
+</svg>

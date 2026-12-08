@@ -2,7 +2,12 @@
 <html lang="ru" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/src/assets/praxis-logo-light-theme-compact.svg" />
+    <!-- One icon file, two artwork colours: the SVG swaps its own fill under
+         `prefers-color-scheme: dark`. The tab strip belongs to the browser, not
+         to the app, so the icon follows the *browser's* scheme and ignores the
+         in-app theme setting. It is a single request rather than a media pair,
+         because `media` on <link rel="icon"> is not reliably honoured. -->
+    <link rel="icon" type="image/svg+xml" href="/src/assets/praxis-favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f4f7" />
     <title>Praxis LMS - WI</title>
