@@ -357,7 +357,7 @@ export default function PdfReader({ id, title, source, onClose, onPages }: Props
       <header className="pdf-bar">
         <button
           type="button"
-          className="pdf-btn pdf-btn--ghost"
+          className="pdf-btn"
           onClick={onClose}
           title="Закрыть (Esc)"
           aria-label="Закрыть"
