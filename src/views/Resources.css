@@ -72,7 +72,10 @@
   color: var(--opri-hover);
 }
 
-.resources-list--pinned {
+/* Scoped through the group like the other pinned rules: `.resources-list`
+   declares its border as a shorthand further down, and a bare
+   `.resources-list--pinned` would lose to it at equal specificity. */
+.resources-group--pinned .resources-list--pinned {
   border-color: var(--opri-border);
   background: rgba(var(--opri-rgb), 0.05);
 }
