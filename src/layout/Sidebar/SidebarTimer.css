@@ -6,15 +6,16 @@
    language, no shadow, no z-index.
    ------------------------------------------------------------ */
 
+/* The clock in the rail is part of the rail, not a widget parked in it: no
+   outer border, no filled well. The digits, the mode chip and the draining
+   line are enough to read it, and a boxed block above the account row made
+   the rail look like it had two footers. */
 .sidebar-timer {
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: 10px 8px;
   margin-bottom: 8px;
-  border: 1px solid var(--panel-border);
-  border-radius: 11px;
-  background: var(--sunken);
 }
 
 .sidebar-timer-head {
@@ -25,14 +26,12 @@
   min-width: 0;
 }
 
-/* Which timer is on the clock, not just how long is left. Same chip language
-   as the dashboard's focus card, and amber like the rest of the timer block. */
+/* Which timer is on the clock, not just how long is left. Amber like the rest
+   of the timer, but as plain small caps rather than a bordered chip: at 8.5px
+   an outline box around four letters is noise, and the colour already says
+   this is the timer's own label. */
 .sidebar-timer-mode {
   flex: 0 0 auto;
-  padding: 1px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--opri-border);
-  background: rgba(var(--opri-rgb), 0.16);
   font-family: var(--font-display);
   font-size: 8.5px;
   font-weight: 600;
@@ -92,6 +91,8 @@
   color: var(--accent-hover);
 }
 
+/* The transport is the one control here, so it is a glyph with a tinted hover
+   like every other icon button in the app — not a 24px outlined square. */
 .sidebar-timer-btn {
   flex: 0 0 auto;
   display: inline-flex;
@@ -100,19 +101,17 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid var(--panel-border);
-  border-radius: 7px;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition: background var(--fast) ease, color var(--fast) ease,
-    border-color var(--fast) ease;
+  transition: background var(--fast) ease, color var(--fast) ease;
 }
 
 .sidebar-timer-btn:hover {
-  background: var(--panel-bg-hover);
+  background: rgba(var(--fg-rgb), 0.07);
   color: var(--text);
-  border-color: rgba(var(--opri-rgb), 0.45);
 }
 
 .sidebar-timer-bar {
@@ -134,11 +133,8 @@
 }
 
 /* Running is the only state that earns an accent: a paused or finished timer
-   should not look like something is happening. */
-.sidebar-timer.is-running {
-  border-color: var(--opri-border);
-}
-
+   should not look like something is happening. Without the outer box there is
+   no border to colour, so the label carries it. */
 .sidebar-timer.is-running .sidebar-timer-label {
   color: var(--opri);
 }
@@ -173,7 +169,7 @@
     opacity: 1;
   }
   50% {
-    opacity: 0.45;
+    opacity: 0.55;
   }
 }
 
@@ -217,7 +213,6 @@
 }
 
 .sidebar.collapsed .sidebar-timer-mode {
-  padding: 1px 4px;
   letter-spacing: 0.04em;
 }
 
@@ -263,7 +258,6 @@
   }
 
   .sidebar .sidebar-timer-mode {
-    padding: 1px 4px;
     font-size: 8px;
     letter-spacing: 0.04em;
   }

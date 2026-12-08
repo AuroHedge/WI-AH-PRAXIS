@@ -330,10 +330,16 @@ dashboard is ambiguous — a Pomodoro work round and a plain 25-minute session
 look identical. See the `mode` / `phase` / `round` fields in
 `lib/focusStore.ts`.
 
-The `/focus` timer panel is amber in every part that belongs to it — the mode
-segmented control, the selected preset, the draining clock outline and the
-`Старт` button. The dashboard focus module is amber end to end too; the sidebar
-mirror stays rail-neutral so it does not compete with the navigation.
+The `/focus` clock is not a card. It has no fill and no outline of its own: the
+digits and a 2px progress rule sit directly on the panel, and that rule is also
+the divider between the counter and the duration row. Selection is carried by
+colour — an underlined tab for the mode, an amber figure for the preset — rather
+than by filled or outlined pills. The `Старт` button is the one solid amber
+control on the page.
+
+The sidebar mirror stays rail-neutral and is not a widget: no outer box, no
+filled well, just the label row, the digits and the same draining line, so the
+rail does not compete with the navigation above it.
 
 ## Stores
 
@@ -732,7 +738,7 @@ CSS is imported once in `src/main.tsx` in a fixed order:
 1. `design/tokens.css` — palettes, radius, motion, semantic colours
 2. `design/typography.css` — font tokens and role classes
 3. `design/glass.css` — the `.glass` utility
-4. `design/stroke.css` — the `.stroke-count` countdown-outline utility
+4. `design/stroke.css` — the `.stroke-count` countdown-rule utility
 5. `design/motion.css` — shared easing/keyframes
 6. `styles/globals.css` — reset and base elements
 7. `styles/page.css` — page scaffold, panel grid, bars, metrics

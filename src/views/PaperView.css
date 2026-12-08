@@ -548,23 +548,24 @@
   gap: 6px;
   padding: 5px 9px;
   border-radius: 9px;
-  border: 1px solid var(--panel-border);
-  background: var(--sunken);
+  border: 0;
+  background: rgba(var(--fg-rgb), 0.05);
   color: var(--text-secondary);
   font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.07em;
   text-decoration: none;
-  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+  transition: color 0.18s ease, background 0.18s ease;
 }
 
 .paper-view .paper-task-pdf:hover {
   color: var(--text);
-  border-color: var(--accent-border);
   background: var(--accent-soft);
 }
 
+/* The paper clock. Mono digits, a tint, no outline: it is a readout, and the
+   header already has the progress bar and two buttons competing for edges. */
 .paper-view .timer {
   font-family: var(--font-mono);
   font-size: 13px;
@@ -572,9 +573,9 @@
   letter-spacing: 0.06em;
   padding: 5px 10px;
   border-radius: 9px;
+  border: 0;
   background: var(--opri-soft);
-  border: 1px solid rgba(var(--opri-rgb), 0.28);
-  transition: color 0.25s ease, border-color 0.25s ease;
+  transition: color 0.25s ease;
 }
 
 .paper-view .timer--off {
@@ -586,8 +587,7 @@
   letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--text-muted);
-  background: var(--sunken);
-  border-color: var(--panel-border);
+  background: rgba(var(--fg-rgb), 0.05);
 }
 
 /* ------------------------------------------------------------

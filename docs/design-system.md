@@ -349,28 +349,34 @@ tint: the page is `#f5f4f7`, so mixing ink into it dulls it instead of frosting
 it, and the result reads as "greyed out". Hover *lifts* (more white) rather than
 darkening.
 
-## The countdown stroke
+## The countdown rule
 
-`src/design/stroke.css` provides `.stroke-count`, which turns an element's own
-outline into a countdown: a `conic-gradient` painted on an `::after`
-pseudo-element and masked down to the border ring with
-`mask-composite: exclude`. The element drains clockwise from the top.
+`src/design/stroke.css` provides `.stroke-count`, which draws a timer's progress
+as a 2px rule along the bottom of its element. Two pseudo-elements: `::before` is
+the track (ink at 8%), `::after` is the fill, whose width is
+`(100% - inset × 2) × var(--p)`.
 
 ```html
 <div class="stroke-count" style="--p: 0.62">…</div>
 ```
 
-- `--p` — 1 is full, 0 is empty.
-- `--stroke` — colour of the draining segment (defaults to `--opri`).
-- `.is-idle` — dims the stroke to 50% amber, used for a paused timer.
-- `.is-fresh` — hides the stroke entirely when the session has not started.
-- `.is-low` — last minute: the stroke, digits and label swap to `--danger`.
-- `.is-critical` — last 30 seconds: adds a slow red pulse on the block, disabled
-  again under `prefers-reduced-motion`.
+- `--p` — 1 is full, 0 is empty. The fill width transitions linearly, so the
+  element drains smoothly as the clock ticks.
+- `--stroke` — colour of the fill (defaults to `--opri`).
+- `--rule-inset` / `--rule-bottom` — how far the rule is inset from the sides and
+  how far it sits from the bottom edge. The focus page sets both to `0`, so the
+  rule spans the panel and doubles as its section divider.
+- `.is-idle` — dims the fill to 50% amber, used for a paused timer.
+- `.is-fresh` — hides the fill entirely when the session has not started. A full
+  amber rule on an untouched clock reads as "finished", not "ready".
+- `.is-low` — last minute: the fill, digits and label swap to `--danger`.
+- `.is-critical` — last 30 seconds: the digits pulse, disabled again under
+  `prefers-reduced-motion`.
 
-It is used by the focus page timer block. The older
-circular SVG ring and conic circle were removed in favour of this utility, so the
-shape of the container *is* the progress bar.
+It is used by the focus page timer block. It replaced a `conic-gradient` masked
+to the element's border ring, which drew progress as a second shape competing
+with the clock's own rectangle and forced every timer surface to be a rounded box
+of the right size. A line has no such requirement.
 
 ## Layout
 

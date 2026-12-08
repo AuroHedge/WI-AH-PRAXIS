@@ -1,40 +1,51 @@
 /* ------------------------------------------------------------
-   COUNTDOWN STROKE
+   COUNTDOWN RULE
 
-   The element's own outline is the progress bar: a conic sweep,
-   masked down to the border ring, so the stroke drains clockwise
-   from the top instead of wrapping a separate circle.
+   The timer's progress is a hairline under the digits, not a ring
+   around the block. A conic sweep masked to a 2px border was a
+   second shape competing with the clock's own rectangle, and it
+   forced every timer surface to be a rounded box of exactly the
+   right size. A line has no such requirement: it sits inside the
+   padding, drains left to right, and reads at a glance.
 
    Set `--p` (1 → full, 0 → empty) and `--stroke` on the element.
-   The element keeps its own faint border as the track.
    ------------------------------------------------------------ */
 
 .stroke-count {
-  --p: 0;
+  --p: 1;
   --stroke: var(--opri);
+  --rule-inset: 20px;
+  --rule-bottom: 14px;
 
   position: relative;
 }
 
+/* The track and the fill are two pseudo-elements rather than a masked
+   gradient: the empty part of a countdown is a real element with a real
+   colour in both themes, not "transparent over whatever is behind". */
+.stroke-count::before,
 .stroke-count::after {
   content: "";
   position: absolute;
-  inset: -1px;
-  z-index: 1;
-  padding: 2px;
-  border-radius: inherit;
-  background: conic-gradient(
-    var(--stroke) calc(var(--p) * 100%),
-    transparent 0
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  bottom: var(--rule-bottom);
+  left: var(--rule-inset);
+  height: 2px;
+  border-radius: 999px;
   pointer-events: none;
 }
 
-/* A paused session keeps the outline, just quieter than a running one. */
+.stroke-count::before {
+  right: var(--rule-inset);
+  background: rgba(var(--fg-rgb), 0.08);
+}
+
+.stroke-count::after {
+  width: calc((100% - var(--rule-inset) * 2) * var(--p));
+  background: var(--stroke);
+  transition: width 0.4s linear;
+}
+
+/* A paused session keeps the rule, just quieter than a running one. */
 .stroke-count.is-idle {
   --stroke: rgba(var(--opri-rgb), 0.5);
 }

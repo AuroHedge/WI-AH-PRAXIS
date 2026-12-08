@@ -87,21 +87,19 @@
   background: var(--panel-bg-hover);
 }
 
+/* The file icon is the glyph and nothing else. A 30px bordered, filled square
+   around a 16px outline icon is a box inside a row inside a list that is
+   already a box — three edges to read where one line of text would do. */
 .modules-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--panel-border);
-  background: var(--sunken);
   color: var(--text-muted);
+  transition: color 0.16s ease;
 }
 
 .modules-open:hover .modules-icon {
-  border-color: var(--accent-border);
   color: var(--accent-hover);
 }
 

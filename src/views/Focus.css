@@ -13,9 +13,11 @@
   color: var(--opri-hover);
 }
 
-/* The timer block is a wide surface whose outline is the progress stroke —
-   the whole rectangle drains, so the remaining time is readable from across
-   the room without a second ring competing for attention. */
+/* The clock is not a card. It has no fill and no outline of its own: the counter
+   and the progress rule under it sit directly on the panel, separated from the
+   tabs above and the durations below by that same rule. The old block was a
+   tinted, bordered rectangle whose border was also the progress stroke, so the
+   timer looked like a card that happened to be filling up. */
 .focus-clock {
   position: relative;
   display: flex;
@@ -24,24 +26,21 @@
   justify-content: center;
   gap: 8px;
   min-height: 168px;
-  padding: 26px 20px;
-  border-radius: var(--radius-l);
-  border: 1px solid var(--panel-border);
-  background: var(--sunken);
+  padding: 26px 20px 26px;
+  background: transparent;
 }
 
-.focus-clock.stroke-count::after {
-  padding: 2px;
-  border-radius: inherit;
+.focus-clock.stroke-count {
+  --rule-inset: 0px;
+  --rule-bottom: 0px;
 }
 
 .focus-clock.is-running {
   --stroke: var(--opri);
-  box-shadow: var(--glow-amber);
 }
 
 /* Last minute: the amber drains away into red so the end of a session is
-   impossible to miss without adding a second ring. */
+   impossible to miss without adding a second signal. */
 .focus-clock.is-low {
   --stroke: var(--danger);
 }
@@ -55,32 +54,31 @@
   opacity: 0.75;
 }
 
-.focus-clock.is-low.is-running {
-  box-shadow: 0 0 18px rgba(var(--danger-rgb), 0.22);
-}
-
-/* Last 30 seconds: a slow pulse on the whole block, not a strobe. */
-.focus-clock.is-critical {
+/* Last 30 seconds: the digits only. The old version pulsed the whole block's
+   box-shadow, which made a large rectangle breathe on the page. */
+.focus-clock.is-critical .focus-clock-time {
   animation: focusClockPulse 1s ease-in-out infinite;
 }
 
 @keyframes focusClockPulse {
   0%,
   100% {
-    box-shadow: 0 0 0 rgba(var(--danger-rgb), 0);
+    opacity: 1;
   }
   50% {
-    box-shadow: 0 0 26px rgba(var(--danger-rgb), 0.34);
+    opacity: 0.45;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .focus-clock.is-critical {
+  .focus-clock.is-critical .focus-clock-time {
     animation: none;
-    box-shadow: 0 0 18px rgba(var(--danger-rgb), 0.3);
   }
 }
 
+/* A session that has not started shows the track only. A full amber rule on a
+   untouched clock reads as "finished", so the fill appears when the clock
+   starts and drains from there. */
 .focus-clock.is-fresh::after {
   display: none;
 }
@@ -102,42 +100,56 @@
   color: var(--text-muted);
 }
 
+/* Four durations as one row of figures, divided by hairlines. They are numbers
+   on the same surface as the clock, not four little cards. The row's top edge
+   is the countdown rule itself, so there is no second hairline above it. */
 .focus-presets {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  border-bottom: 1px solid var(--panel-border);
 }
 
+/* Mode and duration are the two facts that define the timer, so they sit side
+   by side as underlined text tabs rather than a boxed segmented control inside
+   a boxed panel inside a boxed page. */
 .focus-modes {
   display: flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--panel-border);
-  background: var(--sunken);
+  gap: 20px;
+  border-bottom: 1px solid var(--panel-border);
 }
 
 .focus-mode {
-  flex: 1;
-  padding: 7px 10px;
-  border: none;
-  border-radius: 7px;
+  position: relative;
+  padding: 0 0 9px;
+  border: 0;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-display);
   font-size: 11.5px;
   letter-spacing: 0.02em;
   cursor: pointer;
-  transition: background 0.16s ease, color 0.16s ease;
+  transition: color 0.16s ease;
 }
 
 .focus-mode:hover {
   color: var(--text-secondary);
 }
 
+/* The selected tab is marked by the underline and the colour together; a
+   filled pill would have been the third rounded rectangle in a row. */
 .focus-mode.is-selected {
-  background: var(--opri-soft);
-  color: var(--opri-hover);
+  color: var(--text);
+}
+
+.focus-mode.is-selected::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--opri);
 }
 
 .focus-cycle-note {
@@ -155,16 +167,21 @@
   flex-direction: column;
   align-items: center;
   gap: 1px;
-  padding: 8px 6px;
-  border-radius: var(--radius-s);
-  border: 1px solid var(--panel-border);
+  padding: 10px 6px;
+  border: 0;
+  border-right: 1px solid var(--panel-border);
+  border-radius: 0;
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.focus-preset:last-child {
+  border-right: 0;
 }
 
 .focus-preset span {
@@ -175,13 +192,14 @@
 }
 
 .focus-preset:hover {
-  background: var(--sunken);
+  background: rgba(var(--fg-rgb), 0.04);
   color: var(--text);
 }
 
+/* Selection is amber on the figure; it does not fill the cell. A filled cell
+   inside a ruled row is a box inside a row of rules, which is the exact shape
+   this pass is removing. */
 .focus-preset.is-selected {
-  background: var(--opri-soft);
-  border-color: var(--opri-border);
   color: var(--opri-hover);
 }
 
@@ -435,7 +453,17 @@
     padding: 20px 16px;
   }
 
+  /* Two columns means the rule between cells has to go on the bottom edge of
+     the first row as well, or the grid reads as two loose pairs. */
   .focus-presets {
     grid-template-columns: repeat(2, 1fr);
+  }
+
+  .focus-preset:nth-child(2) {
+    border-right: 0;
+  }
+
+  .focus-preset:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--panel-border);
   }
 }
