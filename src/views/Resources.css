@@ -59,6 +59,39 @@
   color: var(--accent);
 }
 
+/* ---------- pinned fixture ---------- */
+
+/* The project channel sits above the filters and is not one of the categories.
+   It carries the brand mark and the amber line so it reads as "this is the
+   project", not as the first item in a study list. */
+.resources-group--pinned .resources-group-head {
+  border-bottom-color: var(--opri-border);
+}
+
+.resources-group--pinned .resources-group-head h2 {
+  color: var(--opri-hover);
+}
+
+.resources-list--pinned {
+  border-color: var(--opri-border);
+  background: rgba(var(--opri-rgb), 0.05);
+}
+
+.resources-list--pinned .resources-link:hover {
+  background: rgba(var(--opri-rgb), 0.09);
+}
+
+.resources-list--pinned .resources-link:hover .resources-title {
+  color: var(--opri-hover);
+}
+
+.resources-icon {
+  flex: 0 0 auto;
+  align-self: center;
+  margin-right: -2px;
+  color: var(--opri);
+}
+
 /* ---------- group heading ---------- */
 
 .resources-group-head {
@@ -116,6 +149,7 @@
 }
 
 .resources-title {
+  flex: 1;
   min-width: 0;
   font-family: var(--font-display);
   font-size: 13.5px;

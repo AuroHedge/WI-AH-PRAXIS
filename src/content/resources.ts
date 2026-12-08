@@ -109,6 +109,7 @@ export const resourceGroups: ResourceGroup[] = [
   {
     id: "community",
     title: "Канал проекта",
+    pinned: true,
     items: [
       {
         title: OPRI_CHANNEL_LABEL,

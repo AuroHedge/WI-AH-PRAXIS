@@ -18,7 +18,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/paper/:paperId`                   | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
 | `/review/:attemptId`                | `PaperReview` | re-read a finished run: given vs key, per section |
-| `/resources`                        | `Resources` | curated link library, group + kind filter          |
+| `/resources`                        | `Resources` | curated link library, pinned channel above group + kind filter |
 | `/focus`                            | `Focus`     | full-page focus timer and checklist                |
 | `/settings`                         | `Settings`  | appearance, reading size, sounds, password, account |
 | `/admin`                            | `Admin`     | beta roster: every account's progress; admins only |

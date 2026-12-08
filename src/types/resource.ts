@@ -36,6 +36,13 @@ export type ResourceGroup = {
   title: string;
 
   items: Resource[];
+
+  /**
+   * A pinned group is a fixture of the page, not a category: it renders above
+   * the kind filters, is not counted by them, and stays visible under every
+   * filter. Only the project's own channel is pinned.
+   */
+  pinned?: boolean;
 };
 
 export const RESOURCE_KINDS: Array<{

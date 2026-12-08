@@ -242,6 +242,11 @@ and `useAttempts`. A paper with no `legacyIds` simply has one slot.
 The `/resources` page has no editor on purpose: students read it, the course
 author edits it. To change the library, edit `src/content/resources.ts`.
 
+A group marked `pinned: true` is a fixture of the page rather than a category:
+it renders above the kind filters, is excluded from their counts, and stays on
+screen under every filter. Only the project channel uses it. Everything else is
+an ordinary group, ordered by its position in the array.
+
 ## The project channel
 
 `https://t.me/opri_start` is linked from three places, and all three read it from
@@ -252,7 +257,7 @@ human-readable name cannot drift apart:
 | ---------------- | -------------------------------- | ----------------------- |
 | Login screen     | `login-partner-channel`          | the only signed-out link |
 | Sidebar rail     | `.sidebar-channel` above the user row | persistent for testers |
-| `/resources`     | `community` group, last          | durable, filterable     |
+| `/resources`     | `Канал проекта`, pinned at the top | always visible, never filtered |
 
 The sidebar row is labelled «OPRI» and carries the real Telegram mark
 (`components/TelegramIcon`), not `lucide`'s generic `Send` paper plane: the
@@ -263,8 +268,12 @@ label gives way and the `title`/`aria-label` carry the full name.
 
 It is deliberately **not** in `resources.ts` alone: that file is a study library,
 and the channel is not a learning material. The resources entry exists so the
-link is discoverable and filterable like everything else, but it lives in its own
-`Канал проекта` group with `kind: "community"` so it never reads as coursework.
+link is discoverable, but it lives in its own `Канал проекта` group with
+`pinned: true` and `kind: "community"`, so it never reads as coursework and never
+behaves as a category. A pinned group renders above the kind filters, is left out
+of their counts, and stays on screen under every filter — the page splits pinned
+groups off before filtering. Exactly one group is pinned; `pinned` is not a
+third state for study groups.
 
 ```ts
 {
