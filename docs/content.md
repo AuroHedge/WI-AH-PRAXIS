@@ -325,8 +325,9 @@ so a half-finished library never shows a broken control.
 
 **Adding a recording means dropping the file into `public/listening/` and
 committing it.** It is exam content, so it belongs in the repository next to
-the paper that uses it, unlike the PDF library, which a developer uploads after
-deploy and which therefore needs a server and a volume.
+the paper that uses it — the same reasoning as the module documents in
+`public/modules`. Only a developer's private `DATA_DIR/modules` folder needs a
+server and a volume.
 
 The transport is custom (`src/components/ListeningPlayer/`), not
 `<audio controls>`: the native chrome differs per engine, offers a download
@@ -358,10 +359,10 @@ section heads and their task sums disagree (Use of English is headed 40 points,
 its tasks add to 45), and that is the source's inconsistency, not something to
 surface on a cover.
 
-Why static rather than `/api/modules`: the module library is a folder a
-developer uploads to, so it needs a server and is empty on Vercel. A task paper
-changes only when the paper does, so it ships with the paper — same reasoning as
-the audio, and it gets range requests for free.
+Why static rather than `/api/modules`: that route serves a developer's disk
+folder, which cannot exist on Vercel. A task paper changes only when the paper
+does, so it ships with the paper — same reasoning as the audio and the committed
+module catalogue in `public/modules`, and it gets range requests for free.
 
 A paper opts in with one flag; `paperFileUrl()` and `paperFileName()` build the
 link, and the header chip and card button are both rendered from the flag, so a

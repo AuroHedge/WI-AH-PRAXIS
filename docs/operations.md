@@ -28,8 +28,21 @@ tighter 8 KiB limit of their own.
 
 ### Adding module PDFs
 
-There is no upload form and no admin role. The library behind `/modules` **is**
-the folder `DATA_DIR/modules`:
+There is no upload form and no admin role. There are two folders, and which one
+you use decides whether a tester on Vercel can see the file.
+
+**`public/modules` — committed, ships with the build.** This is the library that
+exists on Vercel, where there is no server volume:
+
+```bash
+mkdir -p "public/modules/Гайды"
+cp "Письмо на МЭ.pdf" "public/modules/Гайды/"
+npm run modules:manifest      # required: refreshes page counts and sizes
+git add public/modules && git commit
+```
+
+**`DATA_DIR/modules` — the developer's own folder, on disk.** Listed by
+`/api/modules` and streamed through it; never committed, never present on Vercel:
 
 ```bash
 # Title = filename, tag = subfolder chain. No restart needed.
@@ -38,17 +51,25 @@ cp "Linking words.pdf"     server/data/modules/Writing/
 cp "Passage A.pdf"         server/data/modules/Reading/2024/
 ```
 
-- A file shows up on the next request; the list walks the folder each time.
+Both folders follow the same rules:
+
+- A file shows up on the next request; the disk folder is walked each time, and
+  the committed one is read from its manifest.
 - Underscores become spaces and the first letter is capitalised; everything else
   in the name is left as written.
 - Anything not ending in `.pdf`, hidden files (leading `.`) and symlinked
   directories are skipped. The walk stops at 4 levels deep.
-- Deleting a file removes it from the library immediately. Its entry in the
-  page-count cache (`.pages.json`) is simply never read again and is harmless;
-  delete that file to start the cache over.
+- Deleting a file removes it from the library immediately. For the disk folder,
+  its entry in the page-count cache (`.pages.json`) is simply never read again
+  and is harmless; delete that file to start the cache over. For the committed
+  folder, re-run `npm run modules:manifest`.
 - Filenames are not sanitised on the way in — they are already the titles — so
   avoid characters your platform's filesystem rejects. Percent-encoding is
   handled by the id, not by the name on disk.
+
+`npm run modules:manifest` fails on a PDF it cannot parse rather than writing a
+null page count, so a broken file is caught before it is committed. The same
+command is idempotent: running it on an unchanged folder rewrites the same bytes.
 
 ### Adding listening audio
 
@@ -109,11 +130,12 @@ One process serves `dist/` and `/api/*` on `HOST:PORT`. The SPA falls back to
 `index.html` for unknown extension-less paths, so client-side routing works on a
 hard reload.
 
-This is the shape with the **PDF library**: `DATA_DIR/modules` is read from disk
-on request, so a new PDF appears without a rebuild. Listening audio is *not*
-here — it ships in `public/` and is served from `dist/` as static files. The
-accounts, sessions and progress rows all live in `DATA_DIR/praxis.sqlite`, so
-the process needs a writable, persistent disk and a single long-lived instance.
+This is the shape that has **both** library folders: `DATA_DIR/modules` is read
+from disk on request, so a new PDF appears without a rebuild, and
+`public/modules` is served from `dist/` as static files. Listening audio and the
+task papers ship the same way. The accounts, sessions and progress rows all live
+in `DATA_DIR/praxis.sqlite`, so the process needs a writable, persistent disk and
+a single long-lived instance.
 
 ### Vercel
 
@@ -385,11 +407,14 @@ every state-changing request fails with 403.
 
 #### What the serverless shape does not have
 
-The PDF library is a folder on a server volume. There is no volume here, so
-`/api/modules` answers with an empty list and the page renders its normal
-"nothing added yet" state. Listening audio is unaffected: it ships in `public/`
-and is served statically, which is precisely why it was moved there. Papers,
-grading, XP, history and progress are all unaffected too.
+The **disk** library is a folder on a server volume. There is no volume here, so
+`/api/modules` answers with an empty list. The page is not empty, though: it
+merges that list with the committed catalogue in `public/modules`, which ships in
+`dist/` and is served from the CDN — the same route listening audio and the task
+papers take. Add material there (`npm run modules:manifest`), not to
+`DATA_DIR/modules`, if a tester should see it.
+
+Papers, grading, XP, history and progress are all unaffected too.
 
 Two other differences, both deliberate:
 

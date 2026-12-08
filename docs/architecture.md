@@ -187,6 +187,7 @@ server/                 API (Node built-ins only)
   config.js             env-driven config; no secrets read here
   db.js                 SQLite handle, schema, WAL pragmas, pruning
   modules.js            PDF library: folder scan, stream with Range
+  moduleNames.js        title/tag rules, shared with the manifest builder
   vercel/app.js         the same routes as a Vercel handler (no disk)
   vercel/kv.js          key/value store: Postgres, or memory for tests
   vercel/accounts.seed.json  committed scrypt hashes of the beta accounts
@@ -229,9 +230,11 @@ Postgres as the store (`DATABASE_URL`, or the `DATABASE_POSTGRES_*` names a
 Supabase integration injects) — the SQLite backend stays the default for a real
 host, and `api/index.js` picks proxy → serverless → `501`. Keeping the K/V
 shape (a `kv` table keyed by path) rather than a relational schema is what lets
-both backends share the handlers without a second data model. The folder libraries
-(modules, listening) are the one thing the serverless shape cannot offer: they are
-disk, not rows.
+both backends share the handlers without a second data model. The folder
+libraries (modules, listening) are the one thing the serverless shape cannot
+offer from disk — so the parts a tester must see ship as static build artefacts
+in `public/` (`modules/`, `listening/`, `papers/`) and the disk folders remain a
+local-only source.
 
 **Session tokens, not JWTs.** The session is 32 random bytes in an `HttpOnly`
 cookie; the database stores only its SHA-256. That makes revocation trivial

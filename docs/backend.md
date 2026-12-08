@@ -342,8 +342,15 @@ The PDF library behind `/modules`. Reading is open to any signed-in account.
 There is no upload, delete or admin role any more: **the folder is the
 catalogue**.
 
+There are two folders, and the difference is where they live, not what they are:
+
+| Folder | Lives | Served by | On Vercel |
+| ------ | ----- | --------- | --------- |
+| `DATA_DIR/modules/` | the developer's disk, next to SQLite | `/api/modules/:id/file` | never — no volume |
+| `public/modules/` | the repository, copied into `dist/` | the CDN, at `/modules/…` | always |
+
 `DATA_DIR/modules/` is walked on each list request (depth ≤ 4). The filename is
-the title and the subfolder chain is the tag, so:
+the title and the subfolder chain is the tag, so either folder reads the same:
 
 ```
 DATA_DIR/modules/Essay structure.pdf          -> "Essay structure", no tag
@@ -353,7 +360,9 @@ DATA_DIR/modules/Reading/2024/Passage A.pdf   -> "Passage A", tag "Reading / 202
 
 No restart is needed for a new file to appear. Underscores in filenames become
 spaces and the first letter is capitalised; the rest of the name is left alone,
-so «2024», abbreviations and acronyms survive.
+so «2024», abbreviations and acronyms survive. The rules themselves live in
+`server/moduleNames.js`, because the manifest generator below applies exactly the
+same ones.
 
 Two naming rules that matter, because the folder *is* the catalogue:
 
@@ -365,12 +374,49 @@ Two naming rules that matter, because the folder *is* the catalogue:
   and has to be stripped again by every reader. Use an em dash only inside a real
   phrase («Письмо на МЭ — разбор 2025»), never as a separator before the org.
 
-The module PDFs live under `DATA_DIR/modules/` and, like the SQLite file, are
-**not committed** (`server/data` is gitignored). A checkout without them shows
-the empty library; copy the files into place on the machine that runs the API.
+The module PDFs under `DATA_DIR/modules/` and, like the SQLite file, are
+**not committed** (`server/data` is gitignored). A checkout without them has no
+disk library; copy the files into place on the machine that runs the API.
 
-Page counts are cached in `DATA_DIR/modules/.pages.json` — a cache, not
-state. Deleting it costs a re-parse and nothing else.
+Page counts for the disk folder are cached in `DATA_DIR/modules/.pages.json` — a
+cache, not state. Deleting it costs a re-parse and nothing else.
+
+#### The committed catalogue (`public/modules`)
+
+A Vercel Function has no volume, so the disk folder cannot exist there. Library
+material a tester should see is committed under `public/modules/` instead:
+
+```
+public/modules/Гайды/Письмо на МЭ.pdf
+public/modules/manifest.json
+```
+
+Vite copies the folder into `dist/`, and every host — Vercel's CDN, the Node
+server, Vite in dev — serves it at `/modules/…` as a plain static file. No route,
+no session, no volume.
+
+`manifest.json` is generated, never hand-edited:
+
+```bash
+npm run modules:manifest      # after adding, removing or replacing a file
+```
+
+It records each file's `id`, `title`, `tag`, `bytes` and `pages`. Only the file
+itself knows its page count, and the list must not parse every PDF to render, so
+the count is read once at build time (with pdf.js, the same engine the reader
+uses) and committed. The script fails on an unreadable PDF rather than writing a
+null, because a broken entry should be caught on the machine that made it.
+
+The browser fetches the manifest, then the PDF from `/modules/…`. The two
+catalogues are merged in `src/views/Modules.tsx`: a committed file and a local
+file with the same id are the same document, and **the local one wins**, so a
+developer iterating on a copy in `DATA_DIR/modules` is not shadowed by the
+build's copy. `ModulePdf.source` (`"static" | "disk"`) records which library a row
+came from, and only a `"disk"` row reports its page count back to the server.
+
+On Vercel, `/api/modules` answers `{ "modules": [] }` — the disk library is
+genuinely absent, and the page must not treat that as an error. It merges the
+empty list with the committed catalogue and renders normally.
 
 #### `GET /api/modules`
 
@@ -380,9 +426,9 @@ state. Deleting it costs a re-parse and nothing else.
                  "modifiedAt": 173… } ] }
 ```
 
-Sorted by tag, then title. `id` is the path relative to the library root and is
-what the file route takes. `pages` is `null` until a reader has opened the file
-once.
+The **disk** library only. Sorted by tag, then title. `id` is the path relative
+to the library root and is what the file route takes. `pages` is `null` until a
+reader has opened the file once.
 
 #### `GET /api/modules/:id/file`
 
@@ -399,6 +445,9 @@ application/pdf`, `Content-Disposition: inline`.
 the library uses it for the `12 стр.` label. The write is **first-write-wins**,
 so a later number cannot drift, and it only ever affects a hint.
 
+Only the **disk** library accepts this: a committed file in `public/modules`
+already has its count in the manifest, and that copy is read-only here.
+
 ### Listening audio (static, no API)
 
 Listening audio is **not** an API resource. Recordings ship in
@@ -410,19 +459,19 @@ public/listening/municipal-2025-10-11/listening-1.mp3
 ```
 
 There is deliberately no `/api/listening` route and no upload path. The
-contrast with the PDF library is the point: a developer uploads documents after
-deploy, so those need a server and a persistent volume; a recording is exam
+contrast with the disk PDF library is the point: a developer uploads documents
+after deploy, so those need a server and a persistent volume; a recording is exam
 content that changes only when the paper does, so it belongs in the build next
 to the paper that uses it. `listeningFileUrl()` appends `.mp3`.
 
 Being static also means the audio works in exactly the deployment shape that
-has no volume — which is the Vercel one the beta runs on.
+has no volume — which is the Vercel one the beta runs on. The committed module
+catalogue in `public/modules` follows the same rule for the same reason.
 
 ### Task papers (static, no API)
 
-The downloadable task papers take the same route, for a sharper reason:
-`/api/modules` is a developer-uploaded folder and is empty on Vercel, so a paper
-served from there would 404 for every tester.
+The downloadable task papers take the same route, as build artefacts rather than
+library files:
 
 ```
 public/papers/municipal-2025-10-11.pdf

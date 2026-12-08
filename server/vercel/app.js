@@ -1044,13 +1044,18 @@ route("GET", /^\/api\/admin\/metrics$/, async (req) => {
 /* ---- libraries ---- */
 
 /**
- * The PDF library does not exist in this deployment: it is a folder on a
- * server volume, and there is no volume here. Answering with an empty list
- * keeps the page working instead of showing a connection error for content
- * that is simply not provisioned.
+ * The disk library genuinely does not exist in this deployment: it is a folder
+ * on a server volume, and a Function has no volume. Answering with an empty list
+ * keeps `/api/modules` honest rather than a 500 — but note that the **module
+ * library is not empty here**.
  *
- * Listening audio is *not* in this position: recordings ship in `public/`, so
- * Vercel serves them from the CDN and no API route exists for them at all.
+ * Library material a tester should see is committed under `public/modules`,
+ * catalogued in `public/modules/manifest.json` at build time, and served from
+ * the CDN. The client merges that catalogue with this list (`Modules.tsx`), so
+ * the page works with or without a server folder.
+ *
+ * Listening audio and the branded task papers take the same static route, which
+ * is why neither has an API endpoint at all.
  */
 route("GET", /^\/api\/modules$/, async () => ({ modules: [] }));
 

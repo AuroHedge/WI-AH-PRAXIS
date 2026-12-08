@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BookOpen, FolderOpen } from "lucide-react";
 
-import { ApiError, api } from "../lib/api";
+import { api, listStaticModules } from "../lib/api";
 import type { ModulePdf } from "../lib/api";
 
 import PdfReader from "../components/PdfReader/PdfReader";
@@ -11,16 +11,48 @@ import "./Modules.css";
 /**
  * Module library.
  *
- * Read-only by design. The library is a folder on the server — filename is the
- * title, subfolder chain is the tag — so there is no upload form, no delete
- * button and no admin role anywhere in the product. A file appears here because
- * it exists on disk, and disappears when it is removed.
+ * Read-only by design. There is no upload form, no delete button and no admin
+ * role anywhere in the product.
  *
- * Grouped by tag because that is the only ordering the folder can express: a
- * subfolder reads as a section, and loose files collect under «Без раздела».
+ * Material comes from **two** sources, and the page is where they are merged:
+ *
+ * - `public/modules` — PDFs committed as content, catalogued in
+ *   `public/modules/manifest.json` and served from the CDN. This is the library
+ *   a tester sees on Vercel, where there is no server volume.
+ * - `DATA_DIR/modules` — a developer's own folder, listed by `/api/modules` and
+ *   streamed through it. It is empty on Vercel, and that is normal.
+ *
+ * Both use the same contract — filename is the title, subfolder chain is the
+ * tag — so neither needs special-casing in the list. Grouped by tag because that
+ * is the only ordering a folder can express: a subfolder reads as a section, and
+ * loose files collect under «Без раздела».
  */
 
 const UNTAGGED = "Без раздела";
+
+/**
+ * Merge the two catalogues.
+ *
+ * A committed file and a local file with the same id are the same document, and
+ * the local one is the copy being iterated on — so it wins. Without this, a
+ * developer editing `server/data/modules` would see their work shadowed by the
+ * build's copy.
+ */
+function merge(disk: ModulePdf[], committed: ModulePdf[]): ModulePdf[] {
+  const byId = new Map<string, ModulePdf>();
+
+  for (const module of committed) byId.set(module.id, module);
+  for (const module of disk) byId.set(module.id, module);
+
+  const merged = [...byId.values()];
+
+  merged.sort((a, b) => {
+    if (a.tag !== b.tag) return a.tag.localeCompare(b.tag, "ru");
+    return a.title.localeCompare(b.title, "ru");
+  });
+
+  return merged;
+}
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} Б`;
@@ -35,7 +67,6 @@ function formatBytes(bytes: number) {
 export default function Modules() {
   const [modules, setModules] = useState<ModulePdf[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<ModulePdf | null>(null);
 
   // The library only learns a file's page count by opening it. Report it once
@@ -49,6 +80,10 @@ export default function Modules() {
       list.map((item) => (item.id === module.id ? { ...item, pages } : item))
     );
 
+    // Only the disk library takes reports; a committed file's count is a build
+    // fact from the manifest.
+    if (module.source !== "disk") return;
+
     void api.setModulePages(module.id, pages).catch(() => {
       // A missing hint in the list, nothing more.
     });
@@ -57,20 +92,16 @@ export default function Modules() {
   useEffect(() => {
     let cancelled = false;
 
-    api
-      .listModules()
-      .then(({ modules: list }) => {
-        if (cancelled) return;
-        setModules(list);
-        setLoading(false);
-      })
-      .catch((cause: unknown) => {
-        if (cancelled) return;
-        setError(
-          cause instanceof ApiError ? cause.message : "Не удалось загрузить список"
-        );
-        setLoading(false);
-      });
+    // Both fetches always resolve; a missing disk library is empty, not failed.
+    Promise.all([
+      api.listModules().catch(() => [] as ModulePdf[]),
+      listStaticModules(),
+    ]).then(([disk, committed]) => {
+      if (cancelled) return;
+
+      setModules(merge(disk, committed));
+      setLoading(false);
+    });
 
     return () => {
       cancelled = true;
@@ -107,8 +138,6 @@ export default function Modules() {
 
       {loading ? (
         <p className="modules-empty">Загружаем библиотеку…</p>
-      ) : error ? (
-        <p className="modules-empty">{error}</p>
       ) : modules.length === 0 ? (
         <p className="modules-empty">
           Пока пусто. Материалы появятся здесь, когда их добавят.
@@ -155,6 +184,7 @@ export default function Modules() {
         <PdfReader
           key={open.id}
           id={open.id}
+          source={open.source}
           title={open.title}
           onClose={() => setOpen(null)}
           onPages={(pages) => rememberPages(open, pages)}

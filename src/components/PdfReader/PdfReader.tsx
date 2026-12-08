@@ -12,7 +12,7 @@ import {
   Plus,
 } from "lucide-react";
 
-import { moduleFileUrl } from "../../lib/api";
+import { moduleFileUrl, staticModuleFileUrl } from "../../lib/api";
 import { formatClock, useFocus } from "../../lib/focusStore";
 import { loadPdfJs } from "../../lib/pdf";
 import type { PdfDocument } from "../../lib/pdf";
@@ -46,6 +46,14 @@ const PRELOAD_MARGIN = "600px 0px";
 type Props = {
   id: string;
   title: string;
+  /**
+   * Where the bytes come from. A committed file in `public/modules` is served
+   * statically from the CDN; a developer's disk file is streamed through
+   * `/api/modules/:id/file`. Passed in rather than derived from `id`, because
+   * the same relative path can exist in both libraries and only the caller
+   * knows which one this row came from.
+   */
+  source: "static" | "disk";
   onClose: () => void;
   /**
    * Reports the page count once the file opens. The library caches it so the
@@ -54,7 +62,7 @@ type Props = {
   onPages?: (pages: number) => void;
 };
 
-export default function PdfReader({ id, title, onClose, onPages }: Props) {
+export default function PdfReader({ id, title, source, onClose, onPages }: Props) {
   const [doc, setDoc] = useState<PdfDocument | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pageCount, setPageCount] = useState(0);
@@ -92,10 +100,12 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
     // so `doc`, `page` and `pageCount` already start empty. Resetting them
     // synchronously in an effect would just cascade a second render.
 
+    const url = source === "static" ? staticModuleFileUrl(id) : moduleFileUrl(id);
+
     loadPdfJs()
       .then((pdfjs) =>
         pdfjs.getDocument({
-          url: moduleFileUrl(id),
+          url,
           // Same-origin: the session cookie is enough, and pdf.js would
           // otherwise refuse to fetch without explicit credentials.
           withCredentials: true,
@@ -123,7 +133,7 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, source]);
 
   /* --------------------------------------------------------- fullscreen */
 
@@ -475,7 +485,7 @@ export default function PdfReader({ id, title, onClose, onPages }: Props) {
 
           <a
             className="pdf-btn pdf-download"
-            href={moduleFileUrl(id)}
+            href={source === "static" ? staticModuleFileUrl(id) : moduleFileUrl(id)}
             download={`${title}.pdf`}
             title="Скачать"
             aria-label="Скачать"

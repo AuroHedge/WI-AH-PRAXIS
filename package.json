@@ -14,6 +14,7 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "lint": "eslint .",
     "audit:papers": "node scripts/audit-papers.mjs",
+    "modules:manifest": "node scripts/build-module-manifest.mjs",
     "accounts": "node scripts/create-accounts.mjs",
     "accounts:export": "node scripts/export-accounts.mjs",
     "accounts:import": "node scripts/import-seed-accounts.mjs",

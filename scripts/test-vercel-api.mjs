@@ -224,8 +224,18 @@ console.log("\nserverless API");
 }
 
 {
+  // The disk library does not exist in the serverless shape. The assert is that
+  // the route answers a *list* rather than a 500: the page merges it with the
+  // committed catalogue in `public/modules`, so an empty array is correct, while
+  // anything else would break the Modules page.
   const res = await call("GET", "/api/modules");
-  check("modules → empty list, not an error", res.status === 200 && Array.isArray(res.body?.modules));
+  check(
+    "modules → empty list from the absent disk library, not an error",
+    res.status === 200 &&
+      Array.isArray(res.body?.modules) &&
+      res.body.modules.length === 0,
+    JSON.stringify(res.body)
+  );
 }
 
 /**

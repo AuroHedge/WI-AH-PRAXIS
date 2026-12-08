@@ -13,7 +13,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | ----------------------------------- | ----------- | -------------------------------------------------- |
 | `/login`                            | `Login`     | credentials + live site counters                   |
 | `/dashboard`                        | `Dashboard` | paper progress, per-section progress |
-| `/modules`                          | `Modules`   | PDF library, read-only; files come from the server folder |
+| `/modules`                          | `Modules`   | PDF library, read-only; committed catalogue + disk folder |
 | `/papers`                           | `Papers`    | full variant + section practice grid               |
 | `/paper/:paperId`                   | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
@@ -468,12 +468,31 @@ single-class rule would lose the padding/border overrides).
 ## Modules — the PDF library
 
 `/modules` is course material, not per-account content, and it is **read-only
-for everyone**. The library is a folder on the server: the filename is the title
-and the subfolder chain is the tag (see `docs/operations.md`). There is no
-upload form, no delete button and no admin role anywhere in the product — a file
-appears because it exists on disk.
+for everyone**. There is no upload form, no delete button and no admin role
+anywhere in the product — a file appears because it exists in one of two folders.
 
-- `src/views/Modules.tsx` — the list, grouped by tag, plus the reader host.
+`Modules.tsx` is the **single place the two sources are merged**, and that is the
+part worth knowing here:
+
+| Source | Listed by | File URL | Exists on Vercel |
+| ------ | --------- | -------- | ---------------- |
+| `public/modules` | `listStaticModules()` — fetches `manifest.json` | `/modules/…` (CDN) | yes |
+| `DATA_DIR/modules` | `api.listModules()` — `GET /api/modules` | `/api/modules/:id/file` | no |
+
+Both use the same contract: the filename is the title and the subfolder chain is
+the tag (see `docs/backend.md`). A duplicate id resolves to the **disk** copy, so
+a developer iterating on a local file is not shadowed by the build's copy, and
+`ModulePdf.source` (`"static" | "disk"`) travels with the row so `PdfReader`
+knows which URL to open.
+
+A missing disk library is **not an error**. `/api/modules` returns an empty list
+on Vercel by design, and the page must still render the committed catalogue. If
+both lists are empty it shows the normal «Пока пусто» state; there is no error
+state on this page at all now, because the only remaining failure (the manifest
+not existing) is also a valid state — a checkout with no library.
+
+- `src/views/Modules.tsx` — the list, grouped by tag, the merge, plus the reader
+  host.
 - `src/components/PdfReader/` — the viewer. pdf.js (via `src/lib/pdf.ts`) does
   the parsing and rasterising; **all chrome is hand-built**: toolbar, pager,
   zoom, fit-width, fullscreen, keyboard map and page tracking.

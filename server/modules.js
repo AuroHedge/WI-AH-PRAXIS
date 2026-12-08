@@ -3,20 +3,31 @@ import path from "node:path";
 
 import { config } from "./config.js";
 import { HttpError, readJson, sendJson } from "./http.js";
+import { tagFromId, titleFromFilename } from "./moduleNames.js";
 
 /**
  * Module PDFs — the reading library.
  *
- * The folder *is* the catalogue. A developer drops a PDF into
- * `DATA_DIR/modules` (or a subfolder), and the library lists it:
+ * This server side covers **one** of the library's two sources: the developer's
+ * own folder, `DATA_DIR/modules`, next to SQLite. It is never committed and is
+ * never present on Vercel.
  *
- *   DATA_DIR/modules/Writing — structure.pdf      -> title, no tag
- *   DATA_DIR/modules/Writing/Linking words.pdf    -> title + tag "Writing"
- *   DATA_DIR/modules/Reading/2024/Passage A.pdf   -> title + tag "Reading / 2024"
+ * The other source is `public/modules` — PDFs committed as content, copied into
+ * `dist/` by Vite and served from the CDN. Those need no server at all: the
+ * browser reads `public/modules/manifest.json` (written by
+ * `scripts/build-module-manifest.mjs`) and fetches the file from `/modules/...`.
+ * `src/views/Modules.tsx` merges the two lists, which is the only place the
+ * merge lives.
  *
- * That is the whole contract: filename = title, subfolder chain = tag. There
- * is no upload route and no database table, so there is nothing to keep in
- * sync — adding a file is a file copy, and removing it is a file delete.
+ * Both folders use the same contract — filename = title, subfolder chain = tag
+ * — so a file reads identically wherever it came from:
+ *
+ *   Writing - structure.pdf      -> title, no tag
+ *   Writing/Linking words.pdf    -> title + tag "Writing"
+ *   Reading/2024/Passage A.pdf   -> title + tag "Reading / 2024"
+ *
+ * There is no upload route and no database table, so there is nothing to keep
+ * in sync - adding a file is a file copy, and removing it is a file delete.
  *
  * The library is read-only over HTTP. Listing walks the tree on each request,
  * which is fine at the scale of a course library (tens of files) and means a
@@ -104,20 +115,6 @@ function fromId(id) {
   return { absolute, relative: normalised };
 }
 
-/** `audio_task_2` -> `Audio task 2`; the filename is the title, tidied. */
-function titleFromFilename(filename) {
-  const base = filename.slice(0, -PDF_EXT.length);
-
-  const spaced = base
-    .replace(/[_]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!spaced) return base;
-
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
 /**
  * Walk the library and describe every PDF.
  *
@@ -162,12 +159,11 @@ function scan() {
       }
 
       const segments = relative.split("/");
-      const tag = segments.slice(0, -1).join(" / ");
 
       found.push({
         id: relative,
         title: titleFromFilename(segments[segments.length - 1]),
-        tag,
+        tag: tagFromId(relative),
         bytes: stat.size,
         pages: pageStore.get(relative) ?? null,
         modifiedAt: Math.round(stat.mtimeMs),
@@ -196,15 +192,15 @@ export function listModules() {
  * «24 стр.» instead of making every visitor open the file to find out. One
  * write per file — a second write keeps the first, so the number cannot drift
  * if a browser mis-reports it.
+ *
+ * Only the developer's disk folder is written to. A committed PDF in
+ * `public/modules` carries its page count in the manifest, and that copy is
+ * read-only here anyway.
  */
 export function setModulePages(id, pages) {
   const file = fromId(id);
 
-  if (!file) throw new HttpError(404, "Модуль не найден");
-
-  try {
-    if (!fs.statSync(file.absolute).isFile()) throw new Error("not a file");
-  } catch {
+  if (!file || !isFile(file.absolute)) {
     throw new HttpError(404, "Файл модуля не найден");
   }
 
@@ -216,6 +212,14 @@ export function setModulePages(id, pages) {
 
   pageStore.set(file.relative, safe);
   savePages();
+}
+
+function isFile(absolute) {
+  try {
+    return fs.statSync(absolute).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /**

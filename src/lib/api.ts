@@ -263,9 +263,17 @@ export type AdminMetrics = {
 /**
  * One PDF in the library.
  *
- * The library is a folder on the server: `title` is the filename tidied up and
- * `tag` is the subfolder chain. `id` is the path relative to the library root,
- * which is what the reader requests.
+ * There are two sources and `source` says which one a row came from:
+ *
+ * - `"static"` — committed under `public/modules`, listed in
+ *   `public/modules/manifest.json`, served from the CDN. This is the catalogue
+ *   that exists on Vercel.
+ * - `"disk"` — the developer's `DATA_DIR/modules` folder, listed by
+ *   `/api/modules` and streamed through it. It cannot exist on Vercel, so the UI
+ *   never treats its absence as an error.
+ *
+ * `title` is the filename tidied up and `tag` is the subfolder chain. `id` is the
+ * path relative to the library root, which is what the reader requests.
  */
 export type ModulePdf = {
   id: string;
@@ -274,6 +282,7 @@ export type ModulePdf = {
   bytes: number;
   pages: number | null;
   modifiedAt: number;
+  source: "static" | "disk";
 };
 
 /**
@@ -344,7 +353,18 @@ export const api = {
 
   /* ---- module library ---- */
 
-  listModules: () => request<{ modules: ModulePdf[] }>("/api/modules"),
+  /**
+   * The developer's disk library.
+   *
+   * Empty on Vercel by design — there is no volume — so the caller treats a
+   * failure here as "no disk library", never as a page error. The committed
+   * catalogue is fetched separately by `listStaticModules()`.
+   */
+  listModules: () =>
+    request<{ modules: Array<Omit<ModulePdf, "source">> }>("/api/modules").then(
+      ({ modules }) =>
+        modules.map((module) => ({ ...module, source: "disk" as const }))
+    ),
 
   /**
    * Report a file's page count the first time it is opened.
@@ -407,6 +427,73 @@ export const api = {
 /** Streamed URL for the viewer. Same-origin, so the session cookie applies. */
 export function moduleFileUrl(id: string) {
   return `/api/modules/${encodeURIComponent(id)}/file`;
+}
+
+/**
+ * URL for a module that ships in `public/modules`.
+ *
+ * Two library sources, two URLs, and the difference matters: a PDF committed as
+ * content is a static build artefact (Vite copies `public/` into `dist/`, and
+ * every host serves it, including Vercel's CDN), so it needs no session, no API
+ * route and no volume. Only the developer's disk folder — which cannot exist on
+ * Vercel — goes through `/api/modules/:id/file`.
+ *
+ * `id` is the relative path inside `public/modules`, so each segment is
+ * percent-encoded but the slashes are kept.
+ */
+export function staticModuleFileUrl(id: string) {
+  return `/modules/${id
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")}`;
+}
+
+/**
+ * The committed catalogue.
+ *
+ * Written at build time by `scripts/build-module-manifest.mjs`, because a
+ * static file cannot report its own page count and the list must not parse
+ * every PDF to render. `BASE_URL` keeps it correct under a sub-path deploy.
+ */
+export async function listStaticModules(): Promise<ModulePdf[]> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${import.meta.env.BASE_URL}modules/manifest.json`, {
+      cache: "no-cache",
+    });
+  } catch {
+    return [];
+  }
+
+  // A checkout with no committed catalogue has no manifest, and that is a valid
+  // state - not an error worth showing anyone.
+  if (!response.ok) return [];
+
+  let payload: unknown;
+
+  try {
+    payload = await response.json();
+  } catch {
+    return [];
+  }
+
+  const rows = (payload as { modules?: unknown })?.modules;
+
+  if (!Array.isArray(rows)) return [];
+
+  return rows
+    .filter((row): row is Record<string, unknown> => Boolean(row))
+    .filter((row) => typeof row.id === "string" && row.id.endsWith(".pdf"))
+    .map((row) => ({
+      id: String(row.id),
+      title: typeof row.title === "string" ? row.title : String(row.id),
+      tag: typeof row.tag === "string" ? row.tag : "",
+      bytes: Number(row.bytes) || 0,
+      pages: Number(row.pages) || null,
+      modifiedAt: Number(row.modifiedAt) || 0,
+      source: "static" as const,
+    }));
 }
 
 /**
