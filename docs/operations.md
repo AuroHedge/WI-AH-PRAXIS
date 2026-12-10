@@ -137,6 +137,34 @@ task papers ship the same way. The accounts, sessions and progress rows all live
 in `DATA_DIR/praxis.sqlite`, so the process needs a writable, persistent disk and
 a single long-lived instance.
 
+**`npm run build` empties `dist/` first.** That is fine for everything Vite
+generates, but two folders in `dist/` are *uploaded*, not built: `dist/papers/`
+(the branded task PDFs from `scripts/build-paper-pdfs.py`) and `dist/modules/`
+(the committed module library plus its manifest). Neither is in git — `dist` is
+gitignored — so a plain rebuild deletes them and the papers and modules 404
+until they are copied back.
+
+On a machine that can build, upload the client bundle instead of building on the
+server. Any build of the same commit is byte-identical apart from asset hashes,
+and the server only needs the files the new `index.html` names:
+
+```bash
+scp dist/assets/* dist/index.html dist/theme-boot.js <server>:~/praxis/dist/
+# then delete the previous build's index-*.{js,css} and pdf.min-*.js
+```
+
+If you do build in place, move both folders aside first:
+
+```bash
+mkdir -p /tmp/keep && cp -a dist/papers dist/modules /tmp/keep/
+npm run build
+cp -a /tmp/keep/papers /tmp/keep/modules dist/
+```
+
+A container with a 512 MB memory limit will be OOM-killed part-way through
+`npm ci` or `vite build`, which leaves `node_modules` half-written. Recover with
+`npm install` (it reconciles against the lockfile) rather than a second `npm ci`.
+
 ### Vercel
 
 `vercel.json` builds `dist/` and rewrites every non-API path to `index.html`.
