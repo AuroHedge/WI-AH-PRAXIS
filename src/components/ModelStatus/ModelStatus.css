@@ -57,7 +57,7 @@
 
 .model-num,
 .model-none {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);

@@ -4,11 +4,11 @@ import { createPortal } from "react-dom";
 import notiSound from "../../assets/sfx/notification.mp3";
 
 import {
-    CheckCircle2,
-    AlertTriangle,
+    CheckCircle,
+    Warning,
     XCircle,
     Info,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import { playCue } from "../../lib/uiSound";
 
@@ -129,11 +129,11 @@ export default function Notification({
     switch (type) {
 
         case "success":
-            Icon = CheckCircle2;
+            Icon = CheckCircle;
             break;
 
         case "warning":
-            Icon = AlertTriangle;
+            Icon = Warning;
             break;
 
         case "danger":

@@ -6,7 +6,6 @@ import Router from "./app/Router";
 import "./design/tokens.css";
 import "./design/fonts.css";
 import "./design/typography.css";
-import "./design/glass.css";
 import "./design/stroke.css";
 import "./design/motion.css";
 import "./styles/globals.css";

@@ -40,10 +40,10 @@ layer in front of the API — every API response is `Cache-Control: no-store`.
 | Database         | `node:sqlite` (`DatabaseSync`), WAL mode  | `server/db.js`                           |
 | Auth             | scrypt + opaque session tokens            | `server/crypto.js`, `server/sessions.js` |
 | Analytics        | `@vercel/analytics`                       | `src/app/AnalyticsGate.tsx`, Vercel only  |
-| Icons            | `lucide-react`                            |                                          |
+| Icons            | `@phosphor-icons/react`                   |                                          |
 | Styling          | Hand-written CSS with custom properties   | `src/design/`, no CSS framework           |
 
-There are no runtime dependencies beyond React, React Router and lucide. The
+There are no runtime dependencies beyond React, React Router and Phosphor. The
 backend imports only Node built-ins, which is why it starts instantly and has no
 lockfile of its own.
 

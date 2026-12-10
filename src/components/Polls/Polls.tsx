@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check } from "lucide-react";
+import { Check } from "@phosphor-icons/react";
 
 import { api, ApiError } from "../../lib/api";
 import type { PollAnswers, PollQuestion, Poll } from "../../lib/polls/types";

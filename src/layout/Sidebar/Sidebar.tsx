@@ -1,18 +1,18 @@
 import { useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
+  ArrowLineLeft,
+  ArrowLineRight,
   BookOpen,
   FileText,
   Folder,
-  LayoutDashboard,
-  LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Settings,
+  SquaresFour,
+  SignOut,
+  GearSix,
   Timer,
-  UserRound,
+  UserCircle,
   Users,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import collapseSound from "../../assets/sfx/collapse.mp3";
 import selectSound from "../../assets/sfx/sidebar select.mp3";
@@ -38,7 +38,7 @@ const items = [
   {
     title: "Учебное",
     links: [
-      { to: "/dashboard", label: "Главная", icon: LayoutDashboard },
+      { to: "/dashboard", label: "Главная", icon: SquaresFour },
       { to: "/modules", label: "Модули", icon: Folder },
     ],
   },
@@ -55,7 +55,7 @@ const items = [
   },
   {
     title: "Параметры",
-    links: [{ to: "/settings", label: "Настройки", icon: Settings }],
+    links: [{ to: "/settings", label: "Настройки", icon: GearSix }],
   },
 ];
 
@@ -138,9 +138,9 @@ export default function Sidebar() {
         }}
       >
         {collapsed ? (
-          <PanelLeftOpen size={16} aria-hidden="true" />
+          <ArrowLineRight size={16} aria-hidden="true" />
         ) : (
-          <PanelLeftClose size={16} aria-hidden="true" />
+          <ArrowLineLeft size={16} aria-hidden="true" />
         )}
       </button>
 
@@ -198,7 +198,7 @@ export default function Sidebar() {
           }
         >
           <span className="sidebar-user-avatar" aria-hidden="true">
-            <UserRound size={13} />
+            <UserCircle size={13} />
           </span>
 
           <span className="sidebar-user-name">{user?.username ?? "—"}</span>
@@ -214,7 +214,7 @@ export default function Sidebar() {
           onClick={() => void signOut()}
           aria-label="Выйти из аккаунта"
         >
-          <LogOut size={18} />
+          <SignOut size={18} />
           <span>Выйти</span>
         </button>
       </div>

@@ -9,6 +9,8 @@
   width: min(440px, 100%);
   padding: 40px 32px;
   border-radius: var(--radius-l);
+  background: var(--bg-elevated);
+  border: 1px solid var(--panel-border);
   text-align: center;
   animation: notFoundIn 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }

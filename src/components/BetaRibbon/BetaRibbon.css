@@ -33,8 +33,8 @@
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
   backdrop-filter: blur(14px) saturate(1.4);
   /* A hairline of light along the top edge, the same specular detail the
-     notification cards and the EduXP panel use to read as glass rather than as
-     a tinted rectangle. */
+     notification cards use to read as glass rather than as a tinted
+     rectangle. */
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
   color: var(--ribbon-fg);
   font-family: var(--font-display);

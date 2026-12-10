@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, ExternalLink, LockKeyhole, User } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeSlash,
+  ArrowSquareOut,
+  LockKey,
+  User,
+} from "@phosphor-icons/react";
 
 import { useAuth } from "../auth/context";
 import { useTheme } from "../lib/theme";
@@ -184,7 +191,7 @@ export default function Login() {
               <span className="login-label">Пароль</span>
 
               <span className="login-input-wrap">
-                <LockKeyhole size={15} aria-hidden="true" />
+                <LockKey size={15} aria-hidden="true" />
 
                 <input
                   name="password"
@@ -210,7 +217,7 @@ export default function Login() {
                   aria-label={reveal ? "Скрыть пароль" : "Показать пароль"}
                   tabIndex={-1}
                 >
-                  {reveal ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {reveal ? <EyeSlash size={15} /> : <Eye size={15} />}
                 </button>
               </span>
 
@@ -224,7 +231,7 @@ export default function Login() {
                 <span className="login-label">Повторите пароль</span>
 
                 <span className="login-input-wrap">
-                  <LockKeyhole size={15} aria-hidden="true" />
+                  <LockKey size={15} aria-hidden="true" />
 
                   <input
                     name="confirm"
@@ -305,7 +312,7 @@ export default function Login() {
               rel="noreferrer noopener"
             >
               Telegram
-              <ExternalLink size={12} aria-hidden="true" />
+              <ArrowSquareOut size={12} aria-hidden="true" />
             </a>
           </div>
         </div>

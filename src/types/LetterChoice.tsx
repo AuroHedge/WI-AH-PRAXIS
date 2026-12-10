@@ -41,16 +41,6 @@ export default function LetterChoice({ question, setAnswer }: Props) {
           );
         })}
       </div>
-
-      <p className="letter-choice-hint">
-        {value ? (
-          <>
-            Выбрано: <span className="letter-choice-value">{value}</span>
-          </>
-        ) : (
-          "Нажмите на предложение, которое подходит к пропуску."
-        )}
-      </p>
     </div>
   );
 }

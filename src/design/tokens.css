@@ -26,18 +26,11 @@
   --opri-soft: rgba(var(--opri-rgb), 0.14);
   --opri-border: rgba(var(--opri-rgb), 0.45);
 
-  /* The EduXP panel's amber wash: its flat fill and the blurred glow behind it.
+  /* The EduXP panel's flat amber fill.
 
-     These are separate tokens from `--opri` because the wash and the ink want
-     different ambers in light mode, as the light block explains. In dark mode the
-     brand amber already reads as light behind glass, so the two agree. */
-  --eduxp-wash: rgba(var(--opri-rgb), 0.11);
-  --eduxp-glow: radial-gradient(
-    circle,
-    rgba(var(--opri-rgb), 0.38),
-    rgba(var(--opri-rgb), 0.1) 45%,
-    transparent 70%
-  );
+     A separate token from `--opri-soft` because the fill and the ink want
+     different ambers in light mode, as the light block explains. */
+  --eduxp-fill: rgba(var(--opri-rgb), 0.12);
 
   /* Surfaces */
   --bg: #111114;
@@ -47,28 +40,6 @@
   --panel-bg-hover: rgba(var(--fg-rgb), 0.05);
   --panel-border: rgba(var(--fg-rgb), 0.085);
   --sunken: rgba(0, 0, 0, 0.2);
-  /* The two halves of the glass that sits over the watermark — answer rows,
-     inputs, listening player. `--veil` is its fill, `--veil-blur` is its
-     backdrop blur.
-
-     Both are themed, and the blur matters more than the fill. Measured against
-     the real artwork on a white card (contrast of the darkest mark pixel vs the
-     card, in 0-255 levels):
-
-       mark alone            34.6
-       + fill 0.12           30.6   (the fill costs 4)
-       + fill + blur(10px)   21.9   (the blur costs another 9)
-       fill removed, blur 10 24.9   (dropping the fill entirely buys back 3)
-
-     That is why thinning the fill alone never made the mark read: a backdrop
-     blur smears the mark *before* the fill is composited, so it does most of
-     the erasing. Light mode therefore runs a 3px blur; dark keeps 10px, where
-     the mark is white on dark and survives it. */
-  --veil: 0.165;
-  --veil-blur: 10px;
-  --glass: rgba(var(--fg-rgb), 0.13);
-  --glass-hover: rgba(var(--fg-rgb), 0.16);
-  --glass-border: rgba(var(--fg-rgb), 0.085);
 
   /* Text */
   --text: #fff;
@@ -89,14 +60,9 @@
   --slow: 0.45s;
 
   /* Shadows */
-  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.25);
-  /* Lifted surfaces that sit above the page (toasts, popovers). */
+  /* The only lift in the product: toasts, the level-up card and the pause
+     card. Modules are flat and cast nothing. */
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.28);
-  --shadow-glow: none;
-
-  /* Brand halos. Restrained in light mode, where a blurred glow just smudges. */
-  --glow-accent: 0 0 18px rgba(var(--accent-rgb), 0.3);
-  --glow-amber: 0 0 18px rgba(var(--opri-rgb), 0.22);
 
   /* Semantic */
   --warn: var(--opri);
@@ -154,29 +120,17 @@
   --opri-soft: rgba(var(--opri-rgb), 0.14);
   --opri-border: rgba(var(--opri-rgb), 0.42);
 
-  /* The EduXP wash, light mode. This is the bug this token exists to fix.
+  /* The EduXP fill, light mode.
 
      `--opri` above is a dark gold (#b07d0a, 35% HSL) because it has to be legible
-     as *text* on white. Diluting a dark gold into white at 11% does not produce
+     as *text* on white. Diluting a dark gold into white at ~12% does not produce
      pale gold, it produces olive-grey — the panel goes beige and reads as dirty
      rather than warm. Gold is light; a dark gold at low alpha is greyed ink.
 
-     So the wash takes a lighter amber (#e9c65a, 65% HSL) at a low alpha instead.
-     A dark gold at 11% filled the whole card with olive-grey; a light gold at
-     7% is nearly white with a warmth you feel rather than see, and the corner
-     glow is then the only strong gold — which is what stops a big rectangle from
-     reading as a flat beige slab.
-
-     The glow is dialled right back for the same reason light mode softens
-     `--glow-amber`: a strong blurred halo on a light page is a smudge, not a
-     light. It stays mostly in the corner and never reaches the stats row. */
-  --eduxp-wash: rgba(233, 198, 90, 0.07);
-  --eduxp-glow: radial-gradient(
-    circle,
-    rgba(233, 198, 90, 0.34),
-    rgba(233, 198, 90, 0.09) 42%,
-    transparent 68%
-  );
+     So the fill takes a lighter amber (#e9c65a, 65% HSL) at a low alpha instead:
+     nearly white with a warmth you feel rather than see. Flat, because a
+     gradient at this alpha just looks like a smudge on a white page. */
+  --eduxp-fill: rgba(233, 198, 90, 0.09);
 
   --bg: #f5f4f7;
   --bg-elevated: #fff;
@@ -185,40 +139,14 @@
   --panel-bg-hover: #fff;
   --panel-border: rgba(var(--fg-rgb), 0.11);
   --sunken: rgba(var(--fg-rgb), 0.04);
-  /* See the note on the dark value: the blur, not the fill, is what erases the
-     mark in light mode. */
-  --veil: 0.12;
-  --veil-blur: 3px;
-  /* Light-mode glass is a translucent WHITE veil, never a dark `--fg-rgb` tint.
-     A dark tint at low alpha is what reads as "greyed out" here: the page is
-     `#f5f4f7`, so mixing ink into it dulls it instead of frosting it. White
-     alpha stays white whatever shows through, which is why this is the only
-     form of transparency that works on a light page.
-
-     Alpha is deliberately low so the panel is mostly page, and hover *lifts*
-     (more white) instead of darkening with ink. `#fff` here would be opaque —
-     no transparency at all — and an identical hover value would make the
-     surface look inert. */
-  --glass: rgba(255, 255, 255, 0.24);
-  --glass-hover: rgba(255, 255, 255, 0.5);
-  --glass-border: rgba(var(--fg-rgb), 0.09);
 
   --text: #14111c;
   --text-secondary: rgba(var(--fg-rgb), 0.72);
   --text-muted: rgba(var(--fg-rgb), 0.55);
 
-  --shadow-soft: 0 10px 30px rgba(20, 17, 28, 0.07);
   /* Light mode has no dark backdrop to lift against, so the float shadow is
      softer and wider rather than deeper. */
   --shadow-float: 0 14px 34px rgba(20, 17, 28, 0.12);
-
-  /* Glows read as light, not shadow, so in light mode they keep a zero offset
-     and a tight spread instead of the old downward shadow — a shifted,
-     low-alpha blur just looked like a smudge on white. */
-  --glow-accent: 0 0 0 1px rgba(var(--accent-rgb), 0.14),
-    0 0 20px rgba(var(--accent-rgb), 0.24);
-  --glow-amber: 0 0 0 1px rgba(var(--opri-rgb), 0.18),
-    0 0 20px rgba(var(--opri-rgb), 0.26);
 
   --danger: #c0392b;
   --danger-rgb: 192, 57, 43;

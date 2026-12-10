@@ -137,7 +137,6 @@
   background: var(--accent-soft);
   border-color: var(--accent-border);
   color: var(--text);
-  box-shadow: var(--glow-accent), inset 0 0 0 1px rgba(var(--accent-rgb), 0.12);
 }
 
 /* The short bar sits level with the icon rather than running the full height
@@ -152,7 +151,6 @@
   transform: translateY(-50%);
   border-radius: 0 2px 2px 0;
   background: var(--accent);
-  box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.55);
 }
 
 .sidebar.collapsed .sidebar-item.active::before {
@@ -240,19 +238,11 @@
 
 .sidebar-user.tier-5 .sidebar-user-name {
   color: var(--opri-hover);
-  text-shadow: 0 0 14px rgba(var(--opri-rgb), 0.45);
 }
 
 .sidebar-user.tier-5 .sidebar-user-avatar {
   color: var(--opri-hover);
   border-color: var(--opri-border);
-  box-shadow: var(--glow-amber);
-}
-
-/* On white a blurred halo just smudges, so light mode keeps it tight and
-   relies on the colour shift instead. Same reasoning as the token glows. */
-[data-theme="light"] .sidebar-user.tier-5 .sidebar-user-name {
-  text-shadow: 0 0 0.6px rgba(var(--opri-rgb), 0.5);
 }
 
 /* Rung number. Small and mono, so the rank reads as a fact rather than an

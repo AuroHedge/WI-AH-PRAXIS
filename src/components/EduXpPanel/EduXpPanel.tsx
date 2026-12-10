@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { Flame, Target, Timer } from "lucide-react";
 
 import { useLevels } from "../../lib/levelStore";
 import { EDUXP_NAME, titleFor } from "../../lib/levels";
@@ -14,6 +13,10 @@ import "./EduXpPanel.css";
  * questions a bare rung cannot: where am I, what moved me, and what is next.
  * The numbers are derived from stored counters, never invented for display —
  * a stat the engine would not agree with is worse than no stat.
+ *
+ * The stats carry a word, not an icon. Five pictograms beside five short
+ * labels ("ответов", "минут в фокусе") said the same thing twice and made a
+ * row of numbers look like a settings menu.
  */
 export default function EduXpPanel() {
   const { progress, answered, solved, focusMinutes } = useLevels();
@@ -76,23 +79,17 @@ export default function EduXpPanel() {
       <div className="eduxp-stats">
         <div className="eduxp-stat">
           <span className="eduxp-stat-value">{answered}</span>
-          <span className="eduxp-stat-label">
-            <Target size={12} aria-hidden="true" /> ответов
-          </span>
+          <span className="eduxp-stat-label">ответов</span>
         </div>
 
         <div className="eduxp-stat">
           <span className="eduxp-stat-value">{solved.length}</span>
-          <span className="eduxp-stat-label">
-            <Flame size={12} aria-hidden="true" /> заданий освоено
-          </span>
+          <span className="eduxp-stat-label">заданий освоено</span>
         </div>
 
         <div className="eduxp-stat">
           <span className="eduxp-stat-value">{focusMinutes}</span>
-          <span className="eduxp-stat-label">
-            <Timer size={12} aria-hidden="true" /> минут в фокусе
-          </span>
+          <span className="eduxp-stat-label">минут в фокусе</span>
         </div>
 
         <div className="eduxp-stat">

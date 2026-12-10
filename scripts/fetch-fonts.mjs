@@ -6,8 +6,8 @@
  * @import — the whole type system fell back to system fonts. Self-hosting makes
  * the CSS honest and removes a third-party dependency from the login screen.
  *
- * Inter and Space Grotesk are variable fonts: Google returns the same file for
- * every requested weight, so those collapse into one `font-weight: 400 700`
+ * Montserrat and Space Grotesk are variable fonts: Google returns the same file
+ * for every requested weight, so those collapse into one `font-weight: 400 700`
  * face per subset. DM Mono is static and keeps one face per weight.
  */
 import crypto from "node:crypto";
@@ -28,22 +28,16 @@ const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
 const FAMILIES = [
-  { family: "Inter", weights: [400, 500, 600, 700], slug: "inter" },
+  // The body face. Montserrat was drawn by a Russian designer and ships real
+  // Cyrillic, so one family covers both halves of a bilingual product; that is
+  // why the old Inter + Manrope pair is gone.
+  { family: "Montserrat", weights: [400, 500, 600, 700], slug: "montserrat" },
+  // Display stays Space Grotesk for Latin. It has no Cyrillic subset at all, so
+  // Montserrat is the fallback there too - the same geometric register, so a
+  // Russian heading keeps a voice instead of dropping to the OS UI font.
   { family: "Space Grotesk", weights: [400, 500, 600, 700], slug: "space-grotesk" },
-  // Space Grotesk has no Cyrillic subset at all, so the display stack needed a
-  // real fallback rather than an OS guess. Manrope is a geometric sans in the
-  // same register, is variable, and covers cyrillic.
-  { family: "Manrope", weights: [400, 500, 600, 700], slug: "manrope" },
+  // Timers and tabular counters only.
   { family: "DM Mono", weights: [400, 500], slug: "dm-mono" },
-  // The rank name on the dashboard only. A high-contrast serif is the one
-  // voice in the product that is meant to look inscribed rather than built;
-  // italic 600 is the only cut used, so it is the only one downloaded.
-  {
-    family: "Cormorant Garamond",
-    weights: [600],
-    italics: true,
-    slug: "cormorant-garamond",
-  },
 ];
 
 /** `/* subset *\/ @font-face { … }` blocks, in the order Google emits them. */

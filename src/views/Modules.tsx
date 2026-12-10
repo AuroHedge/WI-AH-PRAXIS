@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, FolderOpen } from "lucide-react";
+import { BookOpen } from "@phosphor-icons/react";
 
 import { api, listStaticModules } from "../lib/api";
 import type { ModulePdf } from "../lib/api";
@@ -145,10 +145,7 @@ export default function Modules() {
       ) : (
         sections.map((section) => (
           <section className="modules-section" key={section.tag}>
-            <h2 className="modules-section-head">
-              <FolderOpen size={13} aria-hidden="true" />
-              {section.tag}
-            </h2>
+            <h2 className="modules-section-head">{section.tag}</h2>
 
             <ul className="modules-list">
               {section.files.map((module) => (

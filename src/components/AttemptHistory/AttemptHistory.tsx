@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ChevronRight, Trash2 } from "lucide-react";
+import { CaretRight, Trash } from "@phosphor-icons/react";
 
 import type { Attempt } from "../../lib/attemptStore";
 import { deleteAttempt } from "../../lib/attemptStore";
@@ -79,7 +79,7 @@ export default function AttemptHistory({ attempts }: Props) {
 
               <span className="attempt-xp">+{attempt.xp} XP</span>
 
-              <ChevronRight
+              <CaretRight
                 className="attempt-chevron"
                 size={13}
                 aria-hidden="true"
@@ -93,7 +93,7 @@ export default function AttemptHistory({ attempts }: Props) {
               aria-label="Удалить попытку"
               title="Удалить попытку"
             >
-              <Trash2 size={13} aria-hidden="true" />
+              <Trash size={13} aria-hidden="true" />
             </button>
           </li>
         );

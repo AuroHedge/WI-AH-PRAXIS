@@ -260,10 +260,10 @@ human-readable name cannot drift apart:
 | `/resources`     | `Канал проекта`, pinned at the top | always visible, never filtered |
 
 The sidebar row is labelled «OPRI» and carries the real Telegram mark
-(`components/TelegramIcon`), not `lucide`'s generic `Send` paper plane: the
+(`components/TelegramIcon`), not an icon set's generic `Send` paper plane: the
 brand mark is a filled disc and redrawing it as an outline would make it a
 different logo. It uses `fill="currentColor"`, so it follows the row's colour
-and hover state like the `lucide` icons around it; in the collapsed rail the
+and hover state like the Phosphor icons around it; in the collapsed rail the
 label gives way and the `title`/`aria-label` carry the full name.
 
 It is deliberately **not** in `resources.ts` alone: that file is a study library,

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, Check, CaretRight, X } from "@phosphor-icons/react";
 
 import { paperById } from "../content";
 import { useAllAttempts } from "../lib/attemptStore";
@@ -281,7 +281,7 @@ export default function PaperReview() {
                         </span>
                       </div>
 
-                      <ChevronRight
+                      <CaretRight
                         className="review-answer-arrow"
                         size={14}
                         aria-hidden="true"

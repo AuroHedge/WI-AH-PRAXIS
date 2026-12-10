@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { ArrowSquareOut } from "@phosphor-icons/react";
 
 import TelegramIcon from "../components/TelegramIcon/TelegramIcon";
 import { resourceGroups } from "../content/resources";
@@ -45,7 +45,7 @@ function ResourceRow({ item }: { item: Resource }) {
           {item.tag ? <span className="resources-tag">{item.tag}</span> : null}
           <span className="resources-host">
             {hostOf(item.url)}
-            <ExternalLink size={12} aria-hidden="true" />
+            <ArrowSquareOut size={12} aria-hidden="true" />
           </span>
         </span>
       </a>

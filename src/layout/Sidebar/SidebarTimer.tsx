@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play } from "@phosphor-icons/react";
 
 import {
   POMODORO,

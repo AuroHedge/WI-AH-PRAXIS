@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { ChevronDown, Plus, Trash2, Send, BarChart3, Lock, Unlock } from "lucide-react";
+import {
+  CaretDown,
+  Plus,
+  Trash,
+  PaperPlaneTilt,
+  ChartBar,
+  Lock,
+  LockOpen,
+} from "@phosphor-icons/react";
 
 import { api, ApiError } from "../../lib/api";
 import type {
@@ -128,7 +136,7 @@ function QuestionEditor({
           aria-label="Удалить вопрос"
           title="Удалить вопрос"
         >
-          <Trash2 size={13} aria-hidden="true" />
+          <Trash size={13} aria-hidden="true" />
         </button>
       </div>
 
@@ -227,7 +235,7 @@ function QuestionEditor({
                 disabled={(question.options ?? []).length <= 2}
                 aria-label="Удалить вариант"
               >
-                <Trash2 size={12} aria-hidden="true" />
+                <Trash size={12} aria-hidden="true" />
               </button>
             </div>
           ))}
@@ -552,7 +560,7 @@ export default function PollAdmin({ accounts }: { accounts: string[] }) {
                     aria-label="Ответы"
                     title="Ответы"
                   >
-                    <BarChart3 size={13} aria-hidden="true" />
+                    <ChartBar size={13} aria-hidden="true" />
                   </button>
 
                   <button
@@ -565,7 +573,7 @@ export default function PollAdmin({ accounts }: { accounts: string[] }) {
                     {poll.closedAt === null ? (
                       <Lock size={13} aria-hidden="true" />
                     ) : (
-                      <Unlock size={13} aria-hidden="true" />
+                      <LockOpen size={13} aria-hidden="true" />
                     )}
                   </button>
 
@@ -576,7 +584,7 @@ export default function PollAdmin({ accounts }: { accounts: string[] }) {
                     aria-label="Удалить"
                     title="Удалить"
                   >
-                    <Trash2 size={13} aria-hidden="true" />
+                    <Trash size={13} aria-hidden="true" />
                   </button>
                 </div>
               </li>
@@ -782,7 +790,7 @@ export default function PollAdmin({ accounts }: { accounts: string[] }) {
           onClick={send}
           disabled={sending || draft.title.trim().length === 0}
         >
-          <Send size={13} aria-hidden="true" />
+          <PaperPlaneTilt size={13} aria-hidden="true" />
           {sending ? "отправляем…" : "отправить"}
         </button>
       </div>
@@ -791,7 +799,7 @@ export default function PollAdmin({ accounts }: { accounts: string[] }) {
 
       <details className="pa-help">
         <summary>
-          <ChevronDown size={12} aria-hidden="true" />
+          <CaretDown size={12} aria-hidden="true" />
           как это работает
         </summary>
         <p>

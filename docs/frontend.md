@@ -232,47 +232,20 @@ purpose — a half-blank paper is not a good paper — but they are not mistakes
 a mostly empty run reporting "11 ошибочных" after one item is answered reads as a
 bug rather than a verdict. `mistakes = wrong − (graded − answered)`.
 
-### Watermark
+### Task card
 
-The OPRI mark is its own layer inside the card, and it stays on screen while a
-long task is scrolled.
+The question card is a single flat sheet: one elevated fill and one hairline
+border. It used to carry a pinned OPRI watermark behind the task text, which
+needed an absolutely positioned overlay, `overflow: clip` to trim the mark at the
+rounded corner, `isolation: isolate` to keep it in the card's stacking context, a
+`ResizeObserver` to decide whether the mark pinned or centred, and translucent
+answer controls so the mark could read through them.
 
-It renders as `.question-mark`, an absolutely positioned overlay at `z-index: 0`
-that fills the card, with the artwork as a **mask** on its `::before`. The card
-gets `overflow: clip` (so the mark is trimmed at the rounded edge instead of
-spilling into the page) and `isolation: isolate` (so it belongs to the card's
-stacking context rather than the page's).
-
-**Pinning.** Sticky can only push an element down, and it is clamped by its
-containing block — which is right on a card taller than the viewport (the mark
-parks mid-screen and travels down the card) and wrong on a shorter one (the
-clamp shoves it into the bottom edge and half-clips it). CSS cannot measure
-itself, so `PaperView` measures the card with a `ResizeObserver` and sets
-`data-mark="pin" | "center"`; the stylesheet switches the `::before` between
-`position: sticky; top: calc(50vh - var(--mark-h) / 2)` and a centred flex item.
-Only the mark's own box is sticky — the overlay stays full-card, so it never
-takes space in the flex column and the header keeps sitting at the padding edge.
-
-**Layer order** is explicit, because the design asks for the mark *between* the
-visual rectangles and the text:
-
-```
-card fill  <  rectangles  <  OPRI mark  <  text  <  controls
-```
-
-The overlay paints above unpositioned block backgrounds by virtue of being
-positioned. Everything that must stay legible is lifted with `position:
-relative` (no `z-index`, so tree order still decides and the overlay — being the
-first child — stays underneath).
-
-Answer controls are **liquid glass** — `.mcq-option`, `.mcq-letter`,
-`.letter-tile`, `.tf-btn`, `.tf-pill`, `.short-input`, `.long-input`,
-`.eh-sentence`, `.transformation-row`, `.correction-row`, `.qp-bank` — using a
-translucent elevated fill plus `backdrop-filter: blur(10px)`. That is how the
-mark reads *through* a control's rectangle without the control needing to be
-split into a fill and a label. Selected states keep the blur rather than
-switching to an opaque fill.
-
+All of that is gone. A brand mark under the words of a reading task competed with
+the thing the page exists for, and every rule above existed only to serve it.
+Removing the mark removed the whole apparatus: the card has no positioning, no
+isolation, no clip, and answer controls take the same flat `var(--sunken)` fill as
+any other input. Selected states add a tint, nothing more.
 
 ## Focus timer
 
@@ -737,11 +710,10 @@ CSS is imported once in `src/main.tsx` in a fixed order:
 
 1. `design/tokens.css` — palettes, radius, motion, semantic colours
 2. `design/typography.css` — font tokens and role classes
-3. `design/glass.css` — the `.glass` utility
-4. `design/stroke.css` — the `.stroke-count` countdown-rule utility
-5. `design/motion.css` — shared easing/keyframes
-6. `styles/globals.css` — reset and base elements
-7. `styles/page.css` — page scaffold, panel grid, bars, metrics
+3. `design/stroke.css` — the `.stroke-count` countdown-rule utility
+4. `design/motion.css` — shared easing/keyframes
+5. `styles/globals.css` — reset and base elements
+6. `styles/page.css` — page scaffold, panel grid, bars, metrics
 
 Component and view stylesheets are imported by their own modules. See
 [design-system.md](design-system.md).

@@ -53,7 +53,7 @@ export default function PaperView() {
 
 import "./PaperCard.css";
 import { Link } from "react-router-dom"; 
-import { ArrowRight, Clock3, Download } from "lucide-react";
+import { ArrowRight, Clock, Download } from "@phosphor-icons/react";
 import type { Paper } from "../../types/paper";
 import { getCombinedStats, loadPaperProgress } from "../../lib/paperStats";
 import { playCue } from "../../lib/uiSound";
@@ -89,7 +89,7 @@ export default function PaperCard({ paper }: Props) {
   } = stats;
 
   return (
-    <div className="paper-card glass">
+    <div className="paper-card">
 
       <div className="paper-header">
         <div>
@@ -100,7 +100,7 @@ export default function PaperCard({ paper }: Props) {
         </div>
 
         <div className="paper-duration">
-          <Clock3 size={16} />
+          <Clock size={16} />
           {paper.duration} мин
         </div>
       </div>

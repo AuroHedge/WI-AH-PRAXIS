@@ -5,7 +5,7 @@ import "./NotFound.css";
 export default function NotFound() {
   return (
     <div className="not-found">
-      <div className="not-found-card glass">
+      <div className="not-found-card">
         <span className="not-found-code">404</span>
 
         <p className="not-found-quote">ЦПМК пока такое не придумал.</p>

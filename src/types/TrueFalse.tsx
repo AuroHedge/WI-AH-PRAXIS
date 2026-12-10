@@ -1,4 +1,4 @@
-import { Check, X } from "lucide-react";
+import { Check, X } from "@phosphor-icons/react";
 
 import type { TrueFalseQuestion } from "../types/paper.ts";
 

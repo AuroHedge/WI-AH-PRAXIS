@@ -6,9 +6,9 @@ import {
   Pause,
   Play,
   Plus,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
+  ArrowCounterClockwise,
+  Trash,
+} from "@phosphor-icons/react";
 
 import {
   FOCUS_PRESETS,
@@ -174,7 +174,7 @@ export default function Focus() {
             </button>
 
             <button type="button" className="focus-btn" onClick={reset}>
-              <RotateCcw size={14} />
+              <ArrowCounterClockwise size={14} />
               Сбросить
             </button>
           </div>
@@ -263,7 +263,7 @@ export default function Focus() {
                     aria-label="Удалить пункт"
                     onClick={() => removeTask(task.id)}
                   >
-                    <Trash2 size={12} />
+                    <Trash size={12} />
                   </button>
                 </li>
               ))}

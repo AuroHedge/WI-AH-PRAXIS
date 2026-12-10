@@ -24,20 +24,19 @@ Defined twice in `src/design/tokens.css`: once on `:root` (dark) and once on
 | `--opri-rgb`      | `196, 154, 43` | `176, 125, 10` |                               |
 | `--opri-soft`     | amber @ 14% | amber @ 14% | timer chips, in-progress states      |
 | `--opri-border`   | amber @ 45% | amber @ 42% |                                      |
-| `--eduxp-wash`    | brand amber @ 11% | `#e9c65a` @ 7% | EduXP panel fill — see below |
+| `--eduxp-fill`    | brand amber @ 12% | `#e9c65a` @ 9% | EduXP panel fill — see below |
 | `--on-accent`     | `#fff`      | `#fff`      | text/icons on a solid brand fill     |
 
 Light mode deliberately pushes both brands harder — the pale variants washed out
 against white, so the purple gains chroma and the amber turns to gold. Do not
 reuse the dark values in light mode.
 
-The EduXP wash is the exception the table makes explicit: it is **not**
+The EduXP fill is the exception the table makes explicit: it is **not**
 `rgba(var(--opri-rgb), a)`. `--opri-rgb` in light mode is a dark gold chosen to
 be legible as *text*, and pouring that into a white panel at low alpha produces
-olive-grey, not pale gold — the card goes beige and reads as dirty. The wash
+olive-grey, not pale gold — the card goes beige and reads as dirty. The fill
 therefore has its own lighter amber (`#e9c65a`, 65% HSL) and a lower alpha, so
-the panel stays near-white and the corner glow is what carries the colour. In
-dark mode the two coincide, and the wash is the brand amber as before.
+the panel stays near-white. In dark mode the two coincide.
 
 ### Foreground and surfaces
 
@@ -60,8 +59,7 @@ that way flips automatically. Hairlines, hover fills, inert borders and inert
 text all follow this pattern.
 
 `--elevated-rgb` exists specifically for surfaces that need translucency over
-content — the sticky paper top sheet, notification toasts and the glass answer
-controls.
+content — the sticky paper top sheet and notification toasts.
 
 ### Colour rules
 
@@ -78,9 +76,8 @@ fill, heading, chip, value and CTA all switch together — while the paper and
 sections modules are purple. A module that mixes them reads as two modules
 stapled together.
 
-The EduXP module is amber *and* glass. That is not a mix of colours — the glass
-is a fill treatment, and its corner glow is the same amber at low alpha. See
-[Surfaces](#surfaces).
+The EduXP module is amber end to end — border, fill, heading and values all
+switch together. See [Surfaces](#surfaces).
 
 Elsewhere amber is ordinary interface colour, so the rule does not force it out.
 The paper view's `CheckPanel` is amber throughout, including its primary CTA,
@@ -101,26 +98,25 @@ a run is checked, when the keys are already on screen.
 | `--success`    | `#4ade80` | `#1a7f4b` |
 | `--warn`       | = `--opri` | = `--opri` |
 
-### Glows
+### Shadows
 
 ```
---glow-accent: 0 0 18px rgba(var(--accent-rgb), 0.3);   /* dark */
---glow-accent: 0 6px 18px rgba(var(--accent-rgb), 0.14); /* light */
---glow-amber:  0 0 18px rgba(var(--opri-rgb), 0.22);     /* dark */
---glow-amber:  0 6px 18px rgba(var(--opri-rgb), 0.12);   /* light */
+--shadow-float: 0 12px 32px rgba(0,0,0,.28);  /* dark */
+--shadow-float: 0 14px 34px rgba(20,17,28,.12); /* light */
 ```
 
-Used sparingly: the sidebar active pill, the saved-bookmark chip, notification
-variants, the sticky paper top sheet, and the navigator dot glows. Light mode
-uses a downward shadow rather than a blurred halo, because a blurred glow on
-white just smudges.
+One shadow, for things that actually leave the page plane: the notification
+stack and the pause card. No module floats and no module glows. `--glow-accent`,
+`--glow-amber` and `--shadow-glow` were removed along with every consumer —
+sidebar active pill, saved bookmark chip, paper header, top-tier name. Emphasis
+is colour, weight and a 1px border; a white page carrying four amber halos is
+not emphasis, it is noise.
 
 ### Other tokens
 
 ```
 --radius-s: 10px; --radius-m: 14px; --radius-l: 18px; --radius-xl: 24px;
 --fast: .18s;     --normal: .28s;    --slow: .45s;
---shadow-soft: 0 10px 30px rgba(0,0,0,.25);   /* dark */
 --scrim: rgba(10, 9, 14, .55);                /* dark; below any full-page modal */
 --scrim-blur: 18px;                           /* the pause overlay's frost, 20px in light */
 --ribbon-h: 30px;                             /* beta ribbon, see below */
@@ -152,7 +148,7 @@ alpha belongs in `tokens.css` with the two palettes; the blur does not.
 The ribbon is `position: fixed; top: 0; z-index: 500` and the shell reserves its
 height (`--ribbon-h`). **Nothing sticky may use `top: 0`** — offset it by
 `var(--ribbon-h)` instead, or the surface slides under the ribbon. The paper
-navigator, the sticky paper top sheet and the pinned watermark all follow this.
+navigator and the sticky paper top sheet both follow this.
 At ≤560px the token drops to 27px and the strip's type shrinks with it.
 
 ## Typography
@@ -163,23 +159,27 @@ blocks themselves live in `src/design/fonts.css` and the woff2 files in
 
 | Token          | Family         | Use                                             |
 | -------------- | -------------- | ----------------------------------------------- |
-| `--font-ui`    | Inter          | body copy, prompts, answers, form fields        |
-| `--font-display` | Space Grotesk → Manrope | headings, nav, buttons, panel titles, UI chrome |
+| `--font-ui`    | Montserrat     | body copy, prompts, answers, form fields        |
+| `--font-display` | Space Grotesk → Montserrat | headings, nav, buttons, panel titles, UI chrome |
 | `--font-mono`  | DM Mono        | timers and tabular counters **only**             |
-| `--font-rank`  | Cormorant Garamond (italic 600) | the Latin rank name in the EduXP panel **only** |
 
 The DM Mono restriction is real: it is the "instrument" face, and using it for
 anything but clocks and counters makes the interface read like a dashboard demo.
 Numeric chrome uses `font-variant-numeric: tabular-nums` so digits do not jitter.
+Words — labels, statuses, captions, even the Latin rank name — belong to
+`--font-ui`; a status set in mono is the specific tell of a generated dashboard.
 
-`--font-rank` is the one serif in the product and it has exactly one job: the
-rank word (`Tiro`, `Peritus`, …) under the level number on the dashboard. A rank
-is a title rather than a reading, so it gets an inscribed voice; setting anything
-else in Cormorant would dissolve the contrast that makes the rank feel earned.
-Only the italic 600 cut is downloaded (three subsets, ≈57 KB), added to
-`scripts/fetch-fonts.mjs` with `italics: true` so the generator keeps producing
-it. The token's fallback is a **system serif**, not the display face — a missing
-webfont should lose the voice, not silently borrow the wrong one.
+Montserrat is the body face because the interface is Russian first: it was drawn
+with Cyrillic as a first-class script rather than a later addition, so body text
+and display text share one skeleton instead of splitting into "Latin letterforms
+with borrowed Cyrillic". It is variable, and the only family here with native
+Cyrillic, which is why nothing needs a system fallback.
+
+Earlier revisions used Inter for body, Manrope as the Cyrillic display fallback,
+and Cormorant Garamond for the rank word. All three are gone. Inter and Manrope
+were neutral-but-anonymous; Cormorant set one dashboard word in an inscribed
+serif that the rest of the product never earned. The rank now uses the display
+face like every other title.
 
 ### Self-hosted fonts
 
@@ -192,18 +192,18 @@ The woff2 files are committed under `src/assets/fonts/` and regenerated with
 - the login screen should not call a third party just to render.
 
 Only `latin`, `latin-ext` and `cyrillic` subsets ship (English content, Russian
-UI, accented names in passages). Inter, Space Grotesk and Manrope are variable
+UI, accented names in passages). Montserrat and Space Grotesk are variable
 fonts, so each subset is one file with `font-weight: 400 700` rather than four
 copies. DM Mono is static and keeps 400 and 500. Browsers only fetch the subsets
-a page actually needs, so Manrope's latin file is normally never requested.
+a page actually needs.
 
 ### Cyrillic display fallback
 
 Space Grotesk ships **no Cyrillic subset at all**. `--font-display` therefore
-names **Manrope** second: a geometric sans in the same register, variable, with
-real Cyrillic coverage (~14 KB). Latin still resolves to Space Grotesk because
-its `unicode-range` claims those glyphs first, so the fallback costs nothing on
-English text.
+names **Montserrat** second: same register, variable, real Cyrillic coverage.
+Latin still resolves to Space Grotesk because its `unicode-range` claims those
+glyphs first, so the fallback costs nothing on English text and Cyrillic
+headings land in the body face's own family rather than an unrelated sans.
 
 Two wrong answers came before this, both worth remembering:
 
@@ -213,9 +213,6 @@ Two wrong answers came before this, both worth remembering:
 - falling back to **`system-ui`** made it platform-dependent (Segoe UI on
   Windows, SF on macOS), which is not a design decision, just whatever the OS
   happens to ship.
-
-`--font-ui` still starts with Inter: that is the intended body face, not a
-fallback.
 
 ## Surfaces
 
@@ -227,73 +224,34 @@ Two documented exceptions, where translucency earns its keep:
 
 1. **Sticky paper top sheet** (`.paper-view .paper-top`) — the test header plus
    the checked-result strip, floating over long scrolling passages, so it uses
-   `rgba(var(--elevated-rgb), …)` + `backdrop-filter: blur() saturate()` and a
-   soft amber glow.
+   `rgba(var(--elevated-rgb), …)` + `backdrop-filter: blur() saturate()`. It
+   carries no halo: the blur is doing the separation, and an amber glow around a
+   sticky bar reads as a highlighter rather than a sheet.
 2. **Notifications** (`.notification`) — stack over arbitrary page content, so
    they use the same recipe plus a per-variant tinted border and halo.
 
-A third, narrower case: **answer controls inside a task** (`.mcq-option`,
+A third case used to exist: **answer controls inside a task** (`.mcq-option`,
 `.multi-option`, `.letter-tile`, `.tf-pill`, `.short-input`, `.long-input`,
 `.eh-sentence`, `.transformation-row`, `.correction-row`, `.match-row`,
-`.choice-gap-option`, `.task-context`, `.qp-bank`) are liquid glass —
+`.choice-gap-option`, `.task-context`, `.qp-bank`) were liquid glass —
 `rgba(var(--elevated-rgb), var(--veil))` plus
-`blur(var(--veil-blur)) saturate(1.15)`. The reason is the watermark: a solid
-control punches an opaque hole through the OPRI mark behind it, so the controls
-let it read through. The fill has been walked on purpose — `0.55`, `0.34`, `0.26`,
-`0.2`, back up to `0.24`, `0.21`, and now `var(--veil)`, because at `0.2` the
-hairline border around an otherwise transparent row read as a hole in the card,
-`0.24` was a touch too opaque over the mark, and `0.21` still read as a box on
-the lighter themes. Legibility is held by the blur, not the fill. This applies
-only inside `.paper-view`; it is not a general "make inputs glassy" rule.
+`blur(var(--veil-blur)) saturate(1.15)`. The only reason was the watermark: a
+solid control punched an opaque hole through the OPRI mark behind it, so the
+controls let it read through, and the alpha was walked through seven values
+chasing the point where the hairline border stopped looking like a hole.
 
-The glass has **two** themed knobs, `--veil` (fill) and `--veil-blur` (backdrop
-blur):
+The watermark is gone, so the glass went with it. Those controls now take
+`var(--sunken)`, the same flat inset fill as every other input, and
+`--veil` / `--veil-blur` no longer exist. Selected states add a tint; they never
+had to do anything else once there was no artwork underneath.
 
-|                    | dark    | light  |
-| ------------------ | ------- | ------ |
-| `--veil`           | `0.165` | `0.12` |
-| `--veil-blur`      | `10px`  | `3px`  |
-
-The alpha is themed because it is two different optical things. Over a dark card
-the veil is dark and the mark is white, so it separates the mark from the card;
-over a white card the veil is white *and the mark is near-black*, so the same
-alpha drags the already-faint artwork toward the paper.
-
-But the fill is the **lesser** half. Measured against the real artwork on a white
-card — contrast between the darkest mark pixel and the card, in 0–255 levels:
-
-| treatment                        | contrast |
-| -------------------------------- | -------- |
-| mark alone, no glass             | 34.6     |
-| + fill `0.12`, no blur           | 30.6     |
-| + fill `0.12` + `blur(10px)`     | **21.9** |
-| fill removed, `blur(10px)`       | 24.9     |
-
-A backdrop blur is applied to the backdrop *before* the fill is composited, so it
-smears the mark directly and does most of the erasing. Dropping the fill to zero
-buys back only 3 levels; dropping the blur to `3px` buys back all 9. That is why
-thinning the fill alone never made the mark read in light mode — the blur was the
-thing hiding it. Dark keeps `10px` because a white mark on a dark card survives
-it.
-
-Both tokens are the knobs for "the mark is hard to see under a control". The
-mark's own opacity is fixed per theme in `PaperView.css` and deliberately not
-touched by that request: making the glass more transparent thins the glass, it
-does not strengthen the watermark.
-
-The grouped task contexts (`.task-context`) and the matching/cloze rows are on
-the same list: a reading passage sits directly over the mark, and a solid box
-under it would cut the artwork in half. Selected states stay on the list too —
-`is-selected` adds a tint, never an opaque fill, or checking an option would
-punch the hole back open.
-
-A fourth exception: the **EduXP panel** (`.panel.eduxp-panel`), the dashboard's
-one glass module. It uses the `--eduxp-wash` fill (above), a hairline top
-highlight, one soft radial in a corner behind the content (also a token,
-`--eduxp-glow`, because its colours differ per theme), and
-`blur(22px) saturate(1.35)`. The glass gives it depth without introducing a
-second colour. It is the only glass *module*; every other rectangular module
-stays solid, and the paper and section cards on the same page stay purple.
+A fourth example was the **EduXP panel**, the dashboard's one glass module:
+`--eduxp-wash` fill, a hairline top highlight, a corner radial (`--eduxp-glow`)
+and `blur(22px) saturate(1.35)`. It was the last gradient module in the product
+and it is now flat like the rest — one fill token, `--eduxp-fill`, no blur, no
+shadow, no pseudo-element. The claim that it "gave depth without introducing a
+second colour" was not worth the inconsistency of one module glowing while
+every neighbouring panel stayed solid.
 
 The dashboard carried a second glass card, the focus timer (`.dash-focus`), until
 it was removed: the countdown is already in the sidebar rail on every page and
@@ -313,41 +271,42 @@ would show through its own text. The overlay sits at `z-index: 490`: above the
 reader, the paper and the notification stack, but **below the release ribbon**
 (500), which must stay readable everywhere.
 
-### Glows
+### Shadows
 
-There are exactly two glow tokens, and they are tokens rather than literal
-`box-shadow`s so light mode can restate them:
+There is one shadow token, and it is a shadow rather than a glow so light mode
+can restate it:
 
-| Token            | Dark                                   | Light |
-| ---------------- | -------------------------------------- | ----- |
-| `--glow-accent`  | `0 0 18px` accent @ 30%                | hairline ring + `0 0 20px` accent @ 24% |
-| `--glow-amber`   | `0 0 18px` amber @ 22%                 | hairline ring + `0 0 20px` amber @ 26% |
-| `--shadow-float` | `0 12px 32px` black @ 28%              | `0 6px 20px` ink @ 12% |
+| Token            | Dark                      | Light |
+| ---------------- | ------------------------- | ----- |
+| `--shadow-float` | `0 12px 32px` black @ 28% | `0 6px 20px` ink @ 12% |
 
-Light mode originally reused the dark glow with a downward offset and half the
-alpha. Nothing about that reads as light on a white page — it looks like a
-smudge — which is why the light values were re-tuned to a zero-offset halo plus
-a 1px tinted ring. **Any new glow must be added to both theme blocks**; a
-literal `box-shadow` with a dark-theme alpha will be invisible in light mode.
+It exists for things that genuinely leave the page plane — the notification
+stack and the pause card — and nothing else. Rectangular modules do not float,
+so they do not cast.
 
-`.glass` exists as a utility but is only applied where translucency is intended.
-Do not reach for it as a general card style.
+`--glow-accent`, `--glow-amber` and `--shadow-glow` were removed. Glows were
+being used as emphasis on nav state, bookmark state, the paper header and the
+top tier's name, which meant a white page carried several soft amber halos and
+every one of them read as a mistake. Emphasis is colour, weight and a 1px border
+now; if a state needs more than that, the state is wrong.
 
-Two rules keep it from leaking into surfaces that are meant to be opaque:
+There used to be a `.glass` utility — a translucent fill, a hairline and a
+`--glass-fill` variable that hover repointed. It is gone, and so are
+`--glass`, `--glass-hover` and `--glass-border`. Once the watermark and the
+answer controls moved to flat fills, the only remaining consumers were the paper
+navigator, the paper card, the question card, the pause card and the 404 card,
+and every one of them already declared its own opaque `background` to override
+it. The utility was a trap with no users: a class that did nothing on the
+surfaces that carried it, and would turn any new surface translucent by
+accident. Give a component its fill directly.
 
-- The base rule is written as `:where(.glass)`, which contributes no
-  specificity, so any component that declares its own `background` wins. The
-  question card, `.paper-card` and the pause overlay carry `.glass` but must
-  stay opaque, and that is what makes them win.
-- Hover repoints a `--glass-fill` variable instead of restating `background`.
-  A `.glass:hover { background: … }` rule both outranks those component fills
-  *and* fires for an ancestor while the pointer is over a child — which turned
-  the whole question card translucent whenever the cursor crossed an answer row.
+The two genuine glass surfaces are inline, not utility classes, because each has
+a reason the other does not:
 
-Light-mode `--glass` is a translucent **white** veil, never a dark `--fg-rgb`
-tint: the page is `#f5f4f7`, so mixing ink into it dulls it instead of frosting
-it, and the result reads as "greyed out". Hover *lifts* (more white) rather than
-darkening.
+- `.paper-top` (the sticky paper sheet) — content really does scroll underneath,
+  so `blur(18px) saturate(1.5)` smears it;
+- `.notification` (the toast stack) — floats over arbitrary page content, same
+  reason, plus `--shadow-float`.
 
 ## The countdown rule
 
@@ -468,82 +427,26 @@ The exports carry a lot of empty canvas. Full logos are trimmed with
 dot of the "i" in praxis disappears — that exact regression happened once.
 
 The OPRI partner mark (`src/assets/opri site.svg`, amber, works on both themes)
-appears as a credit, not a brand. It has exactly three placements:
+appears as a credit, not a brand. It has exactly two placements:
 
 | Where                     | Class                 | Treatment |
 | ------------------------- | --------------------- | --------- |
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
-| Inside the question card  | `.question-mark`      | mask of the mark: 12% of `--text` on dark, 14.5% on light |
 
 On the login screen the credit line also carries the project's Telegram channel
 (`login-partner-channel`, muted, pushed to the right edge with an external-link
 glyph). The mark stays a credit; the channel is the only outbound link on the
 signed-out screen and the URL lives in `content/links.ts`, never inline.
 
-The card watermark is a **mask inside its own overlay layer**, not an `<img>`
-and not a background on the card. `.question-mark` is an absolutely positioned
-`inset: 0` layer, so it takes no space in the card's flex column, and the
-artwork is a `mask` on its `::before`. `width: var(--mark-w)` with
-`aspect-ratio: 1196 / 242` keeps the mark proportional, and
-`--mark-w: min(clamp(300px, 40vw, 620px), 84vw)` keeps it legible on a wide
-display (a fixed pixel width made it a postage stamp) without letting it touch
-the card's padding on a phone.
-
-**Pinning is a measured decision, not a CSS trick.** Sticky can only push an
-element *down* and is clamped by its containing block: on a card taller than the
-viewport that parks the mark mid-screen and walks it down the task, which is what
-a watermark should do; on a shorter card the clamp shoves it into the bottom edge
-and half-clips it. CSS cannot ask an element its own height without first
-collapsing it to a definite one, so `PaperView` measures the card with a
-`ResizeObserver` and writes `data-mark="pin" | "center"`:
-
-```css
-.question-card[data-mark="pin"] .question-mark::before {
-  position: sticky;
-  /* --mark-h = --mark-w / 4.942. The visible viewport starts under the beta
-     ribbon, so the centre line moves down by half its height. */
-  top: calc(50vh + var(--ribbon-h) / 2 - var(--mark-h) / 2);
-}
-
-.question-card[data-mark="center"] .question-mark {
-  align-items: center;
-}
-```
-
-`overflow: clip` on the card trims the mark at the rounded edge — `clip` and not
-`hidden`, because `hidden` would create a scrollport and break sticky.
-
-Layering is the other subtle part, and it is deliberately *three* bands rather
-than "behind everything":
-
-```
-card fill  <  rectangles  <  OPRI mark  <  text  <  controls
-```
-
-The overlay is `z-index: 0` as a positioned layer, which already puts it above
-every unpositioned block's background (card fills, banners, banks). Everything
-that must stay legible gets `position: relative` with **no** `z-index`, so tree
-order still decides and the overlay — being the card's first child — stays
-underneath. The card keeps `isolation: isolate` so the mark belongs to its
-stacking context rather than the page's.
-
-Colour comes from `background-color: var(--text)`, so the theme supplies the ink:
-white on the dark card, near-black on the white one. Opacity is lightly themed —
-`0.12` on dark, `0.145` on light — because a near-black mark under white veils
-loses a little more contrast than a white mark under dark ones. The artwork is
-the same either way.
-
-That number is **not** the knob for "the watermark is hard to see under a
-control". If a surface hides the mark, the surface's fill is what moves — that is
-`--veil`, the glass above it. Raising the mark's opacity instead makes the
-watermark itself heavier everywhere, which is a different change and not what
-was asked for. The source artwork is amber and its canvas was trimmed to
-`viewBox="44 238 1196 242"` so it fills the mask box.
-
-Answer controls over the mark are liquid glass (see
-[Surfaces](#surfaces)): that is how the mark reads *through* a control's
-rectangle without the control needing to be split into a fill and a label.
+There used to be a third placement: a large masked watermark inside every
+question card, pinned with a `ResizeObserver` and stacked in a four-band
+z-order under the text. It was removed. On a page whose whole job is reading a
+task, a brand mark under the words is decoration competing with the content, and
+every downstream cost — the `isolation`, the `overflow: clip`, the sticky
+measurement, the translucent answer controls that existed only to let the mark
+read through — existed to serve it. Removing the mark deleted all of that at
+once, and the card is now a plain sheet: one fill, one hairline, no layering.
 
 ## Motion
 

@@ -4,29 +4,26 @@
    The @font-face blocks live in fonts.css and are self-hosted — the
    production CSP forbids third-party stylesheets and fonts.
 
-   Inter      — body copy, prompts, answer text
-   Space Grotesk — headings, navigation, tiles,
-                  buttons, numeric chrome (latin only)
-   Manrope    — the Cyrillic half of the display stack
-   DM Mono    — timer and tabular counters
-   Cormorant Garamond — the rank name on the dashboard, italic 600 only
+   Montserrat  — body copy, prompts, answer text, and the Cyrillic
+                 half of every display heading
+   Space Grotesk — Latin headings, navigation, tiles, buttons
+   DM Mono     — timers and tabular counters, nothing else
+
+   Two families plus one mono. Montserrat was drawn by a Russian
+   designer and has a real Cyrillic set, which is why it is the body
+   face *and* the display fallback: a bilingual product needs no
+   second sans, and every "similar Cyrillic fallback" bolt-on ends up
+   drifting in weight and width from the Latin face it stands in for.
    --------------------------------------------- */
 
 :root {
-  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Space Grotesk ships no Cyrillic subset, so Russian headings used to land on
-     Inter — the body face — and the display/body contrast quietly disappeared.
-     Manrope is the same geometric register, has real Cyrillic, and is variable,
-     so the fallback keeps a voice of its own instead of degrading to the OS UI
-     font. Latin still resolves to Space Grotesk: its unicode-range claims those
-     glyphs, so Manrope's latin file is never even downloaded. */
-  --font-display: "Space Grotesk", "Manrope", system-ui, -apple-system, sans-serif;
+  --font-ui: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Space Grotesk ships no Cyrillic subset, so Russian headings land on
+     Montserrat — the same geometric register, at the same weight, so the
+     display/body contrast survives a language switch instead of collapsing
+     into the OS UI font. */
+  --font-display: "Space Grotesk", "Montserrat", system-ui, -apple-system, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
-  /* One job: the Latin rank name in the EduXP panel. A high-contrast serif read
-     as inscribed rather than built, which is the point of a rank. Italic 600 is
-     the only cut downloaded, so this token implies the style; anything else set
-     in it falls back to a system serif, not to the display face. */
-  --font-rank: "Cormorant Garamond", "Times New Roman", Georgia, serif;
 }
 
 html {
@@ -67,7 +64,9 @@ h4 {
   letter-spacing: -0.005em;
 }
 
-/* Numbers, codes and exam metadata align in columns */
+/* Numbers, codes and exam metadata align in columns. This is the mono face's
+   whole job — a timer, a score, a page count. Anything that is words belongs
+   to the body face, however numeric it looks. */
 .mono,
 .timer,
 .progress-text {

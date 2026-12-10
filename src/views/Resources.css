@@ -174,7 +174,7 @@
 }
 
 .resources-tag {
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 10px;
   color: var(--text-muted);
   white-space: nowrap;
@@ -184,7 +184,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 10.5px;
   color: var(--text-muted);
   white-space: nowrap;

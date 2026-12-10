@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@phosphor-icons/react";
 
 import type { Paper, PaperSection } from "../../types/paper";
 import { getPracticeStats, practiceStorageId } from "../../lib/paperStats";

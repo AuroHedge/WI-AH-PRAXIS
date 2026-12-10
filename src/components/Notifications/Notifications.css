@@ -48,34 +48,29 @@
   pointer-events: none;
 }
 
-/* Per-variant tint. The glow is wider and stronger than the dark-theme version
-   it replaces: on a white page a 22px halo at 10% is invisible, so the light
-   theme would show no accent at all. */
+/* Per-variant tint, carried by the border and the icon/progress colour only.
+   These cards used to add a coloured halo on top of the float shadow; four glow
+   colours on a white page made the stack look lit from behind. */
 .notification.success {
   border-color: rgba(var(--success-rgb), 0.35);
-  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--success-rgb), 0.18);
 }
 
 .notification.warning {
   border-color: rgba(var(--opri-rgb), 0.4);
-  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--opri-rgb), 0.22);
 }
 
 .notification.danger {
   border-color: rgba(var(--danger-rgb), 0.35);
-  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--danger-rgb), 0.18);
 }
 
 .notification.info {
   border-color: rgba(var(--accent-rgb), 0.4);
-  box-shadow: var(--shadow-float), 0 0 26px rgba(var(--accent-rgb), 0.2);
 }
 
 /* An award is amber across the card; the confetti does the celebrating, so the
    card only needs to agree with it. */
 .notification.has-confetti {
   border-color: rgba(var(--opri-rgb), 0.5);
-  box-shadow: var(--shadow-float), 0 0 30px rgba(var(--opri-rgb), 0.26);
 }
 
 .notification.show {

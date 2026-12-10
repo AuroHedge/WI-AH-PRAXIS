@@ -16,11 +16,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: radial-gradient(
-    circle at 50% 46%,
-    rgba(var(--opri-rgb), 0.16),
-    rgba(0, 0, 0, 0.62) 58%
-  );
+  background: var(--scrim);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   animation: levelUpScrim 0.28s ease forwards;
@@ -34,9 +30,8 @@
   padding: 30px 46px 26px;
   border-radius: var(--radius-xl);
   border: 1px solid var(--opri-border);
-  background: rgba(var(--elevated-rgb), 0.92);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42),
-    0 0 46px rgba(var(--opri-rgb), 0.22);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-float);
   text-align: center;
   animation: levelUpCard 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }

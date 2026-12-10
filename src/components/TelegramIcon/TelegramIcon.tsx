@@ -1,13 +1,13 @@
 /**
  * The Telegram mark.
  *
- * `lucide-react` carries no brand icons, and its `Send` paper plane is the
- * generic "send" glyph rather than this one, so the real mark lives here as a
- * single path. Filled rather than stroked on purpose: the brand mark is a solid
- * disc, and redrawing it as an outline would make it a different logo.
+ * No icon set carries brand icons, and the generic "send" paper plane is a
+ * different pictogram, so the real mark lives here as a single path. Filled
+ * rather than stroked on purpose: the brand mark is a solid disc, and redrawing
+ * it as an outline would make it a different logo.
  *
  * `fill="currentColor"` means it inherits the link's colour and hover state
- * like every `lucide` icon beside it, so no per-state styling is needed.
+ * like every icon beside it, so no per-state styling is needed.
  */
 
 type Props = {

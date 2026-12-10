@@ -1,5 +1,10 @@
 import { useRef, useState } from "react";
-import { Pause, Play, RotateCcw, Volume2 } from "lucide-react";
+import {
+  Pause,
+  Play,
+  ArrowCounterClockwise,
+  SpeakerHigh,
+} from "@phosphor-icons/react";
 
 import { listeningFileUrl } from "../../lib/api";
 
@@ -56,7 +61,7 @@ export default function ListeningPlayer({ file, label }: Props) {
   if (missing) {
     return (
       <div className="listening-empty" role="note">
-        <Volume2 size={16} aria-hidden="true" />
+        <SpeakerHigh size={16} aria-hidden="true" />
         <div>
           <strong>{label ?? "Аудиозапись"}</strong>
           <span>
@@ -120,7 +125,7 @@ export default function ListeningPlayer({ file, label }: Props) {
 
       <div className="listening-head">
         <span className="listening-mark" aria-hidden="true">
-          <Volume2 size={15} />
+          <SpeakerHigh size={15} />
         </span>
 
         <div className="listening-heading">
@@ -150,7 +155,7 @@ export default function ListeningPlayer({ file, label }: Props) {
           aria-label="С начала"
           title="С начала"
         >
-          <RotateCcw size={14} />
+          <ArrowCounterClockwise size={14} />
         </button>
 
         <input

@@ -26,7 +26,7 @@ proctored exam**: answer keys ship in the client bundle by design.
 | `docs/frontend.md` | Routes, shell, paper view, state ownership |
 | `docs/backend.md` | Sessions, hashing, throttling, validation |
 | `docs/operations.md` | Deployment, Vercel routing, TLS, CSP, backups |
-| `docs/design-system.md` | Tokens, glass, watermark, motion rules |
+| `docs/design-system.md` | Tokens, surfaces, type, motion rules |
 | `docs/content.md` | How a paper is authored |
 | `docs/contributing.md` | Gates, conventions, **Known gaps** |
 
@@ -67,7 +67,7 @@ Work through these, but follow the code rather than this list.
    changes revoking other sessions, deletion, the committed hash seed.
 5. **Vercel deployment traps** (see below — these have bitten before).
 6. **Design-system compliance.** One rectangle, one colour; flat surfaces except
-   the named glass exceptions; the watermark; both themes.
+   the two named glass exceptions; both themes.
 7. **Accessibility.** Focus order, focus-visible, `aria-*` correctness, keyboard
    reachability, contrast, the inert state of a checked run.
 8. **Content integrity.** Language errors, internal inconsistencies, a task that
@@ -106,12 +106,11 @@ Check these explicitly rather than assuming they are fine.
   `dist/`, so every host serves them statically with range support.
   `audit:papers` fails when a named track is missing. There must be no second
   source of truth on the server.
-- **Glass specificity.** `src/design/glass.css` writes the base rule as
-  `:where(.glass)` (zero specificity) and hover only repoints a `--glass-fill`
-  variable. A `.glass:hover { background: … }` rule previously outranked the
-  opaque question card and turned it translucent whenever the cursor entered it.
-  Light-mode `--glass` must be a translucent **white** veil, never a dark
-  `--fg-rgb` tint — ink on a `#f5f4f7` page reads as "greyed out".
+- **No glass utility.** `src/design/glass.css` and the `--glass*` tokens were
+  deleted. Both genuine translucent surfaces (`.paper-top`, `.notification`)
+  declare their own fill and blur inline, because each has a scroll-under
+  reason; a shared `.glass` class was a trap that silently did nothing on the
+  cards that carried it and would frost any new surface by accident.
 - **Paper ids.** Ids are year-and-grade (`municipal-2025-10-11`). The 10–11 paper
   keeps its old key in `legacyIds`; every progress/history read walks
   `paperStorageIds()` / `practiceStorageId()`. Never change an `id` without

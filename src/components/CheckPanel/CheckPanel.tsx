@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, RotateCcw } from "lucide-react";
+import { ArrowRight, ArrowCounterClockwise } from "@phosphor-icons/react";
 
 import { useReview } from "../../lib/reviewStore";
 import { useAllAttempts } from "../../lib/attemptStore";
@@ -81,7 +81,7 @@ export default function CheckPanel({ onRestart }: Props) {
             className="check-cta check-cta--ghost"
             onClick={onRestart}
           >
-            <RotateCcw size={13} aria-hidden="true" />
+            <ArrowCounterClockwise size={13} aria-hidden="true" />
             Ещё раз
           </button>
 

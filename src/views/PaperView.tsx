@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Bookmark, Download, TimerOff } from "lucide-react";
+import { BookmarkSimple, Download } from "@phosphor-icons/react";
 
 import selectSound from "../assets/sfx/answer select.mp3";
 import questionNavSound from "../assets/sfx/switch questions.mp3";
@@ -170,40 +170,6 @@ export default function PaperView() {
 
   const navScrollRef = useRef<HTMLDivElement | null>(null);
   const activeDotRef = useRef<HTMLButtonElement | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
-
-  /**
-   * Whether the mark can pin.
-   *
-   * A watermark only earns its name on a task taller than the screen — on a
-   * short one there is nothing to scroll, so pinning it would just shove it
-   * into the card's bottom edge. CSS cannot measure itself without collapsing
-   * to a definite height, so the measurement happens here and the card carries
-   * the answer as `data-mark`.
-   */
-  const [markMode, setMarkMode] = useState<"pin" | "center">("center");
-
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-
-    if (!card) return;
-
-    const measure = () => {
-      setMarkMode(card.offsetHeight > window.innerHeight ? "pin" : "center");
-    };
-
-    measure();
-
-    const observer = new ResizeObserver(measure);
-
-    observer.observe(card);
-    window.addEventListener("resize", measure);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [stepKey]);
 
   // Keep the current question visible in the navigator.
   useEffect(() => {
@@ -743,7 +709,7 @@ export default function PaperView() {
     <div className="paper-view">
       {/* SIDEBAR */}
 
-      <aside className="question-sidebar glass">
+      <aside className="question-sidebar">
         <div className="q-nav-head">
           <h2 className="paper-title">{paperState.title}</h2>
 
@@ -974,7 +940,6 @@ export default function PaperView() {
 
               {isPractice ? (
                 <div className="timer timer--off" title="Таймер отключён">
-                  <TimerOff size={14} aria-hidden="true" />
                   без таймера
                 </div>
               ) : (
@@ -989,12 +954,7 @@ export default function PaperView() {
         {/* QUESTION */}
 
         <div key={stepKey} className="question-fade">
-          <div className="glass question-card" ref={cardRef} data-mark={markMode}>
-            {/* Watermark overlay: between the rounded rectangles and the text.
-                `data-mark` above decides whether it pins to the screen or sits
-                centred in the card. */}
-            <span className="question-mark" aria-hidden="true" />
-
+          <div className="question-card">
             <div className="question-header">
               <div className="question-heading">
                 <h1 className="question-title">
@@ -1021,9 +981,11 @@ export default function PaperView() {
                 }
                 hidden={currentQuestion.type === "none"}
               >
-                <Bookmark
+                <BookmarkSimple
                   size={18}
-                  fill={bookmarks.includes(questionKey) ? "currentColor" : "none"}
+                  weight={
+                    bookmarks.includes(questionKey) ? "fill" : "regular"
+                  }
                 />
               </button>
             </div>
@@ -1120,7 +1082,7 @@ export default function PaperView() {
 
       {paused && !isPractice && (
         <div className="pause-overlay">
-          <div className="pause-card glass">
+          <div className="pause-card">
             <h1>Тестирование приостановлено.</h1>
             <p>Таймер заморожен.</p>
 

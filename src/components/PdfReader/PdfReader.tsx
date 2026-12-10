@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
+  CaretLeft,
+  CaretRight,
   Download,
-  Maximize2,
-  Minimize2,
+  CornersOut,
+  CornersIn,
   Minus,
   Pause,
   Play,
   Plus,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import { moduleFileUrl, staticModuleFileUrl } from "../../lib/api";
 import { formatClock, useFocus } from "../../lib/focusStore";
@@ -412,7 +412,7 @@ export default function PdfReader({ id, title, source, onClose, onPages }: Props
             title="Предыдущая страница (←, K)"
             aria-label="Предыдущая страница"
           >
-            <ChevronLeft size={16} aria-hidden="true" />
+            <CaretLeft size={16} aria-hidden="true" />
           </button>
 
           <div className="pdf-pager">
@@ -445,7 +445,7 @@ export default function PdfReader({ id, title, source, onClose, onPages }: Props
             title="Следующая страница (→, J)"
             aria-label="Следующая страница"
           >
-            <ChevronRight size={16} aria-hidden="true" />
+            <CaretRight size={16} aria-hidden="true" />
           </button>
 
           <span className="pdf-divider" aria-hidden="true" />
@@ -505,9 +505,9 @@ export default function PdfReader({ id, title, source, onClose, onPages }: Props
             }
           >
             {fullscreen ? (
-              <Minimize2 size={16} aria-hidden="true" />
+              <CornersIn size={16} aria-hidden="true" />
             ) : (
-              <Maximize2 size={16} aria-hidden="true" />
+              <CornersOut size={16} aria-hidden="true" />
             )}
           </button>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, EyeOff, ThumbsDown, ThumbsUp } from "lucide-react";
+import { ArrowRight, EyeSlash, ThumbsDown, ThumbsUp } from "@phosphor-icons/react";
 import { Link } from "react-router-dom";
 
 import { papers } from "../../content";
@@ -197,7 +197,7 @@ function RecommendationCard({
           aria-label="Скрыть совет на неделю"
           title="Скрыть на неделю"
         >
-          <EyeOff size={13} aria-hidden="true" />
+          <EyeSlash size={13} aria-hidden="true" />
         </button>
       </div>
     </li>
