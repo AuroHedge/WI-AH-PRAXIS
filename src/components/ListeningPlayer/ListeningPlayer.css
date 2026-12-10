@@ -106,22 +106,66 @@
   cursor: not-allowed;
 }
 
-/* Flat filled track: the filled part is a solid accent bar, not a gradient. */
-.listening-seek {
+/* Flat filled track: a real fill element on a real track element, the same
+   construction the countdown rule uses. A two-stop `linear-gradient` was how
+   this used to be drawn, and it always looked like a gradient: the stop is
+   antialiased against the track at every zoom level, so the seam between the
+   played and unplayed halves read as a fade instead of a cut.
+
+   The wrapper is 16px tall so the 11px thumb and the pointer's hit area have
+   room; the visible rule is a 4px band centred inside it. */
+.listening-seek-track {
+  position: relative;
   flex: 1;
   min-width: 0;
+  height: 16px;
+}
+
+.listening-seek-track::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% - 2px);
   height: 4px;
+  border-radius: 999px;
+  background: var(--panel-border);
+}
+
+.listening-seek-fill {
+  position: absolute;
+  left: 0;
+  top: calc(50% - 2px);
+  height: 4px;
+  width: var(--progress, 0%);
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+/* Transparent so the fill and track show through; the native track is
+   suppressed entirely and only the thumb survives. */
+.listening-seek {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 16px;
   margin: 0;
   padding: 0;
   appearance: none;
   -webkit-appearance: none;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--accent) 0 var(--progress, 0%),
-    var(--panel-border) var(--progress, 0%) 100%
-  );
+  background: transparent;
   cursor: pointer;
+}
+
+.listening-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  margin-top: 6px;
+  background: transparent;
+}
+
+.listening-seek::-moz-range-track {
+  height: 4px;
+  background: transparent;
 }
 
 .listening-seek::-webkit-slider-thumb {
@@ -129,6 +173,7 @@
   -webkit-appearance: none;
   width: 11px;
   height: 11px;
+  margin-top: -3.5px;
   border-radius: 50%;
   border: none;
   background: var(--accent);

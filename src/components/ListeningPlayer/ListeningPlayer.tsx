@@ -158,18 +158,23 @@ export default function ListeningPlayer({ file, label }: Props) {
           <ArrowCounterClockwise size={14} />
         </button>
 
-        <input
-          className="listening-seek"
-          type="range"
-          min={0}
-          max={duration > 0 ? duration : 0}
-          step={0.1}
-          value={Math.min(current, duration || 0)}
-          onChange={(event) => seek(Number(event.target.value))}
-          disabled={duration === 0}
-          aria-label="Позиция в записи"
+        <div
+          className="listening-seek-track"
           style={{ ["--progress" as string]: `${progress}%` }}
-        />
+        >
+          <span className="listening-seek-fill" aria-hidden="true" />
+          <input
+            className="listening-seek"
+            type="range"
+            min={0}
+            max={duration > 0 ? duration : 0}
+            step={0.1}
+            value={Math.min(current, duration || 0)}
+            onChange={(event) => seek(Number(event.target.value))}
+            disabled={duration === 0}
+            aria-label="Позиция в записи"
+          />
+        </div>
       </div>
     </div>
   );
