@@ -7,14 +7,31 @@ Papers are TypeScript modules in `src/content/papers/`, registered in
 import municipal2025 from "./papers/municipal2025";
 import municipal2025Nine from "./papers/municipal2025Nine";
 import municipal2025Eight from "./papers/municipal2025Eight";
+import municipal2024 from "./papers/municipal2024";
+import municipal2024Nine from "./papers/municipal2024Nine";
+import municipal2024Eight from "./papers/municipal2024Eight";
 
-export const papers = [municipal2025, municipal2025Nine, municipal2025Eight];
+export const papers = [
+  municipal2025,
+  municipal2025Nine,
+  municipal2025Eight,
+  municipal2024,
+  municipal2024Nine,
+  municipal2024Eight,
+];
 ```
 
-The library holds three municipal-stage papers from the same year — 10–11, 9 and
-7–8 — so a student can sit the variant for their own grade. Order matters only
-for display: `papers[0]` is what the dashboard features as "the current
-variant". Hardest first, so the dashboard leads with the oldest student's paper.
+The library holds the municipal-stage variants for both `2025–2026` and
+`2024–2025` — 10–11, 9 and 7–8 in each — so a student can sit the variant for
+their own grade, and the older year doubles the set. Order matters only for
+display: `papers[0]` is what the dashboard features as "the current variant".
+Hardest first, then newest year, so the dashboard leads with the oldest
+student's current paper.
+
+The 2024–25 ids carry the full grade suffix (`municipal-2024-10-11`,
+`municipal-2024-9`, `municipal-2024-7-8`). The bare `municipal-2024` is **not**
+one of them: it is a `legacyIds` entry of the 2025–26 10–11 paper, kept so its
+stored history still resolves.
 
 Two lookups walk the list rather than assuming one paper:
 
@@ -158,7 +175,7 @@ Several tasks are parsed structurally rather than line by line
   numbered, then one row of A–D choices per gap. A leading `# Title` becomes the
   passage heading.
 - **Table and matching sets.** `format: "table"` gives label | input rows;
-  `format: "match"` gives a letter picker per row, taken from the `A–N` bank in
+  `format: "match"` gives a letter picker per row, taken from the `A–P` bank in
   `context`. `matching()` items may omit `label` — a gap-fill task keeps its
   numbered blanks in the passage, and the row then prints the number beside the
   picker on one line.
@@ -346,20 +363,33 @@ with range support, so seeking does not restart the download. The CSP allows
 
 ## Task papers
 
-The official task paper ships the same way, as a **build artefact** rather than
-a library file:
+The official paper ships the same way, as a **build artefact** rather than a
+library file. One PDF holds both the tasks and their answers:
 
 ```
 public/papers/municipal-2025-10-11.pdf
 public/papers/municipal-2025-9.pdf
 public/papers/municipal-2025-7-8.pdf
+public/papers/municipal-2024-10-11.pdf
+public/papers/municipal-2024-9.pdf
+public/papers/municipal-2024-7-8.pdf
 ```
 
-Each is generated from the supplied ВсОШ source PDF by
-`scripts/build-paper-pdfs.py`, which adds an OPRI cover and a contents page and
-then places the exam pages verbatim — copied, never re-typeset — so the text
-stays selectable and nothing can drift from the official wording. Its own footer
-number is redacted so one continuous page count runs through the document.
+Each is generated from the supplied ВсОШ task *and* answer PDFs by
+`scripts/build-paper-pdfs.py`, which adds an OPRI cover and a contents page,
+places the exam pages verbatim — copied, never re-typeset — and then appends the
+official answer paper the same way. The text stays selectable and nothing can
+drift from the official wording. Each source's own footer number is redacted so
+one continuous page count runs through the document.
+
+Task and keys are one file on purpose. The answer paper is the task paper with
+the correct option marked bold, plus the Writing criteria, so the two documents
+always agree; shipping them separately would add a second link to keep in step
+with the first. The contents page lists a `ЗАДАНИЯ` block and an answers block,
+each with real page ranges, so the keys are navigable without a second document.
+The block is labelled `Ключи` on the 7–8 papers, whose answer document contains
+keys only, and `Ответы и критерии оценивания` where the Writing criteria ship
+too.
 
 The contents page reads section page ranges, times and the paper's headline
 totals out of the source itself, so it cannot disagree with the document behind
@@ -388,8 +418,11 @@ const municipal2025Nine: Paper = {
 To rebuild after swapping a source document:
 
 ```
-python scripts/build-paper-pdfs.py --src <folder with the tasks-engl-*.pdf files>
+python scripts/build-paper-pdfs.py --src <folder with the tasks-engl-* and ans-engl-*.pdf files>
 ```
+
+`PAPERS` in the script pairs each slug with its task and answer files and its
+year, so adding a paper is one entry there plus the `taskPdf` flag in content.
 
 The fonts it needs are OFL licensed and cached in `scripts/pdf-fonts/` on the
 first run; that folder is gitignored, so a clean checkout fetches them once.

@@ -86,9 +86,54 @@
   color: var(--opri-hover);
 }
 
+/* The forward step after a checked section. It sits on its own line under the
+   facts because it names the *next* thing rather than an action on this one —
+   the amber row reads as a continuation, not as another result fact. */
+.check-next {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 4px;
+  padding: 9px 13px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--opri-border);
+  background: var(--opri-soft);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.check-next:hover {
+  border-color: var(--opri);
+  background: rgba(var(--opri-rgb), 0.16);
+}
+
+.check-next-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--opri-hover);
+  white-space: nowrap;
+}
+
+.check-next-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.check-next svg {
+  flex: none;
+  align-self: center;
+  color: var(--opri-hover);
+}
+
 /* Facts are separated by a middot rule rather than by boxes: four short
-   numbers do not need four borders. */
-.check-facts {
+   numbers do not need four borders. */.check-facts {
   display: flex;
   align-items: center;
   gap: 4px 0;

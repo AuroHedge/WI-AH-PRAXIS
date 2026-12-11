@@ -336,7 +336,7 @@ export function bankOptions(
   const items: Array<{ letter: string; text: string }> = [];
 
   for (const line of lines(text)) {
-    const match = line.match(/^([A-N])\)\s+(.+)$/);
+    const match = line.match(/^([A-P])\)\s+(.+)$/);
 
     if (match && !items.some((item) => item.letter === match[1])) {
       items.push({ letter: match[1], text: match[2] });

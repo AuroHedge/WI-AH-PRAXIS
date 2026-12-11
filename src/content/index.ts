@@ -3,18 +3,28 @@ import type { Paper } from "../types/paper";
 import municipal2025 from "./papers/municipal2025";
 import municipal2025Nine from "./papers/municipal2025Nine";
 import municipal2025Eight from "./papers/municipal2025Eight";
+import municipal2024 from "./papers/municipal2024";
+import municipal2024Nine from "./papers/municipal2024Nine";
+import municipal2024Eight from "./papers/municipal2024Eight";
 
 /**
- * The municipal-stage 2025–2026 papers, hardest first: the dashboard features
- * `papers[0]`, and the older student should land on the older paper.
+ * The municipal-stage papers, hardest first and newest year first: the
+ * dashboard features `papers[0]`, and the older student should land on the
+ * older paper.
  *
  * The 10–11 paper was renamed to the year-and-grade id, so its old key lives in
  * `legacyIds`; progress and attempt history written under it still resolve.
+ *
+ * 2024–2025 ids carry the full grade suffix. `municipal-2024` alone is not one
+ * of them: that key belongs to the 2025–2026 10–11 paper's history.
  */
 export const papers: Paper[] = [
   municipal2025,
   municipal2025Nine,
   municipal2025Eight,
+  municipal2024,
+  municipal2024Nine,
+  municipal2024Eight,
 ];
 
 /** Look a paper up by its current id, or by one it used to be stored under. */

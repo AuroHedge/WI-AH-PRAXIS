@@ -168,6 +168,24 @@ export default function PaperView() {
     sectionIndex === paperState.sections.length - 1 &&
     stepIndex === steps.length - 1;
 
+  /**
+   * The section a practice run continues into, once this one is checked.
+   *
+   * Practice is per-section by design (see `PracticeCard`), so finishing a
+   * section must not dead-end on its own keys: the result strip offers the
+   * next section as the forward action, which is what "продолжить раздел"
+   * means in an untimed run. A timed paper keeps its single «К заданиям».
+   */
+  const practiceNext = (() => {
+    if (!practiceSection) return undefined;
+
+    const index = paper.sections.findIndex(
+      (section) => section.id === practiceSection.id
+    );
+
+    return index >= 0 ? paper.sections[index + 1] : undefined;
+  })();
+
   const navScrollRef = useRef<HTMLDivElement | null>(null);
   const activeDotRef = useRef<HTMLButtonElement | null>(null);
 
@@ -885,7 +903,20 @@ export default function PaperView() {
             so the score stays on screen while the student walks the keys. */}
 
         <div className="paper-top">
-          {reviewing && <CheckPanel onRestart={restartRun} />}
+          {reviewing && (
+            <CheckPanel
+              onRestart={restartRun}
+              nextSection={
+                practiceNext
+                  ? {
+                      paperId: paper.id,
+                      id: practiceNext.id,
+                      title: practiceNext.title.replace(/\s*\(.*?\)\s*$/, "").trim(),
+                    }
+                  : undefined
+              }
+            />
+          )}
 
           <div className="paper-header-bar">
             <div className="paper-counter">

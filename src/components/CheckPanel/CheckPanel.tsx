@@ -10,6 +10,12 @@ import "./CheckPanel.css";
 type Props = {
   /** Starts a clean run of the same paper or section. */
   onRestart: () => void;
+  /**
+   * The section that follows this one in the paper, when the run is a
+   * single-section practice. Rendering it here makes the checked section a
+   * step rather than a dead end.
+   */
+  nextSection?: { paperId: string; id: string; title: string };
 };
 
 /**
@@ -21,7 +27,7 @@ type Props = {
  * for that reason — the per-question verdicts belong to the keys themselves,
  * not to a second table that repeats them.
  */
-export default function CheckPanel({ onRestart }: Props) {
+export default function CheckPanel({ onRestart, nextSection }: Props) {
   const review = useReview();
   const attempts = useAllAttempts();
 
@@ -109,6 +115,17 @@ export default function CheckPanel({ onRestart }: Props) {
             : `попытка ${sameScope.length}`}
         </span>
       </div>
+
+      {nextSection ? (
+        <Link
+          className="check-next"
+          to={`/practice/${nextSection.paperId}/${nextSection.id}`}
+        >
+          <span className="check-next-label">продолжить раздел</span>
+          <span className="check-next-title">{nextSection.title}</span>
+          <ArrowRight size={15} aria-hidden="true" />
+        </Link>
+      ) : null}
     </section>
   );
 }

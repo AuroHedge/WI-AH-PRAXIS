@@ -232,6 +232,14 @@ purpose — a half-blank paper is not a good paper — but they are not mistakes
 a mostly empty run reporting "11 ошибочных" after one item is answered reads as a
 bug rather than a verdict. `mistakes = wrong − (graded − answered)`.
 
+A **checked practice section is a step, not a dead end**. When the run is
+`/practice/:paperId/:sectionId` and the paper has a following section, the strip
+adds a `продолжить раздел` row under its facts, linking straight to the next
+section's practice slot. The per-section grid on `/papers` is still the way in;
+this only saves a trip back when a student is working through a paper in order.
+A timed mock has no next-section row — its forward action after checking is
+«К заданиям», and the whole paper was one run.
+
 ### Task card
 
 The question card is a single flat sheet: one elevated fill and one hairline
