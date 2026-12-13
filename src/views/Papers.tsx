@@ -1,5 +1,6 @@
 import { papers, paperStorageIds } from "../content";
 import { useAllAttempts } from "../lib/attemptStore";
+import { plural } from "../lib/plural";
 
 import PaperCard from "../components/PaperCard/PaperCard";
 import PracticeCard from "../components/PracticeCard/PracticeCard";
@@ -39,7 +40,7 @@ export default function Papers() {
       <header className="app-page-head">
         <h1>Задания</h1>
         <div className="app-page-meta">
-          {papers.length} варианта · муниципальный этап
+          {papers.length} {plural(papers.length, "вариант", "варианта", "вариантов")} · муниципальный этап
         </div>
       </header>
 
