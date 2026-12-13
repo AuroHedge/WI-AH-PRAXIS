@@ -1,19 +1,13 @@
 """Build the OPRI-branded municipal paper PDFs.
 
-Takes the official ВсОШ task *and* answer PDFs and produces one document that
-follows the OPRI brand template (``OPRI Branded Template var1 ver1``):
+Takes the official ВсОШ task PDFs and produces a document that follows the
+OPRI brand template (``OPRI Branded Template var1 ver1``):
 
     page 1   brand cover  — logo, mono meta, amber Cormorant title, blurb,
                             rule, tag line, © OPRI footer
     page 2   contents     — section list with the real page ranges and times,
-                            then the answers block, then the headline totals
+                            closed by the paper's headline totals
     page 3+  the exam itself, verbatim, in a uniform A4 frame
-    ...      the official answer paper, whose own title page marks the split
-
-Task and answers are shipped as one file on purpose: the keys are printed *on*
-the paper they belong to (the correct option is bold in the answer copy), so a
-student who downloads a paper always has its keys, and an answer file can never
-drift out of step with the tasks it belongs to.
 
 The exam pages are *copied*, never redrawn: each is pulled into a scratch
 document (so its own page numeral can be redacted), then placed as a page
@@ -31,7 +25,7 @@ Requires (dev only, not app dependencies):
 
 Usage:
 
-    python scripts/build-paper-pdfs.py --src <dir with the official PDFs>
+    python scripts/build-paper-pdfs.py --src <dir with the task PDFs>
 
 The fonts are downloaded from google/fonts on first run (OFL licensed) and
 cached in ``scripts/pdf-fonts``.
@@ -70,76 +64,65 @@ PAPERS = [
     {
         "slug": "municipal-2025-10-11",
         "source": "tasks-engl-10-11-mun-msk-25-26.pdf",
-        "answers": "ans-engl-10-11-mun-msk-25-26.pdf",
-        "answers_label": "Ответы и критерии оценивания",
         "year": "2025–2026",
         "stamp": "D:20250901000000+03'00'",
         "grade": "10–11",
         "grade_word": "10–11 классы",
-        "total": 100,
+        "total": "100",
         "minutes": 180,
     },
     {
         "slug": "municipal-2025-9",
         "source": "tasks-engl-9-mun-msk-25-26.pdf",
-        "answers": "ans-engl-9-mun-msk-25-26.pdf",
-        "answers_label": "Ответы и критерии оценивания",
         "year": "2025–2026",
         "stamp": "D:20250901000000+03'00'",
         "grade": "9",
         "grade_word": "9 класс",
-        "total": 100,
+        "total": "100",
         "minutes": 180,
     },
     {
         "slug": "municipal-2025-7-8",
         "source": "tasks-engl-7-8-mun-msk-25-26.pdf",
-        "answers": "ans-engl-7-8-mun-msk-25-26.pdf",
-        "answers_label": "Ключи",
         "year": "2025–2026",
         "stamp": "D:20250901000000+03'00'",
         "grade": "7–8",
         "grade_word": "7–8 классы",
-        "total": 76,
+        "total": "76",
         "minutes": 90,
     },
     {
         "slug": "municipal-2024-10-11",
         "source": "tasks-engl-10-11-mun-msk-24-25.pdf",
-        "answers": "ans-engl-10-11-mun-msk-24-25.pdf",
-        "answers_label": "Ответы и критерии оценивания",
         "year": "2024–2025",
         "stamp": "D:20240901000000+03'00'",
         "grade": "10–11",
         "grade_word": "10–11 классы",
-        "total": 100,
+        "total": "100",
         "minutes": 180,
     },
     {
         "slug": "municipal-2024-9",
         "source": "tasks-engl-9-mun-msk-24-25.pdf",
-        "answers": "ans-engl-9-mun-msk-24-25.pdf",
-        "answers_label": "Ответы и критерии оценивания",
         "year": "2024–2025",
         "stamp": "D:20240901000000+03'00'",
         "grade": "9",
         "grade_word": "9 класс",
-        "total": 100,
+        "total": "100",
         "minutes": 180,
     },
     {
         "slug": "municipal-2024-7-8",
         "source": "tasks-engl-7-8-mun-msk-24-25.pdf",
-        "answers": "ans-engl-7-8-mun-msk-24-25.pdf",
-        "answers_label": "Ключи",
         "year": "2024–2025",
         "stamp": "D:20240901000000+03'00'",
         "grade": "7–8",
         "grade_word": "7–8 классы",
-        "total": 82,
+        "total": "82",
         "minutes": 90,
     },
 ]
+
 
 # Russian plural for the headline score: 82 балла, 76 баллов, 100 баллов.
 def points_word(value: int) -> str:
@@ -333,7 +316,7 @@ def draw_cover(doc, fonts, paper, logo_bytes) -> None:
     # kicker: the template's "— DOCUMENT TOPIC" line. DM Mono has no Cyrillic
     # (the template itself falls back to a grotesk for «далее»), so this run is
     # the UI face at the template's 10pt.
-    sheet.text(MARGIN, 499.67, "— ЗАДАНИЯ И ОТВЕТЫ", "ui", 10.0, INK)
+    sheet.text(MARGIN, 499.67, "— ЗАДАНИЯ МУНИЦИПАЛЬНОГО ЭТАПА", "ui", 10.0, INK)
 
     # Title, the template's one-two: an amber bold-italic word, then the rest
     # upright, then a second line. The template's gap between the italic and the
@@ -346,18 +329,17 @@ def draw_cover(doc, fonts, paper, logo_bytes) -> None:
     sheet.text(MARGIN, 630.71, "Английский язык", "title", size, INK)
 
     # blurb
+    total = int(paper["total"])
     blurb = (
         f"Полный вариант муниципального этапа по английскому языку, "
         f"{paper['grade_word']}. {paper['minutes']} минут, "
-        f"{paper['total']} {points_word(paper['total'])}. Задания и ответы."
+        f"{total} {points_word(total)}."
     )
-    blurb_lines = wrap(blurb, sheet, "ui", 13.5, RIGHT - MARGIN)
-    for index, line in enumerate(blurb_lines):
+    for index, line in enumerate(wrap(blurb, sheet, "ui", 13.5, RIGHT - MARGIN)):
         sheet.text(MARGIN, 675.49 + index * 21.5, line, "ui", 13.5, INK)
 
-    # rule + tags + footer, as in the template. The rule hangs under the blurb
-    # at a fixed gap, so a longer blurb pushes it down instead of crossing it.
-    sheet.rule(675.49 + (len(blurb_lines) - 1) * 21.5 + 30.0)
+    # rule + tags + footer, as in the template
+    sheet.rule(726.5)
 
     tags = f"всерос · английский · мэ · {paper['grade']}"
     sheet.text((MARGIN + RIGHT) / 2, 753.35, tags, "ui", 13.0, GREY_BLUE, align="centre")
@@ -365,7 +347,7 @@ def draw_cover(doc, fonts, paper, logo_bytes) -> None:
     sheet.text(
         MARGIN,
         800.69,
-        "© 2025-2026 Olympiad Preparation & Resources Initiative (далее OPRI)",
+        "© %s Olympiad Preparation & Resources Initiative (далее OPRI)" % paper["year"],
         "ui",
         8.4,
         GREY_FOOT,
@@ -400,20 +382,14 @@ def draw_contents(doc, fonts, paper, sections) -> None:
 
     sheet.rule(206.0, MARGIN, RIGHT)
 
-    # Two blocks: the exam, then the keys. The answers are listed by their real
-    # page range, so the contents still answers "where do the keys start?"
-    # without a second page of navigation.
+    # The list is anchored under the rule rather than centred in the page: a
+    # contents list that floats in the middle with a void above it reads as an
+    # accident, while one that hangs from the rule reads as a list.
     step = 52.0
-    top = 256.0
-
-    def block(title: str, baseline: float) -> float:
-        sheet.text(MARGIN, baseline, title, "ui_mid", 10.0, GREY_BLUE)
-        return baseline + 26.0
-
-    cursor = block("ЗАДАНИЯ", top)
+    top = 280.0
 
     for index, section in enumerate(sections):
-        baseline = cursor + 12.0
+        baseline = top + index * step
 
         sheet.mono(94.0, baseline, section["range"], 10.5, GREY_BLUE)
         sheet.text(160.0, baseline, section["name"], "ui_mid", 13.5, INK)
@@ -437,31 +413,16 @@ def draw_contents(doc, fonts, paper, sections) -> None:
         if index < len(sections) - 1:
             sheet.rule(baseline + 26.0, 94.0, RIGHT)
 
-        cursor = baseline + 26.0
-
-    cursor = block("ОТВЕТЫ", cursor + 34.0)
-
-    for index, part in enumerate(paper["key_parts"]):
-        baseline = cursor + 12.0
-
-        sheet.mono(94.0, baseline, part["range"], 10.5, GREY_BLUE)
-        sheet.text(160.0, baseline, part["label"], "ui_mid", 13.5, INK)
-
-        if index < len(paper["key_parts"]) - 1:
-            sheet.rule(baseline + 26.0, 94.0, RIGHT)
-
-        cursor = baseline + 26.0
-
     # The paper's shape, stated once. Deliberately not a "страниц" count: the
     # document has two pages of cover, so any number here would disagree with
     # the page numbers the reader sees.
-    totals = cursor + 40.0
+    totals = top + (len(sections) - 1) * step + 44.0
     sheet.rule(totals - 18.0, 94.0, RIGHT)
     sheet.mono(160.0, totals, f"{paper['minutes']} минут", 11.0, GREY_FOOT)
     sheet.mono(
         RIGHT,
         totals,
-        f"{paper['total']} {points_word(paper['total'])}",
+        f"{paper['total']} {points_word(int(paper['total']))}",
         11.0,
         GREY_FOOT,
         align="right",
@@ -540,24 +501,21 @@ def section_minutes(doc, sections) -> None:
         section["minutes"] = found or 0
 
 
-def draw_body(doc, fonts, source, start_number: int, credit: str) -> int:
-    """Append a source PDF's pages, scaled into the A4 frame, with our footer.
+def draw_body(doc, fonts, source) -> None:
+    """Append the exam pages, scaled into the A4 frame, with our own footer.
 
-    A footer band is reserved at the bottom of every page, so the scaled page
+    A footer band is reserved at the bottom of every page, so the scaled exam
     never reaches it — the 7–8 sheet is 595×842, which would otherwise be a
     pixel-perfect fit and push our footer off the page.
 
-    The official papers print their own centred page number, which would leave
-    two different numbers at the bottom of one page. It is *redacted* rather
-    than painted over: a white rectangle hides the glyph but leaves it in the
-    text layer, so Ctrl+F would still find a stray numeral. Only a bare digit in
-    the bottom band is touched; the paper's text is never altered.
-
-    Returns the next unused document page number.
+    The exam prints its own centred page number, which would leave two
+    different numbers at the bottom of one page. It is *redacted* rather than
+    painted over: a white rectangle hides the glyph but leaves it in the text
+    layer, so Ctrl+F would still find a stray numeral. Only a bare digit in the
+    bottom band is touched; the exam's text is never altered.
     """
     band = 46.0
     avail_h = A4[1] - band
-    number = start_number
 
     for index in range(len(source)):
         page = doc.new_page(width=A4[0], height=A4[1])
@@ -577,10 +535,7 @@ def draw_body(doc, fonts, source, start_number: int, credit: str) -> int:
         )
         scratch.close()
 
-        _footer(page, fonts, A4[1] - 22.0, number, credit)
-        number += 1
-
-    return number
+        _footer(page, fonts, A4[1] - 22.0, index + 3)
 
 
 def _strip_page_number(source, index) -> fitz.Document:
@@ -605,7 +560,7 @@ def _strip_page_number(source, index) -> fitz.Document:
     return scratch
 
 
-def _footer(page, fonts, y, number, credit: str) -> None:
+def _footer(page, fonts, y, number) -> None:
     mono = fonts["mono_light"]
     ui = fonts["ui"]
     page.insert_font(fontname="mono_light", fontfile=mono)
@@ -616,14 +571,11 @@ def _footer(page, fonts, y, number, credit: str) -> None:
         ((GREY_BLUE >> 8) & 0xFF) / 255,
         (GREY_BLUE & 0xFF) / 255,
     )
-
-    # DM Mono has no Cyrillic; the Russian answer credit goes to the UI face,
-    # exactly like the cover's mono helper does.
     page.insert_text(
         (MARGIN, y),
-        credit,
-        fontname="mono_light" if credit.isascii() else "ui",
-        fontsize=7.0 if credit.isascii() else 6.6,
+        "OPRI · Olympiad Preparation & Resources Initiative",
+        fontname="mono_light",
+        fontsize=7.0,
         color=grey,
     )
 
@@ -667,33 +619,14 @@ def _pin_identity(path: str) -> None:
 
 def build(paper, source_dir, out_dir) -> None:
     source = fitz.open(os.path.join(source_dir, paper["source"]))
-    answers = fitz.open(os.path.join(source_dir, paper["answers"]))
     sections = scan(source)
     section_minutes(source, sections)
 
-    # Document page k = source page k + 3 (cover = 1, contents = 2), and the
-    # answers follow straight after the exam, so their range starts one page
-    # past the last task page.
+    # Source page k -> document page k + 3 (cover = 1, contents = 2).
     for section in sections:
         first = section["page"] + 3
         last = section["end"] + 3 - 1
         section["range"] = str(first) if first == last else f"{first}–{last}"
-
-    key_start = len(source) + 3
-    key_end = key_start + len(answers) - 1
-    paper = {
-        **paper,
-        "key_parts": [
-            {
-                "label": paper["answers_label"],
-                "range": (
-                    str(key_start)
-                    if key_start == key_end
-                    else f"{key_start}–{key_end}"
-                ),
-            }
-        ],
-    }
 
     doc = fitz.open()
 
@@ -706,16 +639,7 @@ def build(paper, source_dir, out_dir) -> None:
 
     draw_cover(doc, fonts, paper, logo_bytes)
     draw_contents(doc, fonts, paper, sections)
-
-    credit = "OPRI · Olympiad Preparation & Resources Initiative"
-    number = draw_body(doc, fonts, source, 3, credit)
-    draw_body(
-        doc,
-        fonts,
-        answers,
-        number,
-        "OPRI · " + paper["answers_label"].lower(),
-    )
+    draw_body(doc, fonts, source)
 
     doc.subset_fonts()
     doc.set_metadata(
@@ -737,21 +661,16 @@ def build(paper, source_dir, out_dir) -> None:
     doc.save(target, garbage=4, deflate=True)
     doc.close()
     source.close()
-    answers.close()
 
     _pin_identity(target)
 
-    print(
-        f"  {paper['slug']}.pdf  {os.path.getsize(target) / 1024:.0f} KB  "
-        f"({len(sections)} sections + {len(paper['key_parts'])} answer block)"
-    )
+    print(f"  {paper['slug']}.pdf  {os.path.getsize(target) / 1024:.0f} KB  "
+          f"({len(sections)} sections)")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--src", required=True, help="directory holding the official task and answer PDFs"
-    )
+    parser.add_argument("--src", required=True, help="directory holding the official task PDFs")
     parser.add_argument("--out", default=os.path.join("public", "papers"))
     args = parser.parse_args()
 

@@ -364,7 +364,7 @@ with range support, so seeking does not restart the download. The CSP allows
 ## Task papers
 
 The official paper ships the same way, as a **build artefact** rather than a
-library file. One PDF holds both the tasks and their answers:
+library file. One PDF holds the tasks, and only the tasks:
 
 ```
 public/papers/municipal-2025-10-11.pdf
@@ -375,28 +375,25 @@ public/papers/municipal-2024-9.pdf
 public/papers/municipal-2024-7-8.pdf
 ```
 
-Each is generated from the supplied ВсОШ task *and* answer PDFs by
-`scripts/build-paper-pdfs.py`, which adds an OPRI cover and a contents page,
-places the exam pages verbatim — copied, never re-typeset — and then appends the
-official answer paper the same way. The text stays selectable and nothing can
-drift from the official wording. Each source's own footer number is redacted so
-one continuous page count runs through the document.
+Each is generated from the supplied ВсОШ task PDF by
+`scripts/build-paper-pdfs.py`, which adds an OPRI cover and a contents page and
+places the exam pages verbatim — copied, never re-typeset. The text stays
+selectable and nothing can drift from the official wording. Each source's own
+footer number is redacted so one continuous page count runs through the
+document.
 
-Task and keys are one file on purpose. The answer paper is the task paper with
-the correct option marked bold, plus the Writing criteria, so the two documents
-always agree; shipping them separately would add a second link to keep in step
-with the first. The contents page lists a `ЗАДАНИЯ` block and an answers block,
-each with real page ranges, so the keys are navigable without a second document.
-The block is labelled `Ключи` on the 7–8 papers, whose answer document contains
-keys only, and `Ответы и критерии оценивания` where the Writing criteria ship
-too.
+The keys are deliberately **not** in the file. A student downloads the paper to
+practise it on paper, so the file is the exam and nothing else; answers live in
+the interactive paper, which grades as you go, and in the separate answer
+document the stage publishes. Appending keys would also put the correct option
+one scroll away from the task.
 
-The contents page reads section page ranges, times and the paper's headline
-totals out of the source itself, so it cannot disagree with the document behind
-it. It deliberately prints **no per-section point value**: on these papers the
-section heads and their task sums disagree (Use of English is headed 40 points,
-its tasks add to 45), and that is the source's inconsistency, not something to
-surface on a cover.
+The contents page reads section page ranges and times out of the source itself,
+so it cannot disagree with the document behind it. It deliberately prints **no
+per-section point value**: on these papers the section heads and their task sums
+disagree (Use of English is headed 40 points, its tasks add to 45), and that is
+the source's inconsistency, not something to surface on a cover. The headline
+total is printed once, at the foot of the contents page.
 
 Why static rather than `/api/modules`: that route serves a developer's disk
 folder, which cannot exist on Vercel. A task paper changes only when the paper
@@ -418,11 +415,11 @@ const municipal2025Nine: Paper = {
 To rebuild after swapping a source document:
 
 ```
-python scripts/build-paper-pdfs.py --src <folder with the tasks-engl-* and ans-engl-*.pdf files>
+python scripts/build-paper-pdfs.py --src <folder with the tasks-engl-*.pdf files>
 ```
 
-`PAPERS` in the script pairs each slug with its task and answer files and its
-year, so adding a paper is one entry there plus the `taskPdf` flag in content.
+`PAPERS` in the script pairs each slug with its task file, year and totals, so
+adding a paper is one entry there plus the `taskPdf` flag in content.
 
 The fonts it needs are OFL licensed and cached in `scripts/pdf-fonts/` on the
 first run; that folder is gitignored, so a clean checkout fetches them once.
