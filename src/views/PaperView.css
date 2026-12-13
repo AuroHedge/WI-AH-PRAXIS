@@ -78,6 +78,17 @@
   color: var(--text);
 }
 
+/* The variant line: both years print the same paper name, so without this a
+   2024 run and its 2025 twin are indistinguishable from the page itself. */
+.paper-view .paper-subtitle {
+  margin: -4px 0 0;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
 .paper-view .q-nav-meta {
   display: flex;
   align-items: baseline;

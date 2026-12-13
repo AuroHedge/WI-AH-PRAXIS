@@ -730,6 +730,9 @@ export default function PaperView() {
       <aside className="question-sidebar">
         <div className="q-nav-head">
           <h2 className="paper-title">{paperState.title}</h2>
+          <p className="paper-subtitle">
+            {paper.level} · {paper.year}
+          </p>
 
           <div className="q-nav-meta">
             <span className="q-nav-meta-label">
