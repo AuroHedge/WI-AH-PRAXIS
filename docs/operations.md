@@ -130,41 +130,6 @@ One process serves `dist/` and `/api/*` on `HOST:PORT`. The SPA falls back to
 `index.html` for unknown extension-less paths, so client-side routing works on a
 hard reload.
 
-### The two hosts, and which one the domain points at
-
-There are two live deployments, and **they do not update together**:
-
-| Host                       | Built by                     | Updates on `git push`? |
-| -------------------------- | ---------------------------- | ---------------------- |
-| `wi-ah-praxis.vercel.app`  | Vercel, from the git remote  | yes                    |
-| `praxis.letovo.tech`       | the self-hosted box above    | **no**                 |
-
-`praxis.letovo.tech` resolves to `176.122.27.158`, the self-hosted container, not
-to Vercel. A pushed commit therefore reaches Vercel and *not* the domain the
-students use: the box stays on whatever it last checked out until someone pulls
-there. This has already shipped a wrong build once — the domain served a commit
-two behind for a day, so the 2024-25 papers looked absent from the live site
-while they were on Vercel the whole time.
-
-So a user-visible release is **two steps**, and the second is the one that
-matters:
-
-```bash
-git push origin main                  # Vercel picks this up
-ssh praxis 'cd ~/praxis && git fetch origin main && git reset --hard origin/main'
-```
-
-After any build, confirm what the domain actually serves rather than trusting the
-push:
-
-```bash
-curl -s https://praxis.letovo.tech/ | grep -o 'assets/index-[^"]*'
-```
-
-A bundle hash that is not the one in the working tree's `dist/index.html` means
-the domain is on an older deploy. The login page's "заданий на платформе" count
-is the quickest human check: it comes from the paper content itself.
-
 This is the shape that has **both** library folders: `DATA_DIR/modules` is read
 from disk on request, so a new PDF appears without a rebuild, and
 `public/modules` is served from `dist/` as static files. Listening audio and the
@@ -213,6 +178,72 @@ cp -a /tmp/keep/papers /tmp/keep/modules dist/
 A container with a 512 MB memory limit will be OOM-killed part-way through
 `npm ci` or `vite build`, which leaves `node_modules` half-written. Recover with
 `npm install` (it reconciles against the lockfile) rather than a second `npm ci`.
+
+### The two hosts, and which one the domain points at
+
+There are two live deployments, and **they do not update together**:
+
+| Host                       | Built by                     | Updates on `git push`? |
+| -------------------------- | ---------------------------- | ---------------------- |
+| `wi-ah-praxis.vercel.app`  | Vercel, from the git remote  | yes                    |
+| `praxis.letovo.tech`       | the self-hosted box above    | **no**                 |
+
+`praxis.letovo.tech` resolves to `176.122.27.158`, the self-hosted container, not
+to Vercel. A pushed commit therefore reaches Vercel and *not* the domain the
+students use: the box stays on whatever it last checked out until someone pulls
+there. This has already shipped a wrong build once — the domain served a commit
+two behind for a day, so the 2024-25 papers looked absent from the live site
+while they were on Vercel the whole time.
+
+So a user-visible release is **two steps**, and the second is the one that
+matters:
+
+```bash
+git push origin main                  # Vercel picks this up
+ssh praxis 'cd ~/praxis && git fetch origin main && git reset --hard origin/main'
+```
+
+`praxis` is an SSH alias, not a plain host: port 22 only accepts a forced-command
+gateway, and the box itself sits behind it on port 12222. Put this in
+`~/.ssh/config` — `%d` is not expanded inside `ProxyCommand` here, so name the
+key literally:
+
+```ssh-config
+Host praxis-gw
+  HostName 176.122.27.158
+  User student
+  IdentityFile ~/.ssh/id_ed25519
+  BatchMode yes
+
+Host praxis
+  HostName 127.0.0.1
+  Port 12222
+  User student
+  IdentityFile ~/.ssh/id_ed25519
+  BatchMode yes
+  ProxyCommand ssh -T -i ~/.ssh/id_ed25519 student@176.122.27.158
+```
+
+Piping a script over stdin beats quoting inline commands — PowerShell mangles the
+Cyrillic and nested quotes that server paths contain. Write the file with LF
+endings, or its last line fails with `$'\r': command not found` after the rest
+has already run:
+
+```bash
+ssh praxis 'bash -s' < deploy.sh
+```
+
+After any build, confirm what the domain actually serves rather than trusting the
+push:
+
+```bash
+curl -s https://praxis.letovo.tech/ | grep -o 'assets/index-[^"]*'
+```
+
+A bundle hash that is not the one in the working tree's `dist/index.html` means
+the domain is on an older deploy. The login page's "заданий на платформе" count
+is the quickest human check: it reads the paper content itself, so a paper that
+exists in git but is missing there means the bundle is stale.
 
 ### Vercel
 
