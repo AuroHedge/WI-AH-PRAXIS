@@ -130,6 +130,41 @@ One process serves `dist/` and `/api/*` on `HOST:PORT`. The SPA falls back to
 `index.html` for unknown extension-less paths, so client-side routing works on a
 hard reload.
 
+### The two hosts, and which one the domain points at
+
+There are two live deployments, and **they do not update together**:
+
+| Host                       | Built by                     | Updates on `git push`? |
+| -------------------------- | ---------------------------- | ---------------------- |
+| `wi-ah-praxis.vercel.app`  | Vercel, from the git remote  | yes                    |
+| `praxis.letovo.tech`       | the self-hosted box above    | **no**                 |
+
+`praxis.letovo.tech` resolves to `176.122.27.158`, the self-hosted container, not
+to Vercel. A pushed commit therefore reaches Vercel and *not* the domain the
+students use: the box stays on whatever it last checked out until someone pulls
+there. This has already shipped a wrong build once — the domain served a commit
+two behind for a day, so the 2024-25 papers looked absent from the live site
+while they were on Vercel the whole time.
+
+So a user-visible release is **two steps**, and the second is the one that
+matters:
+
+```bash
+git push origin main                  # Vercel picks this up
+ssh praxis 'cd ~/praxis && git fetch origin main && git reset --hard origin/main'
+```
+
+After any build, confirm what the domain actually serves rather than trusting the
+push:
+
+```bash
+curl -s https://praxis.letovo.tech/ | grep -o 'assets/index-[^"]*'
+```
+
+A bundle hash that is not the one in the working tree's `dist/index.html` means
+the domain is on an older deploy. The login page's "заданий на платформе" count
+is the quickest human check: it comes from the paper content itself.
+
 This is the shape that has **both** library folders: `DATA_DIR/modules` is read
 from disk on request, so a new PDF appears without a rebuild, and
 `public/modules` is served from `dist/` as static files. Listening audio and the
@@ -152,6 +187,20 @@ and the server only needs the files the new `index.html` names:
 scp dist/assets/* dist/index.html dist/theme-boot.js <server>:~/praxis/dist/
 # then delete the previous build's index-*.{js,css} and pdf.min-*.js
 ```
+
+`dist/assets/` is content-hashed, so the safe move is to replace the folder
+rather than merge into it — a leftover `index-*.js` from an older build is dead
+weight, and `dist/index.html` names exactly one bundle:
+
+```bash
+rm -rf ~/praxis/dist/assets && tar -xzf /tmp/dist.tgz -C ~/praxis/dist
+```
+
+After any client-only deploy, `git fetch origin main && git reset --hard
+origin/main` on the box too. A checkout left behind by one commit is how the
+domain serves an old SPA against a newer API: the bundle is what the browser
+runs, but the server's own copy of the repo is what a later in-place build
+would compile.
 
 If you do build in place, move both folders aside first:
 

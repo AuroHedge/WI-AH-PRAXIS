@@ -21,6 +21,10 @@ prod, all on Vercel
   Vercel (dist/ + api/index.js) ──▶ serverless API ──▶ Postgres (kv table)
 ```
 
+`praxis.letovo.tech` is the **self-hosted** shape: its DNS points at the box, not
+at Vercel. The Vercel project is a second, independent deployment of the same
+commit. Nothing keeps them in step — see "The two hosts" in `operations.md`.
+
 In the self-hosted production shape the SPA and the API share an origin, so the
 session cookie needs no CORS dance and `SameSite=Strict` works as intended. Both
 Vercel shapes keep that property by running the API behind the same origin — as
