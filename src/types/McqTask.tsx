@@ -47,9 +47,11 @@ export default function McqTask({ items, setAnswer }: Props) {
             <span className="mcq-task-number">{idNumber(item.id)}</span>
 
             <div className="mcq-task-body">
-              <p className="mcq-task-stem">
-                {numberedText(item.prompt, idNumber(item.id))}
-              </p>
+              {numberedText(item.prompt, idNumber(item.id)) && (
+                <p className="mcq-task-stem">
+                  {numberedText(item.prompt, idNumber(item.id))}
+                </p>
+              )}
 
               <MCQ
                 question={item}

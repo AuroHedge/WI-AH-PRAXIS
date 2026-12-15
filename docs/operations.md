@@ -79,13 +79,13 @@ whatever hosts the build. So the change ships with a commit and a deploy.
 
 ```bash
 # The path under public/listening is the track id.
-cp listening-1.mp3 public/listening/municipal-2025-10-11/listening-1.mp3
+cp listening-1.mp3 public/listening/municipal-2026-10-11/listening-1.mp3
 ```
 
 Papers name the track as that path, without an extension:
 
 ```ts
-audioFile: "municipal-2025-10-11/listening-1"
+audioFile: "municipal-2026-10-11/listening-1"
 ```
 
 `listeningFileUrl()` appends `.mp3`. Static hosting also gives the player range

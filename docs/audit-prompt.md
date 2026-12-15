@@ -111,8 +111,9 @@ Check these explicitly rather than assuming they are fine.
   declare their own fill and blur inline, because each has a scroll-under
   reason; a shared `.glass` class was a trap that silently did nothing on the
   cards that carried it and would frost any new surface by accident.
-- **Paper ids.** Ids are year-and-grade (`municipal-2025-10-11`). The 10–11 paper
-  keeps its old key in `legacyIds`; every progress/history read walks
+- **Paper ids.** Ids are year-and-grade (`municipal-2026-10-11`). A year-only key
+  is always another paper's `legacyIds` entry, so never introduce one. The 10–11
+  paper keeps its old key in `legacyIds`; every progress/history read walks
   `paperStorageIds()` / `practiceStorageId()`. Never change an `id` without
   adding the old one.
 - **`QuestionRenderer.css`** lives in `src/components/QuestionRenderer/` but is

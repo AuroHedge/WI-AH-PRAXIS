@@ -62,6 +62,37 @@ CACHE = os.path.join(FONT_DIR, ".raw")
 
 PAPERS = [
     {
+        "slug": "municipal-2026-10-11",
+        "source": "tasks-engl-10-11-mun-msk-26-27.pdf",
+        "year": "2026–2027",
+        "stamp": "D:20260901000000+03'00'",
+        "grade": "10–11",
+        "grade_word": "10–11 классы",
+        "total": "100",
+        "minutes": 180,
+    },
+    {
+        "slug": "municipal-2026-9",
+        "source": "tasks-engl-9-mun-msk-26-27.pdf",
+        "year": "2026–2027",
+        "stamp": "D:20260901000000+03'00'",
+        "grade": "9",
+        "grade_word": "9 класс",
+        "total": "100",
+        "minutes": 180,
+    },
+    {
+        # The short paper: 35 + 15 + 40 minutes, 30 + 8 + 50 points, no Writing.
+        "slug": "municipal-2026-7-8",
+        "source": "tasks-engl-7-8-mun-msk-26-27.pdf",
+        "year": "2026–2027",
+        "stamp": "D:20260901000000+03'00'",
+        "grade": "7–8",
+        "grade_word": "7–8 классы",
+        "total": "88",
+        "minutes": 90,
+    },
+    {
         "slug": "municipal-2025-10-11",
         "source": "tasks-engl-10-11-mun-msk-25-26.pdf",
         "year": "2025–2026",
@@ -135,8 +166,17 @@ def points_word(value: int) -> str:
         return "балла"
     return "баллов"
 
-# Section headings as they appear in the official papers.
-HEADS = ["LISTENING", "READING", "USE OF ENGLISH", "WRITING"]
+# Section headings as they appear in the official papers. The 7–8 paper since
+# 2026 opens with an integrated segment and spells its last head "USE of
+# ENGLISH", so both spellings have to be recognised.
+HEADS = [
+    "INTEGRATED LISTENING AND READING",
+    "LISTENING",
+    "READING",
+    "USE OF ENGLISH",
+    "USE of ENGLISH",
+    "WRITING",
+]
 
 
 # ---------------------------------------------------------------- fonts

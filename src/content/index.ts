@@ -1,5 +1,8 @@
 import type { Paper } from "../types/paper";
 
+import municipal2026 from "./papers/municipal2026";
+import municipal2026Nine from "./papers/municipal2026Nine";
+import municipal2026Eight from "./papers/municipal2026Eight";
 import municipal2025 from "./papers/municipal2025";
 import municipal2025Nine from "./papers/municipal2025Nine";
 import municipal2025Eight from "./papers/municipal2025Eight";
@@ -19,6 +22,9 @@ import municipal2024Eight from "./papers/municipal2024Eight";
  * of them: that key belongs to the 2025–2026 10–11 paper's history.
  */
 export const papers: Paper[] = [
+  municipal2026,
+  municipal2026Nine,
+  municipal2026Eight,
   municipal2025,
   municipal2025Nine,
   municipal2025Eight,

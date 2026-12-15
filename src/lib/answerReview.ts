@@ -14,7 +14,7 @@ import { highlightList } from "./userAnswer";
  * here rather than in the view.
  */
 
-const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"];
 
 /** The stored-value budget per answer; matches `attemptStore`. */
 const MAX_GIVEN = 120;

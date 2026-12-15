@@ -4,6 +4,9 @@ Papers are TypeScript modules in `src/content/papers/`, registered in
 `src/content/index.ts`:
 
 ```ts
+import municipal2026 from "./papers/municipal2026";
+import municipal2026Nine from "./papers/municipal2026Nine";
+import municipal2026Eight from "./papers/municipal2026Eight";
 import municipal2025 from "./papers/municipal2025";
 import municipal2025Nine from "./papers/municipal2025Nine";
 import municipal2025Eight from "./papers/municipal2025Eight";
@@ -12,6 +15,9 @@ import municipal2024Nine from "./papers/municipal2024Nine";
 import municipal2024Eight from "./papers/municipal2024Eight";
 
 export const papers = [
+  municipal2026,
+  municipal2026Nine,
+  municipal2026Eight,
   municipal2025,
   municipal2025Nine,
   municipal2025Eight,
@@ -21,12 +27,17 @@ export const papers = [
 ];
 ```
 
-The library holds the municipal-stage variants for both `2025–2026` and
+The library holds the municipal-stage variants for `2026–2027`, `2025–2026` and
 `2024–2025` — 10–11, 9 and 7–8 in each — so a student can sit the variant for
-their own grade, and the older year doubles the set. Order matters only for
+their own grade, and the older years double the set. Order matters only for
 display: `papers[0]` is what the dashboard features as "the current variant".
 Hardest first, then newest year, so the dashboard leads with the oldest
 student's current paper.
+
+The 2026–27 ids carry the full grade suffix (`municipal-2026-10-11`,
+`municipal-2026-9`, `municipal-2026-7-8`). Bare `municipal-2026` is **not** one
+of them, for the same reason bare `municipal-2024` is not a 2024–25 id: a
+year-only key is already taken by another paper's `legacyIds`.
 
 The 2024–25 ids carry the full grade suffix (`municipal-2024-10-11`,
 `municipal-2024-9`, `municipal-2024-7-8`). The bare `municipal-2024` is **not**
@@ -328,6 +339,9 @@ copies `public/` into `dist/` and every host serves it as a plain static file
 free — which the player needs to seek in a track that is minutes long.
 
 ```
+public/listening/municipal-2026-10-11/listening-1.mp3
+public/listening/municipal-2026-9/listening-1.mp3
+public/listening/municipal-2026-7-8/listening-1.mp3
 public/listening/municipal-2025-10-11/listening-1.mp3
 public/listening/municipal-2025-9/listening-1.mp3
 ```
@@ -336,7 +350,7 @@ A task names its track as the path under `listening/`, without an extension:
 
 ```ts
 { prefix: "1", task: "listening-1", title: "Task 1",
-  audioFile: "municipal-2025-10-11/listening-1",
+  audioFile: "municipal-2026-10-11/listening-1",
   instructions: `…` }
 ```
 
@@ -367,6 +381,9 @@ The official paper ships the same way, as a **build artefact** rather than a
 library file. One PDF holds the tasks, and only the tasks:
 
 ```
+public/papers/municipal-2026-10-11.pdf
+public/papers/municipal-2026-9.pdf
+public/papers/municipal-2026-7-8.pdf
 public/papers/municipal-2025-10-11.pdf
 public/papers/municipal-2025-9.pdf
 public/papers/municipal-2025-7-8.pdf
@@ -405,8 +422,8 @@ link, and the header chip and card button are both rendered from the flag, so a
 paper without a PDF has no dead control:
 
 ```ts
-const municipal2025Nine: Paper = {
-  id: "municipal-2025-9",
+const municipal2026Nine: Paper = {
+  id: "municipal-2026-9",
   taskPdf: true,
   // …
 };

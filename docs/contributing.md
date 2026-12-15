@@ -166,14 +166,14 @@ These are real and documented so nobody rediscovers them as bugs:
 
 | Gap | Detail |
 | --- | --- |
-| Listening audio | Content names tracks (`<audiofile municipal-2025-10-11/listening-1>`); the files ship in `public/listening/` and are served statically. A task whose recording is absent renders the "not added yet" card rather than a broken player. |
+| Listening audio | Content names tracks (`<audiofile municipal-2026-10-11/listening-1>`); the files ship in `public/listening/` and are served statically. A task whose recording is absent renders the "not added yet" card rather than a broken player. |
 | Answer keys live in the bundle | Checking is client-side against `correctAnswer` / `correctHighlights`, so a determined student can read the key out of `dist/`. This is a trainer, not a proctored exam. |
 | No cross-device answer draft | Answers are in memory until «Проверить», so a reload mid-paper returns with the clock but blank answers. |
 | `src/exam/` | Six empty files (`bookmarks.ts`, `ExamContext.tsx`, `marking.ts`, `progress.ts`, `timer.ts`, `useExam.ts`) left over from an abandoned attempt layer. Safe to delete once nothing imports them — currently nothing does. |
 | `PaperResults.tsx` / `PaperReview.tsx` / `PaperAttempt.tsx` | Old results screens, not routed. `CheckPanel` + `AnswerKey` replaced them. |
 | Duplicate stylesheets | `src/styles/tokens.css`, `typography.css`, `utilities.css`, `animations.css` are superseded by `src/design/` and not imported by `main.tsx`. |
 | Unused assets | `src/assets/hero.png`, `praxis dark site.svg`, `praxis dark small site.svg`, `praxis light site.svg`, `praxis light small site.svg` are not referenced. |
-| Paper ids | Ids are year-and-grade (`municipal-2025-10-11`). The 10–11 paper used to be `municipal-2024`; it keeps that key in `legacyIds`, and every progress/history read walks `paperStorageIds()`. Never change an `id` without adding the old one there. |
+| Paper ids | Ids are year-and-grade (`municipal-2026-10-11`, `municipal-2025-9`). A year-only key (`municipal-2024`, `municipal-2026`) is always taken by another paper's `legacyIds`, so never introduce one. The 10–11 paper used to be `municipal-2024`; it keeps that key there, and every progress/history read walks `paperStorageIds()`. Never change an `id` without adding the old one there. |
 | `QuestionRenderer.css` | Lives in `src/components/QuestionRenderer/` but is imported from `src/views/PaperView.tsx`. Importing it from a widget left it out of the bundle and every answer control rendered unstyled. |
 | Route param name | `/paper/:paperId` was called `:attemptId` for historical reasons. The URL shape never changed, so renaming the param was internal only. |
 | Answers and switching | Opening a section in practice and returning to the mock loses what you typed there. Position and clock survive. |

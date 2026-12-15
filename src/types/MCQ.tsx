@@ -5,7 +5,7 @@ type Props = {
   setAnswer: (value: number) => void;
 };
 
-const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"];
 
 /**
  * Short answers ("as beautiful as London.") read better as a 2-column grid of
