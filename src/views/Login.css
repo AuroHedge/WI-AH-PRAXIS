@@ -340,6 +340,31 @@
   opacity: 0.7;
 }
 
+/* The supporting school sits on its own line under the project credit, beside
+   the label rather than pushed to the far edge. The lockup is very wide
+   (1528×600) and already contains the school's name, so it needs real height
+   to stay legible at this width. */
+.login-partner--support {
+  gap: 14px;
+}
+
+.login-partner-logo {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.92;
+  transition: opacity 0.16s ease;
+}
+
+.login-partner-logo:hover {
+  opacity: 1;
+}
+
+.login-partner-logo img {
+  height: 38px;
+  width: auto;
+  display: block;
+}
+
 @media (max-width: 860px) {
   .login-page {
     grid-template-columns: 1fr;

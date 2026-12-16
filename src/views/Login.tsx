@@ -22,6 +22,8 @@ import BetaRibbon from "../components/BetaRibbon/BetaRibbon";
 import logoDark from "../assets/praxis-logo-dark-theme.svg";
 import logoLight from "../assets/praxis-logo-light-theme.svg";
 import opriLogo from "../assets/opri site.svg";
+import letovoDark from "../assets/letovo-dark.png";
+import letovoLight from "../assets/letovo-light.png";
 
 import "./Login.css";
 
@@ -313,6 +315,25 @@ export default function Login() {
             >
               Telegram
               <ArrowSquareOut size={12} aria-hidden="true" />
+            </a>
+          </div>
+
+          {/* Letovo supports the project, so the mark is credited separately
+              from the "проект OPRI" line and links back to the school. */}
+          <div className="login-partner login-partner--support">
+            <span className="login-partner-label">при поддержке</span>
+
+            <a
+              className="login-partner-logo"
+              href="https://letovo.ru"
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label="Школа Летово — letovo.ru"
+            >
+              <img
+                src={theme === "dark" ? letovoDark : letovoLight}
+                alt="Школа Летово"
+              />
             </a>
           </div>
         </div>

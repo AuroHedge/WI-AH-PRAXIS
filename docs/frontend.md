@@ -14,7 +14,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/login`                            | `Login`     | credentials + live site counters                   |
 | `/dashboard`                        | `Dashboard` | paper progress, per-section progress |
 | `/modules`                          | `Modules`   | PDF library, read-only; committed catalogue + disk folder |
-| `/papers`                           | `Papers`    | full variant + section practice grid               |
+| `/papers`                           | `Papers`    | full variant + one untimed entry per paper          |
 | `/paper/:paperId`                   | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
 | `/review/:attemptId`                | `PaperReview` | re-read a finished run: given vs key, per section |
@@ -97,6 +97,14 @@ edge serves.
 Both `login` and `register` reset the progress and focus caches *before*
 hydrating the new account, so one user's local mirror never leaks into another's
 session.
+
+The signed-out side panel carries the credits, and they are two different
+relationships, so they get two rows: `проект` with the OPRI wordmark and the
+Telegram channel link, then `при поддержке` with the Letovo school lockup,
+linking out to <https://letovo.ru>. The Letovo mark is a wide lockup that already
+contains the school's name, so it is rendered at 38px high rather than the 19px
+wordmark height; the assets are `src/assets/letovo-light.png` and
+`letovo-dark.png`, chosen by the active theme.
 
 ## The paper rendering pipeline
 
@@ -235,10 +243,15 @@ bug rather than a verdict. `mistakes = wrong − (graded − answered)`.
 A **checked practice section is a step, not a dead end**. When the run is
 `/practice/:paperId/:sectionId` and the paper has a following section, the strip
 adds a `продолжить раздел` row under its facts, linking straight to the next
-section's practice slot. The per-section grid on `/papers` is still the way in;
-this only saves a trip back when a student is working through a paper in order.
-A timed mock has no next-section row — its forward action after checking is
-«К заданиям», and the whole paper was one run.
+section's practice slot. A timed mock has no next-section row — its forward
+action after checking is «К заданиям», and the whole paper was one run.
+
+Because of that chain, `/papers` no longer offers one tile per section. Untimed
+practice is a single entry point per variant: one `PracticeCard` tile per paper,
+whose action opens the first section still short of its total and lets the checked
+strip hand control to the next one. The tile reports the merged mock+practice
+counts (`getCombinedStats`) and reads «Продолжить» once anything is answered, so
+the label and the destination agree.
 
 ### Task card
 

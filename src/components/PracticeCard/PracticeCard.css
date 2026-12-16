@@ -90,3 +90,42 @@
 .practice-card:hover .practice-card-go {
   color: var(--opri-hover);
 }
+
+/* ------------------------------------------------------------
+   WHOLE-VARIANT PRACTICE TILE
+   One per paper: the untimed path runs section after section, so
+   the tile is a single entry point rather than a grid of sections.
+   ------------------------------------------------------------ */
+
+.practice-card--paper {
+  gap: 9px;
+}
+
+/* The action is the whole card's target; keep it a real control so it
+   is reachable by keyboard on its own. */
+.practice-card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: var(--radius-s);
+  border: 1px solid var(--opri-border);
+  background: var(--opri-soft);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--opri-hover);
+  text-decoration: none;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.practice-card-action:hover {
+  border-color: var(--opri);
+  background: rgba(var(--opri-rgb), 0.22);
+}
+
+.practice-card-action svg {
+  flex-shrink: 0;
+}

@@ -71,28 +71,17 @@ export default function Papers() {
           <span className="papers-block-meta">без таймера</span>
         </div>
 
-        {papers.map((paper) => {
-          const sections = sectionsOf(paper);
-
-          return (
-            <div className="practice-group" key={paper.id}>
-              <span className="practice-group-label">
-                {gradeLabel(paper.level)}
-              </span>
-
-              <div className="practice-grid">
-                {sections.map((section, index) => (
-                  <PracticeCard
-                    key={`${paper.id}-${section.id}`}
-                    paper={paper}
-                    section={section}
-                    index={index + 1}
-                  />
-                ))}
-              </div>
-            </div>
-          );
-        })}
+        <div className="practice-grid">
+          {papers.map((paper) => (
+            <PracticeCard
+              key={paper.id}
+              paper={paper}
+              sections={sectionsOf(paper).map((section) => ({
+                id: section.id,
+              }))}
+            />
+          ))}
+        </div>
       </section>
 
       {/* HISTORY ---------------------------------------------------- */}
