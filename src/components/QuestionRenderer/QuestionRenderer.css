@@ -184,12 +184,15 @@
   color: var(--text);
 }
 
+/* The letter row is the whole point of a matching task, so it is sized as a
+   real touch target rather than a 24px micro-chip: at 34px the A–N grid still
+   fits nine per line on a 390px phone (11 across on desktop) and stays a
+   comfortable thumb hit. */
 .match-letters {
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding-left: 36px;
+  gap: 5px;
 }
 
 /* A gap-fill row has no label: the number and the picker share one line. */
@@ -204,15 +207,20 @@
 
 .match-letter {
   flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
   background: var(--panel);
   border: 1px solid var(--panel-border);
   color: var(--text-secondary);
   font-family: var(--font-display);
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
@@ -220,6 +228,11 @@
 .match-letter:hover {
   border-color: var(--opri-border);
   color: var(--text);
+}
+
+.match-letter:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
 }
 
 .match-letter.is-selected {

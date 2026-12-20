@@ -147,7 +147,11 @@ on `question.type`: `mcq`, `multi`, `short`, `long`, `truefalse`,
 `error-highlight`, `none`. Grouped steps go through `TaskGroup.tsx`, which
 recognises the task shapes (line correction, sentence transformation, word
 formation, table, matching, cloze-with-options) and renders a purpose-built
-layout for each. `QuestionPrompt.tsx` renders the shared prompt markup, and
+layout for each. In the matching layout (`MatchTask`), each row's A–N picker
+(`.match-letter`) is a 34px square on desktop and 32px at ≤700px with 14.5–15px
+letters and a 2px accent focus-visible ring, so the letter row is a real touch
+target rather than a micro-chip; the row's left gutter narrows on phones to
+keep the grid readable. `QuestionPrompt.tsx` renders the shared prompt markup, and
 `TaskContext.tsx` prints a grouped task's `context` (passage, bank, word box)
 once above the items.
 

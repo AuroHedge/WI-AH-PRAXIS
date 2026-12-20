@@ -2149,4 +2149,27 @@
   .paper-view .mcq-task-row {
     grid-template-columns: 22px minmax(0, 1fr);
   }
+
+  /* The matching picker stays thumb-sized on a phone; the row's left gutter
+     narrows so the A–N grid keeps ten letters on its first line. */
+  .paper-view .match-row {
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 10px 10px 8px;
+  }
+
+  .paper-view .match-row--bare {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+
+  .paper-view .match-letters,
+  .paper-view .match-row--bare .match-letters {
+    gap: 6px;
+  }
+
+  .paper-view .match-letter {
+    width: 32px;
+    height: 32px;
+    font-size: 14.5px;
+  }
 }
