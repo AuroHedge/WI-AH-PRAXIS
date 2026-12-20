@@ -189,6 +189,7 @@ export function buildMetrics({
   opens = [],
   attempts = [],
   feedback = [],
+  visits = [],
   now = Date.now(),
   weeks = 4,
 } = {}) {
@@ -373,6 +374,98 @@ export function buildMetrics({
         )
       : null;
 
+  /**
+   * Traffic: who showed up, not what they did.
+   *
+   * This is the one block in the dashboard that is *not* an outcome metric, and
+   * the header above is explicit about why it is a narrow exception rather than
+   * a drift: a visit is the only way to see the people who arrive and leave
+   * without ever reaching a task, which the funnel cannot show because it starts
+   * at an account.
+   *
+   * Distinct browsers, not rows: one student returning five times is one visitor
+   * and five visits. Both numbers are reported because they answer different
+   * questions — "how many people" and "how often do they come back". Anonymous
+   * visits are included on purpose; requiring a login would hide the login
+   * screen itself.
+   *
+   * Two storage shapes reach this function and both must produce the same
+   * numbers. SQLite keeps one row per visit (`{visitorKey, at}`), because a
+   * table can `MAX(at)` cheaply. KV keeps one row per browser holding that
+   * browser's recent timestamps (`{visitorKey, stamps}`), because a prefix scan
+   * cannot aggregate `at` without reading every key anyway, and a bare total
+   * could not tell the weekly or daily series which bucket a visit fell in.
+   * Expanding both into the same dated points here keeps the arithmetic in one
+   * place, so the two deployments cannot drift apart.
+   */
+  const visitRows = [];
+
+  for (const row of visits) {
+    if (!row || typeof row.visitorKey !== "string") continue;
+
+    /**
+     * SQLite keeps one row per visit: `{visitorKey, at}`.
+     */
+    if (Number.isFinite(row.at) && row.at > 0) {
+      visitRows.push({ visitorKey: row.visitorKey, at: row.at });
+      continue;
+    }
+
+    /**
+     * KV keeps one row per browser holding that browser's recent timestamps,
+     * because a prefix scan cannot aggregate `at` without reading every key.
+     * Storing the stamps rather than a single `count` keeps the arithmetic
+     * identical to the SQLite path — a count alone could not tell the weekly or
+     * daily series which bucket a visit belonged to.
+     */
+    if (!Array.isArray(row.stamps)) continue;
+
+    for (const at of row.stamps) {
+      if (!Number.isFinite(at) || at <= 0) continue;
+
+      visitRows.push({ visitorKey: row.visitorKey, at });
+    }
+  }
+
+  const visitsByWeek = new Map(starts.map((start) => [start, 0]));
+  const visitorsByWeek = new Map(starts.map((start) => [start, new Set()]));
+  const visitorsAll = new Set();
+  const days = new Map();
+
+  for (const row of visitRows) {
+    const at = Math.min(row.at, now);
+
+    visitorsAll.add(row.visitorKey);
+
+    const dayKey = new Date(at).toISOString().slice(0, 10);
+    days.set(dayKey, (days.get(dayKey) ?? 0) + 1);
+
+    if (at < earliest) continue;
+
+    const bucket = weekStart(at);
+    const set = visitorsByWeek.get(bucket);
+
+    if (set) {
+      set.add(row.visitorKey);
+      visitsByWeek.set(bucket, visitsByWeek.get(bucket) + 1);
+    }
+  }
+
+  const traffic = {
+    visits: visitRows.length,
+    visitors: visitorsAll.size,
+    /** Newest first, capped so a year of rows cannot bloat the payload. */
+    daily: [...days]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .slice(0, 30)
+      .map(([date, count]) => ({ date, visits: count })),
+    weekly: starts.map((start) => ({
+      weekStart: start,
+      visits: visitsByWeek.get(start),
+      visitors: visitorsByWeek.get(start).size,
+    })),
+  };
+
   return {
     generatedAt: now,
     weeks: span,
@@ -408,6 +501,7 @@ export function buildMetrics({
 
     weekly,
     retention,
+    traffic,
     materials: {
       opens: [...openedBySlot]
         .map(([slot, set]) => ({ slot, accounts: set.size }))

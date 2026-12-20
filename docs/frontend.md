@@ -246,12 +246,18 @@ adds a `продолжить раздел` row under its facts, linking straight
 section's practice slot. A timed mock has no next-section row — its forward
 action after checking is «К заданиям», and the whole paper was one run.
 
-Because of that chain, `/papers` no longer offers one tile per section. Untimed
-practice is a single entry point per variant: one `PracticeCard` tile per paper,
-whose action opens the first section still short of its total and lets the checked
-strip hand control to the next one. The tile reports the merged mock+practice
-counts (`getCombinedStats`) and reads «Продолжить» once anything is answered, so
-the label and the destination agree.
+Because of that chain, `/papers` shows the section tiles for **one variant at a
+time**: a row of segmented buttons switches which paper the four `PracticeCard`
+tiles belong to. Nine papers share the same four section names, so nine copies of
+the row would say the same thing nine times; the switcher says it once. The
+choice is local state, not a route, because switching a label should not feel
+like navigation. A paper with fewer sections (the 7–8 papers have no Writing)
+simply renders fewer tiles.
+
+The switcher is a group of toggle buttons (`aria-pressed`), not ARIA tabs:
+tabs owe the keyboard arrow-key model and an associated panel, and this is a
+filter over one grid whose cards are links. Each button carries its own
+`:focus-visible` ring, because the app has no global focus style.
 
 ### Task card
 

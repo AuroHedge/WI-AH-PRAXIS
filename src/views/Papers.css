@@ -45,7 +45,68 @@
   gap: 12px;
 }
 
-/* One group of section cards per variant, labelled by its grade. */
+/* ------------------------------------------------------------
+   VARIANT SWITCHER
+   One row of section tiles serves all nine papers, so the row
+   needs a way to say which paper it is showing. Segmented
+   control, not a dropdown: nine options is few enough to show at
+   once, and the year is the only thing that varies.
+   ------------------------------------------------------------ */
+
+.practice-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.practice-variant {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease,
+    background 0.16s ease;
+}
+
+.practice-variant:hover {
+  border-color: var(--opri-border);
+  color: var(--text);
+}
+
+.practice-variant.is-active {
+  border-color: var(--opri-border);
+  background: var(--opri-soft);
+  color: var(--text);
+}
+
+/* The switcher is a control, so it has to show focus on its own: the app has no
+   global `:focus-visible` ring, and a keyboard user tabbing nine buttons needs to
+   see which one they are on. */
+.practice-variant:focus-visible {
+  outline: 2px solid var(--opri);
+  outline-offset: 2px;
+}
+
+.practice-variant-grade {
+  font-weight: 500;
+}
+
+.practice-variant-year {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  opacity: 0.75;
+}
+
+/* A stack of blocks under one grade label. Used by the attempt history, where
+   each paper is a group. */
 .practice-group + .practice-group {
   margin-top: 18px;
 }

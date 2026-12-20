@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -12,6 +13,7 @@ import AnalyticsGate from "./AnalyticsGate";
 import { AuthProvider } from "../auth/AuthContext";
 import RequireAuth from "../auth/RequireAuth";
 import RequireAdmin from "../auth/RequireAdmin";
+import { recordVisit } from "../lib/visits";
 
 import Dashboard from "../views/Dashboard.tsx";
 import Admin from "../views/Admin.tsx";
@@ -37,6 +39,16 @@ function PaperRoute() {
 }
 
 export default function Router() {
+  /**
+   * One arrival ping per page load, fired outside the auth tree so the login
+   * screen — the traffic most worth counting — is included. An effect, not a
+   * render-time call: StrictMode double-invokes render in development, and two
+   * pings per load would be a lie the dedupe window would then hide.
+   */
+  useEffect(() => {
+    recordVisit();
+  }, []);
+
   return (
     <BrowserRouter>
       <AuthProvider>

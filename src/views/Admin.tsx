@@ -309,6 +309,65 @@ function MetricsPanel() {
                 у {metrics.totals.withRun} аккаунтов
               </span>
             </div>
+
+            {/* The one number here that counts anonymous traffic: the accounts
+                above only see people who registered, and the login screen is
+                where most arrivals stop. */}
+            <div className="admin-kpi">
+              <span className="admin-kpi-label">Заходов</span>
+              <span className="admin-kpi-value">{metrics.traffic.visits}</span>
+              <span className="admin-kpi-note">
+                у {metrics.traffic.visitors} браузеров
+              </span>
+            </div>
+          </div>
+
+          <div className="admin-block">
+            <h3 className="admin-block-title">Посещения</h3>
+
+            {metrics.traffic.visits === 0 ? (
+              <p className="admin-empty admin-empty--tight">
+                Заходов пока нет. Счётчик начал работать вместе с этой версией.
+              </p>
+            ) : (
+              <>
+                <div className="admin-traffic-summary">
+                  <div>
+                    <span className="admin-traffic-value">
+                      {metrics.traffic.visits}
+                    </span>
+                    <span className="admin-traffic-label">заходов</span>
+                  </div>
+                  <div>
+                    <span className="admin-traffic-value">
+                      {metrics.traffic.visitors}
+                    </span>
+                    <span className="admin-traffic-label">браузеров</span>
+                  </div>
+                </div>
+
+                <ul className="admin-list">
+                  {metrics.traffic.weekly.map((week, index) => (
+                    <li key={week.weekStart}>
+                      <span className="admin-list-name">
+                        {weekLabel(week.weekStart)}
+                        {index === metrics.traffic.weekly.length - 1
+                          ? " · идёт"
+                          : ""}
+                      </span>
+                      <span className="admin-list-num">
+                        {week.visits} · {week.visitors}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="admin-traffic-legend">
+                  заходов · браузеров. Заход — это визит; повторные открытия
+                  в течение 30 минут считаются одним.
+                </p>
+              </>
+            )}
           </div>
 
           <div className="admin-block">

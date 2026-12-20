@@ -227,6 +227,29 @@ export type MetricsRecommendations = {
   byKind: MetricsFeedbackKind[];
 };
 
+export type MetricsTrafficDay = {
+  /** `YYYY-MM-DD`, UTC. */
+  date: string;
+  visits: number;
+};
+
+export type MetricsTrafficWeek = {
+  weekStart: number;
+  visits: number;
+  /** Distinct browsers that showed up that week. */
+  visitors: number;
+};
+
+export type MetricsTraffic = {
+  /** Every recorded arrival, all time. */
+  visits: number;
+  /** Distinct browsers, all time. */
+  visitors: number;
+  /** Newest day first, at most 30 entries. */
+  daily: MetricsTrafficDay[];
+  weekly: MetricsTrafficWeek[];
+};
+
 export type AdminMetrics = {
   generatedAt: number;
   weeks: number;
@@ -250,6 +273,8 @@ export type AdminMetrics = {
   };
   weekly: MetricsWeek[];
   retention: MetricsRetention[];
+  /** Arrivals: the only non-outcome block, and the only one that sees anonymous traffic. */
+  traffic: MetricsTraffic;
   materials: {
     opens: MetricsOpen[];
     checks: MetricsCheck[];
@@ -297,6 +322,19 @@ export const api = {
   me: () => request<{ user: AuthUser }>("/api/auth/me"),
 
   stats: () => request<SiteStats>("/api/stats"),
+
+  /**
+   * Fire-and-forget arrival ping.
+   *
+   * Deliberately returns nothing and is never awaited by callers: a visit that
+   * fails — offline, blocked, API down — must not surface as an error anywhere.
+   * The server answers `204` either way, so there is no body to read.
+   */
+  visit: (visitorKey: string) =>
+    request<void>("/api/visits", {
+      method: "POST",
+      body: { visitorKey },
+    }),
 
   adminAccounts: () =>
     request<{ accounts: AdminAccount[] }>("/api/admin/accounts"),

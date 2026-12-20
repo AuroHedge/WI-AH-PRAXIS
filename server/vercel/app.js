@@ -37,6 +37,7 @@ import {
 } from "../http.js";
 import { normalizeUsername, usernameKey, validatePassword } from "../validate.js";
 import { buildMetrics } from "../metrics.js";
+import { isNewVisit, normalizeVisitorKey } from "../visits.js";
 import {
   PollError,
   POLL_ID_RE,
@@ -622,6 +623,49 @@ route("GET", /^\/api\/auth\/me$/, async (req) => {
   };
 });
 
+/**
+ * Record an arrival, on the same rules as the SQLite server.
+ *
+ * `visits/<visitorKey>` holds one browser's recent arrival timestamps rather
+ * than one key per visit: a KV prefix scan cannot compute per-week or per-day
+ * counts without reading every key, and a bare total could not tell the
+ * dashboard which bucket a visit belonged to. Storing the stamps keeps the
+ * arithmetic here identical to the SQLite table.
+ *
+ * The list is capped so a browser that reloads all term cannot grow a key
+ * without bound; older stamps stop mattering once they fall outside the
+ * dashboard window anyway.
+ */
+const VISIT_STAMPS_MAX = 500;
+
+route("POST", /^\/api\/visits$/, async (req) => {
+  assertCsrfHeader(req);
+
+  const body = await readJson(req);
+  const visitorKey = normalizeVisitorKey(body?.visitorKey);
+
+  if (visitorKey) {
+    const key = `visits/${visitorKey}`;
+    const row = await kv().get(key);
+    const now = Date.now();
+    const stamps = Array.isArray(row?.stamps) ? row.stamps : [];
+    const latest = stamps.length ? Math.max(...stamps) : null;
+
+    if (isNewVisit(latest, now)) {
+      try {
+        await kv().put(key, {
+          stamps: [...stamps, now].slice(-VISIT_STAMPS_MAX),
+        });
+      } catch {
+        // Best effort: a lost visit is not a failed page load.
+      }
+    }
+  }
+
+  res.statusCode = 204;
+  return null;
+});
+
 route("POST", /^\/api\/auth\/password$/, async (req, res) => {
   assertCsrfHeader(req);
   rateLimit(req, "password");
@@ -1038,7 +1082,20 @@ route("GET", /^\/api\/admin\/metrics$/, async (req) => {
     }
   }
 
-  return buildMetrics({ accounts, opens, attempts, feedback });
+  const visits = [];
+
+  for (const key of await kv().keys("visits/")) {
+    const row = await kv().get(key);
+
+    if (!row) continue;
+
+    visits.push({
+      visitorKey: key.slice("visits/".length),
+      stamps: Array.isArray(row.stamps) ? row.stamps : [],
+    });
+  }
+
+  return buildMetrics({ accounts, opens, attempts, feedback, visits });
 });
 
 /* ---- libraries ---- */

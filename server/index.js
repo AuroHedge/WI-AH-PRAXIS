@@ -37,6 +37,7 @@ import {
 import { registerModuleRoutes } from "./modules.js";
 import { registerPollRoutes } from "./pollRoutes.js";
 import { buildMetrics } from "./metrics.js";
+import { isNewVisit, normalizeVisitorKey } from "./visits.js";
 
 /* ---------------------------------------------------------------- helpers */
 
@@ -229,6 +230,42 @@ route("GET", /^\/api\/auth\/me$/, async (req, res) => {
   sendJson(res, 200, {
     user: { username: session.username, role: session.role },
   });
+});
+
+/**
+ * Record an arrival.
+ *
+ * Anonymous on purpose: this is the only route besides login that answers
+ * without a session, because the login screen — the traffic most worth
+ * counting — has no session to offer. It takes no body of consequence and
+ * writes one row at most, so it is not rate-limited and cannot be used to
+ * amplify work.
+ *
+ * Always `204`, whether or not a row was written. The client fires this and
+ * forgets it; a status code that distinguished "counted" from "deduped" would
+ * be a timestamp oracle for anyone watching the network tab.
+ */
+route("POST", /^\/api\/visits$/, async (req, res) => {
+  assertAuthRequest(req);
+
+  const body = await readJson(req);
+  const visitorKey = normalizeVisitorKey(body.visitorKey);
+
+  if (visitorKey) {
+    const latest = db
+      .prepare("SELECT MAX(at) AS at FROM visits WHERE visitor_key = ?")
+      .get(visitorKey);
+
+    if (isNewVisit(latest?.at ?? null)) {
+      const session = currentSession(req);
+
+      db.prepare(
+        "INSERT INTO visits (at, visitor_key, user_id) VALUES (?, ?, ?)"
+      ).run(Date.now(), visitorKey, session?.userId ?? null);
+    }
+  }
+
+  sendEmpty(res, 204);
 });
 
 route("POST", /^\/api\/auth\/password$/, async (req, res) => {
@@ -509,7 +546,16 @@ route("GET", /^\/api\/admin\/metrics$/, async (req, res) => {
     }
   }
 
-  sendJson(res, 200, buildMetrics({ accounts, opens, attempts, feedback }));
+  const visits = db
+    .prepare("SELECT visitor_key, at FROM visits")
+    .all()
+    .map((row) => ({ visitorKey: row.visitor_key, at: row.at }));
+
+  sendJson(
+    res,
+    200,
+    buildMetrics({ accounts, opens, attempts, feedback, visits })
+  );
 });
 
 /* ---- progress ---- */

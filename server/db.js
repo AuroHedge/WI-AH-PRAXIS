@@ -63,6 +63,24 @@ db.exec(`
     last_at    INTEGER NOT NULL
   );
 
+  /* One row per visit, where a visit is "this browser showed up, and it has not
+     shown up in the last 30 minutes".
+     visitor_key is a random token the client keeps in localStorage, not an IP:
+     the box sits behind a proxy that collapses every caller to one bridge
+     address, so an address-based key would merge the whole school into a single
+     visitor. The token identifies a browser, not a person, and is never joined
+     to a username. user_id is null for an anonymous visitor on the login
+     screen, which is exactly the traffic worth counting most. */
+  CREATE TABLE IF NOT EXISTS visits (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    at          INTEGER NOT NULL,
+    visitor_key TEXT NOT NULL,
+    user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_visits_at ON visits(at);
+  CREATE INDEX IF NOT EXISTS idx_visits_visitor ON visits(visitor_key, at);
+
   /* Authored polls. The questions live in "data" as JSON: they are read as a
      whole, never queried by field, and the shape is validated on the way in by
      server/polls.js rather than by the schema. */

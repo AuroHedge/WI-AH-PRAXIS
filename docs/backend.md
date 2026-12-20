@@ -114,6 +114,24 @@ No authentication. Aggregate counters for the login screen.
 progress rows — an approximation of "tasks worked through", deliberately
 anonymous.
 
+#### `POST /api/visits`
+
+No authentication. Records one browser arrival.
+
+`204`, always — whether a row was written or the arrival was deduped. The login
+screen is where most arrivals are, so requiring a session would hide the traffic
+most worth counting.
+
+Body: `{ visitorKey }`. The key is a random token the client keeps in
+`localStorage`, validated by shape (`16–64` chars of `[A-Za-z0-9_-]`) and
+ignored if it does not match. An arrival inside 30 minutes of the same key's last
+one is not written again, which is what makes a reload one visit rather than
+five.
+
+A token rather than an IP is deliberate: the box sits behind a proxy that
+collapses every caller to one bridge address, so an address-keyed count would
+merge the whole school into a single visitor. See `server/visits.js`.
+
 ### Progress (authenticated)
 
 Progress is a free-form JSON object owned by `(user, paper_id)`. The server never
@@ -269,6 +287,12 @@ stale funnel is worse than a slow one.
                  "basis": [] },
   "weekly": [ { "weekStart": 0, "activeAccounts": 0, "runs": 0, "perAccount": 0 } ],
   "retention": [ { "weekStart": 0, "activeAccounts": 0, "returned": 0, "rate": null } ],
+  "traffic": {
+    "visits": 3,
+    "visitors": 3,
+    "daily": [ { "date": "2026-12-16", "visits": 3 } ],
+    "weekly": [ { "weekStart": 0, "visits": 0, "visitors": 0 } ]
+  },
   "materials": {
     "opens": [ { "slot": "municipal-2025-9", "accounts": 1 } ],
     "checks": [ { "paperId": "municipal-2025-9", "scope": "mock",
@@ -300,15 +324,22 @@ The definitions, and why each is the one chosen:
 | `materials.opens[]` | `slot` → distinct accounts. Practice slots are `practice-<paperId>-<sectionId>`. |
 | `materials.checks[]` | checked runs grouped by paper + scope + section |
 | `recommendations.totals` | verdicts from the `rec-feedback` note slot, by kind; `usefulRate` is `useful / (useful + notUseful)`, dismissals excluded, `null` with no votes |
+| `traffic.visits` | one per browser arrival, deduped so repeated loads within 30 minutes are one visit; includes anonymous arrivals |
+| `traffic.visitors` | distinct `visitorKey` tokens across all visits |
+| `traffic.daily[]` | visits per UTC day, newest first, at most 30 days |
+| `traffic.weekly[]` | visits and distinct visitors per calendar week, same buckets as `weekly[]` |
 
 Decisions worth keeping:
 
 - **Reach, not hits.** "Views per material" at beta scale is noise (one person
   reloading a paper five times says nothing), so every material figure is a
   count of *distinct accounts*.
-- **Outcome events only.** Time on page, scroll depth and session length are not
-  collected anywhere. The product's orientation is productivity over attention,
-  so a metric that would reward keeping a student on the page is not measured.
+- **Outcome events only — with one exception.** Time on page, scroll depth and
+  session length are not collected anywhere. The product's orientation is
+  productivity over attention, so a metric that would reward keeping a student on
+  the page is not measured. `traffic` is the deliberate exception: it counts
+  arrivals, not time or hits, because the funnel starts at an account and cannot
+  see the people who land on the login screen and never register.
 - **Rolling retention, not first-touch cohorts.** The client trims the attempt
   slot (10 mocks, 20 drills), so "their first ever run" can fall off the end.
   Week-over-week only needs recent rows, which are still there.
@@ -329,12 +360,19 @@ Decisions worth keeping:
   They stay in separate fields so neither is an average of the other. See
   [recommendations.md](recommendations.md).
 
-Collection is four scans: account keys, every `progress/` slot, and the
-`notes/<key>/attempts` and `notes/<key>/rec-feedback` rows. `server/index.js`
-does it with four queries and a user-id map; `server/vercel/app.js` with a
-`keys("progress/")` prefix list, one get per row, and the same seed-plus-
-override roster `adminAccounts()` uses, so the denominator matches the table
-above it.
+Collection is five scans: account keys, every `progress/` slot, the
+`notes/<key>/attempts` and `notes/<key>/rec-feedback` rows, and the `visits`
+table (or its `visits/` prefix on Vercel). `server/index.js` does it with SQL
+queries and a user-id map; `server/vercel/app.js` with a `keys("progress/")`
+prefix list, one get per row, and the same seed-plus-override roster
+`adminAccounts()` uses, so the denominator matches the table above it.
+
+The two deployments store visits differently and pass both shapes to
+`buildMetrics`: SQLite keeps one row per arrival (`{ visitorKey, at }`), while
+Vercel KV keeps one row per browser with an array of recent timestamps
+(`{ visitorKey, stamps }`). A KV prefix scan cannot compute per-week or per-day
+counts from a single `at`/`count` pair, so the stamps are kept and both shapes
+expand into the same dated points before aggregation.
 
 ### Modules (authenticated, read-only)
 
@@ -555,6 +593,16 @@ login_attempts (
   failures INTEGER NOT NULL,
   first_at INTEGER NOT NULL,
   last_at  INTEGER NOT NULL
+)
+
+-- One row per browser arrival. visitor_key is a random client token, never an
+-- IP: the box's proxy collapses every caller to one address. user_id is null for
+-- anonymous arrivals (the login screen), which are counted on purpose.
+visits (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  at          INTEGER NOT NULL,
+  visitor_key TEXT NOT NULL,
+  user_id     INTEGER REFERENCES users(id) ON DELETE SET NULL
 )
 ```
 
