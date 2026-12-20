@@ -85,8 +85,6 @@ function LineChart({
     return (
       <p className="panel-empty">
         <strong>{emptyTitle ?? "Пока нет проверенных работ"}</strong>
-        Точки появятся после первой проверенной попытки — пробника или
-        тренировочного раздела.
       </p>
     );
   }
@@ -308,8 +306,6 @@ function SectionBars({
     return (
       <p className="panel-empty">
         <strong>Разделы ещё не измерены</strong>
-        Проверьте пробник или раздел — точность по каждому разделу появится
-        здесь.
       </p>
     );
   }
@@ -398,19 +394,10 @@ export default function Progress() {
   return (
     <div className="app-page traj-page">
       <header className="app-page-head">
-        <div>
-          <h1>Траектория</h1>
-          <p>
-            Как меняется точность от попытки к попытке, где уходит время и какие
-            разделы проседают. Всё считается по вашим проверенным работам и
-            завершённым сессиям фокусировки.
-          </p>
-        </div>
+        <h1>Траектория</h1>
 
-        <div className="app-page-head-side">
-          <div className="app-page-meta">
-            уровень {progress.level} · {progress.title}
-          </div>
+        <div className="app-page-meta">
+          уровень {progress.level} · {progress.title}
         </div>
       </header>
 
@@ -419,16 +406,10 @@ export default function Progress() {
           <section className="panel panel--12">
             <div className="panel-head">
               <h2 className="panel-title">Пока пусто</h2>
-              <Link className="panel-link" to="/papers">
-                К заданиям
-              </Link>
             </div>
 
             <p className="panel-empty">
               <strong>Траектория начнётся с первой проверенной работы</strong>
-              Сделайте пробник целиком или пройдите один раздел в режиме
-              практики — здесь появятся график точности, активность по дням и
-              сильные и слабые разделы.
             </p>
 
             <div className="traj-empty-actions">
@@ -559,8 +540,6 @@ export default function Progress() {
             {totals.task === 0 && totals.focus === 0 ? (
               <p className="panel-empty">
                 <strong>За 14 дней движений нет</strong>
-                Минуты за проверенные работы и сессии фокусировки появятся на
-                графике.
               </p>
             ) : (
               <ActivityChart days={days} />
@@ -572,9 +551,6 @@ export default function Progress() {
           <section className="panel panel--5">
             <div className="panel-head">
               <h2 className="panel-title">По разделам</h2>
-              <span className="traj-head-meta">
-                {summary.mockAttempts} пробн. · {summary.practiceAttempts} практ.
-              </span>
             </div>
 
             <SectionBars sections={sections} />
