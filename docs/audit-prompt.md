@@ -132,7 +132,7 @@ Check these explicitly rather than assuming they are fine.
   `announceXp()` is the only award announcer, and every award fires confetti.
 - No gradients on rectangular modules. Glows and subtle liquid glass are allowed
   only on test headers, notifications, and the dashboard EduXP panel.
-- The beta ribbon (`closed beta test | (version name)`, Greek β) is visible on
+- The beta ribbon (`open beta test | (version name)`, Greek β) is visible on
   every screen, including login and the paper view.
 - The login screen is deliberately silent.
 - Password floor: 8 characters and at least one digit. Usernames must match

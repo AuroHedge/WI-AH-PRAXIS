@@ -2058,6 +2058,27 @@
   .paper-view .paper-brand .paper-opri {
     height: 14px;
   }
+
+  /* On a phone the checked review strip is taller than the test header; pinning
+     it would cover most of a small screen and leave the task card underneath
+     unreachable. It scrolls with the page in review instead, while the plain
+     test header above keeps its sticky behaviour. */
+  .paper-view .paper-top.is-review {
+    position: static;
+  }
+
+  .paper-view .q-nav-toggle {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .paper-view .paper-content {
+    gap: 10px;
+  }
+
+  .paper-view {
+    gap: 10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2069,19 +2090,39 @@
 
 @media (max-width: 700px) {
   .paper-view .paper-top {
-    gap: 8px;
+    gap: 7px;
     margin: -8px -8px 0;
-    padding: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
   }
 
   .paper-view .paper-header-bar {
     flex-wrap: wrap;
-    gap: 10px 14px;
+    gap: 7px 12px;
   }
 
   .paper-view .paper-progress {
     order: 3;
     flex-basis: 100%;
+    gap: 10px;
+  }
+
+  .paper-view .progress-bar {
+    height: 5px;
+  }
+
+  .paper-view .paper-brand {
+    gap: 9px;
+  }
+
+  .paper-view .timer,
+  .paper-view .timer--off {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+
+  .paper-view .paper-task-pdf {
+    padding: 4px 7px;
   }
 
   .paper-view .paper-counter-section {

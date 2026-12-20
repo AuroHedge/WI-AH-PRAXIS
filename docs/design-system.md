@@ -136,7 +136,7 @@ not emphasis, it is noise.
 ### Beta ribbon
 
 A single fixed strip across the top of every page — including `/login` and the
-paper view — reads `β closed beta test | (Alfa 0.5)`. It is a status label, not
+paper view — reads `β open beta test | (Alfa 0.5)`. It is a status label, not
 brand chrome, so it gets its own green palette rather than a brand token:
 
 | Token              | Dark                  | Light                    |
@@ -413,10 +413,16 @@ The drawer is `.sidebar` repositioned over `.sidebar-scrim` (z-index 44), itself
 at z-index 45, and shows full labels plus the full `SidebarTimer` head row. It
 is opened from `.mobile-bar`'s menu button; on open, focus moves to the close
 button and body scroll is locked; backdrop click and Escape close it and return
-focus to the menu button. The drawer's own logo uses the full wordmark variant
-(the compact one is the rail's). A phone also folds the paper navigator into a
-summary row above the task (`PaperView`), since the mock's full navigator ate
-~265px before the first question; tapping a task closes the disclosure.
+focus to the menu button. The drawer is exactly `calc(100dvh − var(--ribbon-h))`
+tall (`top: var(--ribbon-h)`, `bottom: 0`), so the nav scrolls inside it while
+the timer, account row and logout stay reachable; on short landscape screens
+(≤520px tall) the drawer itself scrolls instead of squeezing the nav. The
+drawer's own logo uses the full wordmark variant (the compact one is the rail's).
+Both the mobile bar wordmark and the drawer logo are links to `/dashboard` (they
+close the drawer and play the select cue), so the logo is a shortcut home on a
+phone as well as on the desktop rail. A phone also folds the paper navigator
+into a summary row above the task (`PaperView`), since the mock's full navigator
+ate ~265px before the first question; tapping a task closes the disclosure.
 
 Z-index order is fixed: page content < sticky paper top sheet (12) < top paper
 row / `.mobile-bar` (28) < sidebar rail (30) < drawer scrim (44) < drawer (45)
@@ -424,7 +430,10 @@ row / `.mobile-bar` (28) < sidebar rail (30) < drawer scrim (44) < drawer (45)
 overlay (460) < pause overlay (490) < beta ribbon (500). No floating widget
 lives above the page any more — the focus countdown sits in the sidebar rail,
 see [frontend.md](frontend.md#focus-timer). On a phone `.paper-view .paper-top`
-pins at `calc(var(--ribbon-h) + 54px)` so it parks below the mobile bar.
+pins at `calc(var(--ribbon-h) + 54px)` so it parks below the mobile bar; the
+checked state (`is-review`, with `CheckPanel`) drops to `position: static` at
+≤720px so the result strip scrolls with the task instead of covering most of a
+small screen.
 
 ## Theme switching
 

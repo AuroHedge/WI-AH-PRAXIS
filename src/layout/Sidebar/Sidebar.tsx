@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLineLeft,
   ArrowLineRight,
@@ -151,11 +151,23 @@ export default function Sidebar() {
   return (
     <>
       <header className="mobile-bar">
-        <img
-          src={dark ? logoDark : logoLight}
-          className="mobile-bar-logo"
-          alt="Praxis"
-        />
+        {/* The wordmark doubles as a shortcut home on a phone, where there is
+            no rail to click. It closes the drawer too, in case it is open. */}
+        <Link
+          to="/dashboard"
+          className="mobile-bar-logo-link"
+          aria-label="Praxis — на главную"
+          onClick={() => {
+            playCue(clickRef);
+            setMenuOpen(false);
+          }}
+        >
+          <img
+            src={dark ? logoDark : logoLight}
+            className="mobile-bar-logo"
+            alt=""
+          />
+        </Link>
 
         <button
           ref={menuButtonRef}
@@ -194,19 +206,27 @@ export default function Sidebar() {
         <X size={18} aria-hidden="true" />
       </button>
 
-      <div className="sidebar-logo">
+      <Link
+        to="/dashboard"
+        className="sidebar-logo"
+        aria-label="Praxis — на главную"
+        onClick={() => {
+          playCue(clickRef);
+          setMenuOpen(false);
+        }}
+      >
         <img
           src={dark ? logoDark : logoLight}
           className="logo-img logo-img--full"
-          alt="Praxis"
+          alt=""
         />
 
         <img
           src={dark ? logoDarkCompact : logoLightCompact}
           className="logo-img logo-img--compact"
-          alt="Praxis"
+          alt=""
         />
-      </div>
+      </Link>
 
       <button
         type="button"

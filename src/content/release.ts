@@ -40,7 +40,7 @@
  */
 export const RELEASE = {
   /** Short label shown in the ribbon. */
-  channel: "closed beta test",
+  channel: "open beta test",
 
   /** The release's own name, shown beside the channel. */
   version: "Alfa 0.5",

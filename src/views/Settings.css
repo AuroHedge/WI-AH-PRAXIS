@@ -196,6 +196,22 @@
   transform: translateX(15px);
 }
 
+/* On a phone the three theme choices fit on one row: three equal cells are
+   shorter than an auto-fit grid that wraps the third choice alone. */
+@media (max-width: 560px) {
+  .settings-theme {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .settings-theme-option {
+    padding: 10px 6px;
+    font-size: 12px;
+    line-height: 1.25;
+    text-align: center;
+  }
+}
+
 /* ---------- forms ---------- */
 
 .settings-action {

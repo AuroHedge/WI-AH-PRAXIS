@@ -956,7 +956,7 @@ export default function PaperView() {
         {/* STICKY TOP — the checked result and the test header ride together,
             so the score stays on screen while the student walks the keys. */}
 
-        <div className="paper-top">
+        <div className={`paper-top${reviewing ? " is-review" : ""}`}>
           {reviewing && (
             <CheckPanel
               onRestart={restartRun}

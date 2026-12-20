@@ -60,13 +60,17 @@ surfaces offset by the same token (see
 **Navigation on a phone (≤720px).** Below 720px the sidebar leaves the shell
 flow and becomes an off-canvas drawer; a sticky `.mobile-bar` (54px, full
 Praxis wordmark + a menu button) takes its place at the top of every
-authenticated page. `.app-shell` is `flex-wrap: wrap` with
-`align-content: flex-start`, so the bar occupies its own row and `main` sits
-under it rather than beside it. The drawer opens over `.sidebar-scrim`, moves
-focus to its close button, locks body scroll, and closes on the scrim, Escape or
-the close button (focus returns to the menu button). 721–1100px keeps the 76px
-icon rail; ≥1101px keeps the 260px collapsible rail. Z-index order lives in
-[design-system.md](design-system.md#layout).
+authenticated page. Both the bar's wordmark and the drawer's logo area links to
+`/dashboard` (closing the drawer), and the bar's logo link has a 40px hit area.
+`.app-shell` is `flex-wrap: wrap` with `align-content: flex-start`, so the bar
+occupies its own row and `main` sits under it rather than beside it. The drawer
+opens over `.sidebar-scrim`, moves focus to its close button, locks body scroll,
+and closes on the scrim, Escape or the close button (focus returns to the menu
+button). Its height is `calc(100dvh − var(--ribbon-h))`, so it fits between the
+ribbon and the bottom of the viewport and only `.sidebar-nav` scrolls inside it;
+on screens ≤520px tall the whole drawer scrolls as one column. 721–1100px keeps
+the 76px icon rail; ≥1101px keeps the 260px collapsible rail. Z-index order
+lives in [design-system.md](design-system.md#layout).
 
 The focus countdown lives in the **sidebar rail**, not in a floating dock and
 not in the browser tab. It is the only place the timer surfaces outside
@@ -264,8 +268,13 @@ paper header, where the student already looks for section and time.
 
 `paper-top` wraps `CheckPanel` and `.paper-header-bar` in one `position: sticky;
 top: 0` glass sheet, so the score stays on screen while the student walks the
-keys. The strip itself is two lines: percent + fraction + EduXP award + actions,
-then a muted facts line (scope, answered/total, mistakes, time, attempt number).
+keys. At ≤720px the checked sheet gets `is-review` and stops sticking — the
+compact result strip plus the header would otherwise fill most of a phone
+screen — while the plain test header keeps its sticky offset under the mobile
+bar. On narrow screens the panel also tightens: 24px percent, 5px gaps, smaller
+CTAs and facts. The strip itself is two lines: percent + fraction + EduXP award
++ actions, then a muted facts line (scope, answered/total, mistakes, time,
+attempt number).
 It is a summary, not a report — the `AnswerKey` under each task carries the
 per-question detail, and a second mistakes table would be the same data twice.
 
