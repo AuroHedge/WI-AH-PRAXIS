@@ -2,7 +2,7 @@
 
 Three small models, trained from Praxis's own records, that make the product's
 suggestions slightly better than fixed rules once there is enough data to learn
-from. At closed-beta volume there usually is not, and the honest state of this
+from. At beta volume there usually is not, and the honest state of this
 directory is that **nothing ships**: the trainer measured the data, found it
 insufficient, and wrote no files. That is the designed outcome, not a failure.
 

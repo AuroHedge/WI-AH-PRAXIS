@@ -10,7 +10,7 @@ import ModelStatus from "../components/ModelStatus/ModelStatus";
 
 import "./Admin.css";
 
-/** Analytics for the closed beta: product metrics, then the roster. */
+/** Analytics for the open beta: product metrics, then the roster. */
 function dayTime(timestamp: number) {
   if (!timestamp) return "—";
 
