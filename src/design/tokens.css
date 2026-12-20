@@ -71,6 +71,12 @@
   --success: #4ade80;
   --success-rgb: 74, 222, 128;
 
+  /* Base body weight. Dark ink on a dark ground optically gains weight, so
+     400 reads fine on `--bg: #111114`; the same 400 as ink on white/`#f5f4f7`
+     goes thin and washed out. Light mode therefore sets the base copy at 500.
+     Components that want a specific weight still state it themselves. */
+  --weight-body: 400;
+
   /* On-accent text never flips. */
   --on-accent: #fff;
 
@@ -105,6 +111,9 @@
   color-scheme: light;
 
   --fg-rgb: 20, 17, 28;
+
+  /* See `--weight-body` above: light ink on a dark page vs dark ink on white. */
+  --weight-body: 500;
 
   /* Light mode leans harder on both brand colours: the pale versions washed
      out against white, so the purple gains chroma and the amber turns gold. */

@@ -175,6 +175,25 @@ and display text share one skeleton instead of splitting into "Latin letterforms
 with borrowed Cyrillic". It is variable, and the only family here with native
 Cyrillic, which is why nothing needs a system fallback.
 
+### Base weight and smoothing
+
+`--weight-body` (in `tokens.css`) is the body weight: **400 in dark, 500 in
+light**. The dark theme's white ink on `#111114` optically gains weight, so a
+400 there reads as a comfortable regular; the same 400 as dark ink on white or
+`#f5f4f7` goes thin and washed out, which is what made light-mode prose hard to
+read. The variable Montserrat covers 400–700 in one file, so the heavier light
+base costs nothing extra. Components that declare their own `font-weight` keep
+it.
+
+`typography.css` also scopes font smoothing: the dark theme keeps
+`-webkit-font-smoothing: antialiased` / `-moz-osx-font-smoothing: grayscale`
+(that pairing is for **light ink on a dark ground**), while
+`[data-theme="light"]` hands glyph rendering back to the platform
+(`auto`). Antialiased smoothing on a light page removes stem width from every
+weight and was half of the thinness complaint, so the two changes always travel
+together. `body`, buttons, inputs, textareas and selects all inherit the token,
+so form fields do not stay at 400 next to 500 prose.
+
 Earlier revisions used Inter for body, Manrope as the Cyrillic display fallback,
 and Cormorant Garamond for the rank word. All three are gone. Inter and Manrope
 were neutral-but-anonymous; Cormorant set one dashboard word in an inscribed

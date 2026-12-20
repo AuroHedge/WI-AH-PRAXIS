@@ -14,6 +14,10 @@
    face *and* the display fallback: a bilingual product needs no
    second sans, and every "similar Cyrillic fallback" bolt-on ends up
    drifting in weight and width from the Latin face it stands in for.
+
+   Base weight is `--weight-body`: 400 in dark, 500 in light, because
+   dark ink on white reads thinner than white ink on black. Smoothing is
+   scoped the same way — antialiased only helps light-on-dark.
    --------------------------------------------- */
 
 :root {
@@ -36,8 +40,21 @@ input,
 textarea,
 select {
   font-family: var(--font-ui);
+  font-weight: var(--weight-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Subpixel smoothing: the antialiased branch above only helps white-on-dark —
+   on a light page it strips the stems of any weight and is most of the reason
+   400 looked thin. Light mode hands glyph rendering back to the platform. */
+[data-theme="light"] body,
+[data-theme="light"] button,
+[data-theme="light"] input,
+[data-theme="light"] textarea,
+[data-theme="light"] select {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
 }
 
 h1,
