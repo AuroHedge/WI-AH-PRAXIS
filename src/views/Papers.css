@@ -126,7 +126,16 @@
     grid-template-columns: 1fr;
   }
 
+  /* Two section tiles per row on a phone: the cards are short, and a single
+     column of four made the practice list scroll further than the papers. */
   .practice-grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 340px) {
+  .practice-grid {
+    grid-template-columns: 1fr;
   }
 }

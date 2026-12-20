@@ -246,6 +246,30 @@
 }
 
 @media (max-width: 560px) {
+  .app-page-head {
+    margin-bottom: 18px;
+    gap: 10px;
+  }
+
+  .panel-grid {
+    gap: 12px;
+  }
+
+  .panel {
+    padding: 16px;
+    gap: 14px;
+    border-radius: var(--radius-m);
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  .app-page-meta {
+    font-size: 11px;
+  }
+
   .metric-row {
     grid-template-columns: 1fr;
     gap: 12px;

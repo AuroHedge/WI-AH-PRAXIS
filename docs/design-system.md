@@ -85,6 +85,17 @@ because it sits inside the amber paper sheet. The only intentional mixed case is
 the paper navigator, where bookmark flags stay amber while progress fills are
 purple — a flag is a marker, not the module's accent.
 
+**The trajectory (`/progress`) is amber-free by decision.** It is a reporting
+surface about the student's own work, so it speaks one colour: purple carries
+accuracy and task time, and focus is a second *treatment* of the same purple —
+a diagonal hatch (`repeating-linear-gradient(-45deg, var(--accent) 0 2px,
+transparent …)`) on the activity focus segment, its legend swatch and the focus
+stat swatch. A hatch is flat pattern artwork, not a shaded surface, so it does
+not violate the no-gradients rule. The practice series on the accuracy line is
+drawn in neutral `--text-secondary` rather than a second brand colour; mock
+attempts stay purple. The summary streak is plain `--text`. If you add a chart
+to this screen, keep it off `--opri`.
+
 Semantic colours (`--danger` red, `--success` green) are for verdicts and
 nothing else. During a timed paper the navigator deliberately does **not** use
 them — it shows progress only. They appear in the task rail exclusively *after*
@@ -162,7 +173,7 @@ blocks themselves live in `src/design/fonts.css` and the woff2 files in
 | `--font-ui`    | Montserrat     | body copy, prompts, answers, form fields        |
 | `--font-display` | Space Grotesk → Montserrat | headings, nav, buttons, panel titles, UI chrome |
 | `--font-mono`  | DM Mono        | timers and tabular counters **only**             |
-| `--font-rank`  | Cormorant Garamond (italic 600) | the Latin rank name on the dashboard and in the level-up overlay **only** |
+| `--font-rank`  | Cormorant Garamond (italic 600) | the level number and the Latin rank name on the dashboard and in the level-up overlay **only** |
 
 The DM Mono restriction is real: it is the "instrument" face, and using it for
 anything but clocks and counters makes the interface read like a dashboard demo.
@@ -172,14 +183,20 @@ is the specific tell of a generated dashboard. The one exception is the rank
 word, which `--font-rank` carries.
 
 `--font-rank` is the one serif in the product and it has exactly one job: the
-rank word (`Tiro`, `Peritus`, …) under the level number on the dashboard and in
-the level-up overlay, which announces the same rung. A rank is a title rather
-than a reading, so it gets an inscribed voice; setting anything else in Cormorant
-would dissolve the contrast that makes the rank feel earned.
+EduXP rung — the level number and the Latin rank word (`Tiro`, `Peritus`, …)
+beside it on the dashboard, and the same pair on the level-up overlay, which
+announces the rung. The numeral is the one exception to `--font-display`
+numbers: set in `--font-rank` italic 600 it shares the rank's inscribed voice
+and the two read as one emblem (`2 Discipulus`) rather than a sans number with
+a serif caption. A rank is a title rather than a reading, so it gets an
+inscribed voice; setting anything else in Cormorant would dissolve the contrast
+that makes the rank feel earned.
 Only the italic 600 cut is downloaded (three subsets, ≈57 KB), added to
 `scripts/fetch-fonts.mjs` with `italics: true` so the generator keeps producing
 it. The token's fallback is a **system serif**, not the display face — a missing
 webfont should lose the voice, not silently borrow the wrong one.
+Sizes: `.eduxp-level` 92px (70px at ≤860px, 58px at ≤520px), `.eduxp-title` 30px
+(25 / 21px); `.level-up-to` 88px (64px at ≤560px), `.level-up-title` 32px (23px).
 
 Montserrat is the body face because the interface is Russian first: it was drawn
 with Cyrillic as a first-class script rather than a later addition, so body text
@@ -208,8 +225,8 @@ so form fields do not stay at 400 next to 500 prose.
 
 Earlier revisions used Inter for body and Manrope as the Cyrillic display
 fallback. Both are gone: they were neutral-but-anonymous. Cormorant Garamond was
-dropped in the same font cleanup and has since been restored for the rank word
-only — it is a deliberate exception, not a leftover.
+dropped in the same font cleanup and has since been restored for the EduXP rung
+(level number + rank word) only — it is a deliberate exception, not a leftover.
 
 ### Self-hosted fonts
 
@@ -371,16 +388,43 @@ of the right size. A line has no such requirement.
 
 - `src/styles/page.css` — `.app-page` (max width 1180px), `.app-page-head`,
   a 12-column `.panel-grid`, `.panel--4/5/6/7/8/12` spans, `.bar` progress bars,
-  `.metric` blocks. Panels collapse to full width below 980px.
-- `src/app/layout.css` — `.app-shell` / `.app-main` and the fixed sidebar
-  offsets.
-- `src/layout/Sidebar/Sidebar.css` — the rail, collapsed mode, active pill.
+  `.metric` blocks. Panels collapse to full width below 980px. At ≤560px the
+  shared panels tighten: 12px grid gap, 16px panel padding, radius-m, wrapped
+  panel heads, 11px page meta, and `.metric-row` drops to one column.
+- `src/app/layout.css` — `.app-shell` / `.app-main` and the sidebar offsets.
+  The shell is `flex-wrap: wrap` with `align-content: flex-start`, so on a
+  phone `.mobile-bar` takes its own line above `main` instead of sitting beside
+  it and pushing the page down. `.app-main` gets `18px 14px 40px` padding at
+  ≤720px.
+- `src/layout/Sidebar/Sidebar.css` — the rail, collapsed mode, active pill, and
+  the phone navigation (see below).
 
-Z-index order is fixed: page content < sticky paper top sheet (12) <
-notifications (400) < confetti layer (450) < level-up overlay (460) < beta
-ribbon (500). No floating widget lives above the page any more — the focus
-countdown sits in the sidebar rail, see
-[frontend.md](frontend.md#focus-timer).
+### Phone navigation
+
+Three width bands, one sidebar component:
+
+| Viewport       | Navigation                                                        |
+| -------------- | ----------------------------------------------------------------- |
+| ≥1101px        | 260px rail, collapsible to 72px                                    |
+| 721–1100px     | 76px icon rail (labels hidden)                                     |
+| ≤720px         | top `.mobile-bar` (sticky, 54px: full logo + menu button) opening an off-canvas `.sidebar` drawer |
+
+The drawer is `.sidebar` repositioned over `.sidebar-scrim` (z-index 44), itself
+at z-index 45, and shows full labels plus the full `SidebarTimer` head row. It
+is opened from `.mobile-bar`'s menu button; on open, focus moves to the close
+button and body scroll is locked; backdrop click and Escape close it and return
+focus to the menu button. The drawer's own logo uses the full wordmark variant
+(the compact one is the rail's). A phone also folds the paper navigator into a
+summary row above the task (`PaperView`), since the mock's full navigator ate
+~265px before the first question; tapping a task closes the disclosure.
+
+Z-index order is fixed: page content < sticky paper top sheet (12) < top paper
+row / `.mobile-bar` (28) < sidebar rail (30) < drawer scrim (44) < drawer (45)
+< PDF reader (200) < notifications (400) < confetti layer (450) < level-up
+overlay (460) < pause overlay (490) < beta ribbon (500). No floating widget
+lives above the page any more — the focus countdown sits in the sidebar rail,
+see [frontend.md](frontend.md#focus-timer). On a phone `.paper-view .paper-top`
+pins at `calc(var(--ribbon-h) + 54px)` so it parks below the mobile bar.
 
 ## Theme switching
 
@@ -494,7 +538,19 @@ as plain SVG/CSS and animates them in: the accuracy line strokes on with
 (`animation-fill-mode: backwards`, so a base `transform` transition still works
 afterwards), activity bars grow from `scaleY(0)` and section bars from
 `scaleX(0)`. Nothing loops; every animation is a one-shot entrance, and the
-global reduced-motion rule collapses all of them to ~0.
+global reduced-motion rule (plus a local `prefers-reduced-motion` block covering
+`.traj-area`) collapses all of them to ~0.
+
+The entrance is deliberately slow and eased rather than a quick snap: the line
+and area draw over ~1.7s / 1.6s, dots 0.8s, activity bars 0.95s and section
+bars 1.05s, all on `cubic-bezier(0.22, 0.8, 0.3, 1)` with the dots on
+`cubic-bezier(0.16, 1, 0.3, 1)`. Staggered delays ramp across the series and
+cap out (dots `index * 80ms` capped at 1200ms, activity bars `index * 45ms`,
+focus segments `+160ms`, section bars `index * 110ms`) so the last element
+still starts promptly on a long series. The chart geometry itself is responsive:
+the SVG viewBox is 720×240 on desktop and switches to 360×220 below 620px (a
+subscribed `matchMedia`, not a one-time sample), with at most three x-ticks, so
+axis type stays at its 10px design size instead of scaling to ~4px on a phone.
 
 Two celebratory layers sit above the page, both dismissed by pointer or Escape
 and both purely additive:

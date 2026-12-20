@@ -1,5 +1,9 @@
 /* ------------------------------------------------------------
    SIDEBAR
+
+   ≥1101px: 260px rail, collapsible to 72px.
+   721–1100px: 76px icon rail (labels hidden).
+   ≤720px: off-canvas drawer opened from `.mobile-bar`.
    ------------------------------------------------------------ */
 
 .sidebar {
@@ -315,6 +319,13 @@
   color: var(--text);
 }
 
+/* Phone-only chrome: hidden until the drawer breakpoint. */
+.sidebar-close,
+.sidebar-scrim,
+.mobile-bar {
+  display: none;
+}
+
 /* ------------------------------------------------------------
    COLLAPSED
    ------------------------------------------------------------ */
@@ -446,5 +457,233 @@
   /* The narrow rail has no room for the rung next to the avatar. */
   .sidebar .sidebar-user-level {
     display: none;
+  }
+}
+
+/* ------------------------------------------------------------
+   PHONE (≤720px)
+
+   A fixed 76px rail leaves 284px for the page on a 360px phone, so
+   below this width the rail leaves the flow entirely. A 54px top
+   bar carries the compact mark and the menu button; the same aside
+   slides in from the left as a full-width drawer with the full
+   labels, restored because the drawer is 260px wide again. The
+   scrim sits under the drawer and above the page; the beta ribbon
+   stays on top of both (z-index 500).
+   ------------------------------------------------------------ */
+
+@media (max-width: 720px) {
+  .mobile-bar {
+    position: sticky;
+    top: var(--ribbon-h);
+    z-index: 28;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 54px;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--panel-border);
+    background: var(--bg-elevated);
+  }
+
+  .mobile-bar-logo {
+    display: block;
+    height: 32px;
+    width: auto;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-s);
+    border: 1px solid var(--panel-border);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease,
+      border-color 0.16s ease;
+  }
+
+  .mobile-menu-btn:hover {
+    background: var(--sunken);
+    color: var(--text);
+  }
+
+  .mobile-menu-btn:focus-visible,
+  .sidebar-close:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .sidebar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 44;
+    display: block;
+    background: var(--scrim);
+    animation: sidebarScrimIn 0.2s ease both;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: var(--ribbon-h);
+    left: 0;
+    bottom: 0;
+    z-index: 45;
+    width: min(280px, 84vw);
+    max-height: none;
+    height: auto;
+    padding: 16px 14px;
+    transform: translateX(-104%);
+    visibility: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 0.8, 0.3, 1),
+      visibility 0.28s;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.3);
+  }
+
+  .sidebar.is-mobile-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  /* Undo the 1100px rail treatment: the drawer has the room. */
+  .sidebar .logo-img--full {
+    display: block;
+  }
+
+  .sidebar .logo-img--compact {
+    display: none;
+  }
+
+  .sidebar .sidebar-logo {
+    height: 48px;
+    margin-bottom: 6px;
+  }
+
+  .sidebar .sidebar-item {
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .sidebar .sidebar-item span {
+    max-width: 150px;
+    opacity: 1;
+    overflow: visible;
+    pointer-events: auto;
+    transform: translateX(0);
+  }
+
+  .sidebar .sidebar-heading {
+    max-height: 20px;
+    margin: 0 0 4px 12px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebar-nav {
+    gap: 22px;
+  }
+
+  .sidebar-group {
+    gap: 6px;
+  }
+
+  .sidebar .sidebar-user {
+    justify-content: flex-start;
+    padding: 4px 8px 8px;
+  }
+
+  .sidebar .sidebar-user-name {
+    display: block;
+  }
+
+  .sidebar .sidebar-user-level {
+    display: inline-block;
+  }
+
+  .sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+    width: 34px;
+    height: 34px;
+    margin: -2px 0 4px;
+    border-radius: var(--radius-s);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease,
+      border-color 0.16s ease;
+  }
+
+  .sidebar-close:hover {
+    background: var(--sunken);
+    border-color: var(--panel-border);
+    color: var(--text);
+  }
+
+  /* The drawer always has full width, so the timer keeps its full head row
+     instead of the stacked rail treatment from the 1100px query. */
+  .sidebar .sidebar-timer {
+    align-items: stretch;
+    padding: 10px 8px;
+    gap: 6px;
+  }
+
+  .sidebar .sidebar-timer-head {
+    justify-content: space-between;
+  }
+
+  .sidebar .sidebar-timer-label,
+  .sidebar .sidebar-timer-total {
+    display: block;
+  }
+
+  .sidebar .sidebar-timer-mode-full {
+    display: inline;
+  }
+
+  .sidebar .sidebar-timer-mode-short {
+    display: none;
+  }
+
+  .sidebar .sidebar-timer-mode {
+    font-size: 8.5px;
+    letter-spacing: 0.07em;
+  }
+
+  .sidebar .sidebar-timer-row {
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .sidebar .sidebar-timer-time {
+    font-size: 20px;
+  }
+}
+
+@keyframes sidebarScrimIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 720px) and (prefers-reduced-motion: reduce) {
+  .sidebar {
+    transition: none;
+  }
+
+  .sidebar-scrim {
+    animation: none;
   }
 }

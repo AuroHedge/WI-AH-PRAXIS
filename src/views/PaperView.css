@@ -63,6 +63,11 @@
   gap: 14px;
 }
 
+/* Phone-only disclosure button; the desktop navigator is always open. */
+.paper-view .q-nav-toggle {
+  display: none;
+}
+
 .paper-view .q-nav-head {
   display: flex;
   flex-direction: column;
@@ -1919,6 +1924,146 @@
 
   .paper-view .q-nav-legend {
     display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  /* Phones get the `.mobile-bar` (54px) stuck under the ribbon, so the sticky
+     paper sheet parks below that instead of sliding under it. */
+  .paper-view .paper-top {
+    top: calc(var(--ribbon-h) + 54px);
+  }
+
+  /* The navigator folds into one summary row above the task, and its body
+     drops below it when opened. The head (paper title, section count) is
+     already printed by the summary row and the sticky sheet, so the phone
+     hides it rather than saying the same three facts twice before the task.
+     `position: static` comes from the 940px query. */
+  .paper-view .question-sidebar {
+    padding: 0;
+    gap: 0;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .paper-view .q-nav-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 50px;
+    padding: 10px 14px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .paper-view .q-nav-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .paper-view .q-nav-toggle-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .paper-view .q-nav-toggle-section {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--opri-hover);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .paper-view .q-nav-toggle-task {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .paper-view .q-nav-toggle-side {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  .paper-view .q-nav-toggle-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .paper-view .q-nav-toggle-caret {
+    color: var(--text-muted);
+    transition: transform 0.22s cubic-bezier(0.22, 0.8, 0.3, 1);
+  }
+
+  .paper-view .question-sidebar.is-open .q-nav-toggle-caret {
+    transform: rotate(180deg);
+  }
+
+  .paper-view .q-nav-head {
+    display: none;
+  }
+
+  .paper-view .q-nav-scroll {
+    max-height: 0;
+    padding: 0 14px;
+    overflow: hidden;
+    border-top: 1px solid transparent;
+    transition: max-height 0.3s cubic-bezier(0.22, 0.8, 0.3, 1),
+      padding 0.3s ease, border-color 0.2s ease;
+  }
+
+  .paper-view .question-sidebar.is-open .q-nav-scroll {
+    max-height: min(52vh, 380px);
+    padding: 14px;
+    border-top-color: var(--panel-border);
+    overflow-y: auto;
+  }
+
+  .paper-view .question-sidebar.is-open .q-nav-legend {
+    display: flex;
+  }
+
+  .paper-view .q-nav-legend {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 0 14px 12px;
+    margin: 0;
+    font-size: 10.5px;
+  }
+
+  .paper-view .question-sidebar.is-open .q-nav-legend {
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--panel-border);
+  }
+
+  /* The paper header is a real sticky strip on a phone; make its first row
+     compact so the task card starts within the first screen. */
+  .paper-view .paper-brand .paper-opri {
+    height: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-view .q-nav-toggle-caret,
+  .paper-view .q-nav-scroll {
+    transition: none;
   }
 }
 

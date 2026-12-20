@@ -262,6 +262,57 @@ console.log("\nrecommend: stretch");
     stretch.id !== "p-hard:mock",
     stretch?.id
   );
+  check(
+    "the stretch title names the variant, not the shared paper title",
+    stretch.title.startsWith("Пробник") &&
+      stretch.title.includes("7-8") &&
+      stretch.title.includes("2025"),
+    stretch?.title
+  );
+}
+
+{
+  // Every paper file prints the same title ("Муниципальный этап ВсОШ"), so the
+  // title string alone cannot tell two stretch cards apart. Level and year can.
+  const sameTitle = [
+    { ...paper("p-a", "10-11", [{ id: "reading", title: "Reading", total: 10 }]), title: "Муниципальный этап ВсОШ" },
+    { ...paper("p-b", "7-8", [{ id: "reading", title: "Reading", total: 10 }]), title: "Муниципальный этап ВсОШ" },
+  ];
+
+  const signal = buildSignal(
+    sameTitle,
+    [
+      attempt({
+        paperId: "p-a",
+        scope: "practice",
+        sectionId: "reading",
+        layout: [{ id: "reading", count: 10 }],
+        correct: 10,
+      }),
+      attempt({
+        id: "a2",
+        paperId: "p-a",
+        scope: "practice",
+        sectionId: "reading",
+        layout: [{ id: "reading", count: 10 }],
+        correct: 10,
+        finishedAt: NOW - 86_400_000,
+      }),
+    ],
+    stats({}),
+    0,
+    NOW
+  );
+  const titles = rankLocally(signal, {}, NOW)
+    .filter((item) => item.kind === "stretch")
+    .map((item) => item.title);
+
+  check("stretch cards exist for both papers", titles.length === 2, titles.join(" | "));
+  check(
+    "stretch titles are distinct when paper titles collide",
+    new Set(titles).size === titles.length,
+    titles.join(" | ")
+  );
 }
 
 {

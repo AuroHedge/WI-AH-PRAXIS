@@ -41,6 +41,13 @@ Five kinds, in the order they win:
 | `unseen` | a section never opened | the weakest suggestion — a gap, not evidence |
 | `stretch` | overall accuracy ≥ 72% over ≥ 20 graded answers | the parts are solid enough for the timed paper to teach something |
 
+Card titles carry their own identifying detail, because several papers share the
+generic «Муниципальный этап ВсОШ» title: a `drill` / `unseen` card names its
+section and paper level (`Раздел · 9 классы`), and a `stretch` card reads
+`Пробник · {level} · {year}` so two timed papers never render as duplicate
+rows. The recommendation `id` stays the paper id; only the display title
+changed.
+
 Rules that were deliberately not written down:
 
 - **No "spend more time" card.** Time on site is not the metric; the product's
@@ -139,7 +146,7 @@ into one number, and neither is fabricated from behaviour.
 ## Tests
 
 ```bash
-npm run test:recommend   # 32 cases: ranking, dismissals, re-rank safety, signal hygiene
+npm run test:recommend   # 35 cases: ranking, titles, dismissals, re-rank safety, signal hygiene
 npm run test:metrics     # includes the feedback aggregation cases
 npm run test:serverless  # feedback note slot → admin payload, orphan dropped
 ```

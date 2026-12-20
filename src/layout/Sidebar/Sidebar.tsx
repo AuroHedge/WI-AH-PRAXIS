@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLineLeft,
@@ -7,12 +7,14 @@ import {
   ChartLineUp,
   FileText,
   Folder,
+  List,
   SquaresFour,
   SignOut,
   GearSix,
   Timer,
   UserCircle,
   Users,
+  X,
 } from "@phosphor-icons/react";
 
 import collapseSound from "../../assets/sfx/collapse.mp3";
@@ -89,6 +91,40 @@ export default function Sidebar() {
 
   const [collapsed, setCollapsed] = useState(false);
 
+  /**
+   * Phone navigation. Below 720px the rail is an off-canvas drawer opened from
+   * the top bar instead of a 76px icon strip eating a third of the screen.
+   */
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButtonRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    closeButtonRef.current?.focus();
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   const dark = theme === "dark";
 
   async function signOut() {
@@ -113,7 +149,51 @@ export default function Sidebar() {
   };
 
   return (
-    <aside className={`sidebar${collapsed ? " collapsed" : ""}`}>
+    <>
+      <header className="mobile-bar">
+        <img
+          src={dark ? logoDark : logoLight}
+          className="mobile-bar-logo"
+          alt="Praxis"
+        />
+
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className="mobile-menu-btn"
+          aria-label="Открыть меню"
+          aria-expanded={menuOpen}
+          aria-controls="app-sidebar"
+          onClick={() => setMenuOpen(true)}
+        >
+          <List size={20} aria-hidden="true" />
+        </button>
+      </header>
+
+      {menuOpen ? (
+        <div
+          className="sidebar-scrim"
+          aria-hidden="true"
+          onClick={() => setMenuOpen(false)}
+        />
+      ) : null}
+
+    <aside
+      id="app-sidebar"
+      className={`sidebar${collapsed ? " collapsed" : ""}${
+        menuOpen ? " is-mobile-open" : ""
+      }`}
+    >
+      <button
+        ref={closeButtonRef}
+        type="button"
+        className="sidebar-close"
+        aria-label="Закрыть меню"
+        onClick={closeMenu}
+      >
+        <X size={18} aria-hidden="true" />
+      </button>
+
       <div className="sidebar-logo">
         <img
           src={dark ? logoDark : logoLight}
@@ -164,7 +244,10 @@ export default function Sidebar() {
                       checkActiveState(item.to, isActive) ? "active" : ""
                     }`
                   }
-                  onClick={() => playCue(clickRef)}
+                  onClick={() => {
+                    playCue(clickRef);
+                    setMenuOpen(false);
+                  }}
                 >
                   <Icon size={18} />
                   <span>{item.label}</span>
@@ -185,7 +268,10 @@ export default function Sidebar() {
           rel="noreferrer noopener"
           title={OPRI_CHANNEL_LABEL}
           aria-label={OPRI_CHANNEL_LABEL}
-          onClick={() => playCue(clickRef)}
+          onClick={() => {
+            playCue(clickRef);
+            setMenuOpen(false);
+          }}
         >
           <TelegramIcon size={18} />
           <span>OPRI</span>
@@ -224,5 +310,6 @@ export default function Sidebar() {
       <audio ref={clickRef} src={selectSound} preload="auto" />
       <audio ref={collapseRef} src={collapseSound} preload="auto" />
     </aside>
+    </>
   );
 }

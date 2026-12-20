@@ -219,7 +219,10 @@ export function rankLocally(
       items.push({
         id,
         kind: "stretch",
-        title: paper.title,
+        // Every paper prints the same title ("Муниципальный этап ВсОШ"), so the
+        // card names the variant by level and year instead; otherwise three
+        // stretch rows read as three copies of one suggestion.
+        title: `Пробник · ${paper.level} · ${paper.year}`,
         reason: `Общая точность ${pct(signal.overall.accuracy)} — можно проверить себя на времени.`,
         href: `/paper/${paper.id}`,
         score: 0.88,

@@ -46,19 +46,22 @@
 .eduxp-rank-main {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   flex-wrap: wrap;
 }
 
 /* The rung is the largest number on the page: it is the one value the
    student is here to see, and shrinking it to a stat made the ladder read
-   as a footnote to the paper progress above. */
+   as a footnote to the paper progress above. It speaks in the same
+   inscribed voice as the rank word beside it — Cormorant italic 600, the
+   other exception to `--font-display` numbers (`--font-rank`). */
 .eduxp-level {
-  font-family: var(--font-display);
-  font-size: 76px;
-  font-weight: 500;
-  line-height: 0.8;
-  letter-spacing: -0.045em;
+  font-family: var(--font-rank);
+  font-style: italic;
+  font-size: 92px;
+  font-weight: 600;
+  line-height: 0.82;
+  letter-spacing: 0;
   color: var(--opri-hover);
   font-variant-numeric: lining-nums;
 }
@@ -71,9 +74,9 @@
 }
 
 /* Latin rank name. The rung is the one label that is a rank rather than a
-   reading, so it gets the inscribed voice — here and on the level-up overlay,
-   and nowhere else in the product. Cormorant only ships italic 600; see
-   `--font-rank`. */
+   reading, so it gets the inscribed voice — with the rung numeral above —
+   here and on the level-up overlay, and nowhere else in the product.
+   Cormorant only ships italic 600; see `--font-rank`. */
 .eduxp-title {
   font-family: var(--font-rank);
   font-style: italic;
@@ -177,7 +180,7 @@
   }
 
   .eduxp-level {
-    font-size: 58px;
+    font-size: 70px;
   }
 
   .eduxp-title {
@@ -205,11 +208,11 @@
 
 @media (max-width: 520px) {
   .eduxp-rank-main {
-    gap: 14px;
+    gap: 10px;
   }
 
   .eduxp-level {
-    font-size: 46px;
+    font-size: 58px;
   }
 
   .eduxp-title {

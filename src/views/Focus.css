@@ -258,6 +258,31 @@
   padding-top: 2px;
 }
 
+/* Three small counters stay on one row on a phone: stacking them made the
+   timer panel run three screens long for three single digits. */
+@media (max-width: 560px) {
+  .focus-metrics.metric-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .focus-metrics .metric-value {
+    font-size: 22px;
+  }
+
+  .focus-metrics .metric-label {
+    font-size: 10.5px;
+  }
+}
+
+/* Touch screens have no hover, so the delete button that only appears on
+   hover would be unreachable on a phone. */
+@media (hover: none) {
+  .focus-task-remove {
+    opacity: 1;
+  }
+}
+
 /* ------------------------------------------------------------
    CHECKLIST
    ------------------------------------------------------------ */

@@ -44,7 +44,7 @@ Note: `/paper/:paperId` is the timed mock; the presence of `sectionId` in
 ```
 .app-shell
   <BetaRibbon />              fixed green strip, z-index 500, every page
-  <Sidebar />                 fixed navigation rail, collapsible
+  <Sidebar />                 navigation: rail ≥721px, top bar + drawer ≤720px
     <SidebarTimer />          the focus countdown, bottom of the rail
   <main class="app-main">     <Outlet />
   <NotificationCenter />      toasts, bottom-right, z-index 400
@@ -56,6 +56,17 @@ too — so the build label is present on *every* screen, including the paper vie
 It is `position: fixed` and the shell pads itself by `--ribbon-h`; sticky
 surfaces offset by the same token (see
 [design-system.md](design-system.md#beta-ribbon)).
+
+**Navigation on a phone (≤720px).** Below 720px the sidebar leaves the shell
+flow and becomes an off-canvas drawer; a sticky `.mobile-bar` (54px, full
+Praxis wordmark + a menu button) takes its place at the top of every
+authenticated page. `.app-shell` is `flex-wrap: wrap` with
+`align-content: flex-start`, so the bar occupies its own row and `main` sits
+under it rather than beside it. The drawer opens over `.sidebar-scrim`, moves
+focus to its close button, locks body scroll, and closes on the scrim, Escape or
+the close button (focus returns to the menu button). 721–1100px keeps the 76px
+icon rail; ≥1101px keeps the 260px collapsible rail. Z-index order lives in
+[design-system.md](design-system.md#layout).
 
 The focus countdown lives in the **sidebar rail**, not in a floating dock and
 not in the browser tab. It is the only place the timer surfaces outside
@@ -746,7 +757,9 @@ The student's progress over time. `lib/trajectory.ts` is pure — every function
 takes the data and `now` as arguments — and `views/Progress.tsx` draws it with
 hand-made SVG and CSS bars. No charting library is installed: a library would
 bring its own colours and animation model, and the design here is a flat stroke
-on `--panel-bg`, purple for accuracy and amber for focus.
+on `--panel-bg`. **The screen is amber-free by decision:** purple carries
+accuracy and task time, focus is a diagonal hatch of the same purple, and the
+practice series on the accuracy line is neutral `--text-secondary`.
 
 Four blocks, in order:
 
@@ -764,9 +777,15 @@ Four blocks, in order:
   dot, crosshair and readout. The line animates in with `stroke-dashoffset`
   (`pathLength=1`) and the dots scale in staggered; the dot animation uses
   `backwards` fill and a base `transition`, so once it lands a hover just scales
-  the dot. All entrance animations are off under `prefers-reduced-motion`.
+  the dot. Mock points are purple solid discs, practice points neutral hollow
+  rings. The geometry is responsive: a 720×240 viewBox on desktop and a 360×220
+  one below 620px (subscribed media query, at most three x-ticks) so the 10px
+  axis labels stay legible on a phone. All entrance animations are off under
+  `prefers-reduced-motion`.
 - **Активность** — a 14-day window, stacked per day: minutes inside checked runs
-  (`spentSec/60`) in purple, completed focus-session minutes in amber. There is
+  (`spentSec/60`) in solid purple, completed focus-session minutes in a
+  diagonal purple hatch (`repeating-linear-gradient(-45deg, …)`) — a second
+  treatment, not a second colour. There is
   no full-height column track — only bars, with an empty day marked by a short
   hairline on the baseline. Hover or focus on a day with work shows its total in
   a pill above the bar and echoes the date and total in the legend note; the
@@ -777,6 +796,10 @@ Four blocks, in order:
   `layout` existed fall back to `sectionId` for practice runs; a mock without a
   partition is skipped rather than guessed. Each 0–100 bar carries a 50%
   hairline tick.
+
+Chart entrance motion is slow and eased rather than a snap: line 1.7s, area
+1.6s fade, dots 0.8s, activity bars 0.95s, section bars 1.05s, staggered delays
+that cap out (see [design-system.md](design-system.md#motion)).
 
 **What is deliberately not plotted.** `levelStore` keeps lifetime counters
 (`answered`, `solved`, `focusMinutes`) with no timestamps. A cumulative mastery

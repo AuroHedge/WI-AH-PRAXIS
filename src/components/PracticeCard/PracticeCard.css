@@ -90,3 +90,18 @@
 .practice-card:hover .practice-card-go {
   color: var(--opri-hover);
 }
+
+@media (max-width: 560px) {
+  .practice-card {
+    padding: 13px;
+    gap: 6px;
+  }
+
+  .practice-card h3 {
+    font-size: 14px;
+  }
+
+  .practice-card p {
+    font-size: 11px;
+  }
+}

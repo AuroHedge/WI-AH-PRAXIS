@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "@phosphor-icons/react";
@@ -47,7 +47,39 @@ function minutes(value: number) {
 
 /* ------------------------------------------------------------- chart */
 
-const CHART = {
+/**
+ * The chart is a fixed 720×240 SVG on desktop. On a phone that viewBox is
+ * squeezed to ~0.42 scale and the 10px axis labels fall to ~4px, so the
+ * viewBox itself shrinks to a phone-shaped 360×220 and the type stays at its
+ * real size. The media query is subscribed to, not sampled once, so rotating
+ * or resizing re-draws at the right geometry.
+ */
+const NARROW_QUERY = "(max-width: 620px)";
+
+function subscribeNarrow(onChange: () => void) {
+  const media = window.matchMedia(NARROW_QUERY);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function useNarrow() {
+  return useSyncExternalStore(
+    subscribeNarrow,
+    () => window.matchMedia(NARROW_QUERY).matches,
+    () => false
+  );
+}
+
+type ChartGeometry = {
+  width: number;
+  height: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
+
+const CHART_WIDE: ChartGeometry = {
   width: 720,
   height: 240,
   left: 40,
@@ -56,8 +88,23 @@ const CHART = {
   bottom: 34,
 };
 
-function xTicks(count: number): number[] {
+const CHART_NARROW: ChartGeometry = {
+  width: 360,
+  height: 220,
+  left: 32,
+  right: 12,
+  top: 16,
+  bottom: 32,
+};
+
+function xTicks(count: number, narrow: boolean): number[] {
   if (count <= 1) return [0];
+  if (narrow) {
+    const last = count - 1;
+    return count <= 3
+      ? Array.from({ length: count }, (_, index) => index)
+      : Array.from(new Set([0, Math.round(last / 2), last]));
+  }
   if (count <= 5) return Array.from({ length: count }, (_, index) => index);
 
   const last = count - 1;
@@ -71,12 +118,15 @@ function xTicks(count: number): number[] {
  * cannot visibly overshoot 100% or dip under the baseline. With two points the
  * control points lie on the segment and the result is a straight line.
  */
-function smoothPath(coords: Array<{ x: number; y: number }>) {
+function smoothPath(
+  coords: Array<{ x: number; y: number }>,
+  chart: ChartGeometry
+) {
   if (coords.length === 0) return "";
 
-  const bottom = CHART.height - CHART.bottom;
+  const bottom = chart.height - chart.bottom;
   const clampY = (value: number) =>
-    Math.min(bottom, Math.max(CHART.top, value));
+    Math.min(bottom, Math.max(chart.top, value));
   const tension = 0.18;
 
   let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
@@ -110,6 +160,8 @@ function LineChart({
   // Declared before the empty-state return so switching series never changes
   // the hook order.
   const [activeId, setActiveId] = useState<string | null>(null);
+  const narrow = useNarrow();
+  const CHART = narrow ? CHART_NARROW : CHART_WIDE;
   const currentId =
     activeId && points.some((point) => point.id === activeId)
       ? activeId
@@ -141,7 +193,7 @@ function LineChart({
 
   // A single attempt has no line to draw, but it still gets the crosshair and
   // the readout, so it does not sit alone in an empty grid.
-  const line = coords.length > 1 ? smoothPath(coords) : "";
+  const line = coords.length > 1 ? smoothPath(coords, CHART) : "";
   const area =
     coords.length > 1
       ? `${line} L ${coords[coords.length - 1].x.toFixed(1)} ${(
@@ -156,7 +208,7 @@ function LineChart({
   const activeIndex = points.findIndex((point) => point.id === active.id);
   const activeCoord = coords[activeIndex] ?? coords[coords.length - 1];
 
-  const ticks = xTicks(points.length);
+  const ticks = xTicks(points.length, narrow);
   const bottom = CHART.height - CHART.bottom;
 
   return (
@@ -271,7 +323,7 @@ function LineChart({
               cx={coords[index].x}
               cy={coords[index].y}
               r={point.scope === "practice" ? 4 : 5}
-              style={{ animationDelay: `${Math.min(index * 55, 900)}ms` }}
+              style={{ animationDelay: `${Math.min(index * 80, 1200)}ms` }}
             />
           </g>
         ))}
@@ -351,14 +403,14 @@ function ActivityChart({ days }: { days: DayBucket[] }) {
                   className="traj-day-task"
                   style={{
                     height: `${taskHeight}%`,
-                    animationDelay: `${index * 28}ms`,
+                    animationDelay: `${index * 45}ms`,
                   }}
                 />
                 <span
                   className="traj-day-focus"
                   style={{
                     height: `${focusHeight}%`,
-                    animationDelay: `${index * 28 + 90}ms`,
+                    animationDelay: `${index * 45 + 160}ms`,
                   }}
                 />
               </div>
@@ -433,7 +485,7 @@ function SectionBars({
               style={
                 {
                   width: `${section.percent}%`,
-                  animationDelay: `${index * 70}ms`,
+                  animationDelay: `${index * 110}ms`,
                 } as CSSProperties
               }
             />
@@ -562,9 +614,7 @@ export default function Progress() {
               </div>
 
               <div className="traj-stat">
-                <span className="traj-stat-value traj-stat-value--amber">
-                  {summary.streak}
-                </span>
+                <span className="traj-stat-value">{summary.streak}</span>
                 <span className="traj-stat-label">
                   {plural(summary.streak, "день", "дня", "дней")} подряд
                 </span>

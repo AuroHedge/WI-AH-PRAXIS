@@ -1,5 +1,10 @@
 .app-shell {
     display: flex;
+    flex-wrap: wrap;
+
+    /* Wrapped lines must not stretch to share leftover viewport height: on a
+       phone that would push `.app-main` down by half the empty screen. */
+    align-content: flex-start;
 
     /* The ribbon is fixed, so the shell reserves its height instead of letting
        the sidebar and the page slide under it. */
@@ -53,7 +58,15 @@
 }
 
 @media (max-width: 720px) {
+    /* The top bar is the first child in the DOM, so wrapping puts it on its own
+       line above the page while the drawer stays out of flow. */
+    .app-shell > .mobile-bar {
+        flex: 0 0 100%;
+    }
+
     .app-main {
-        padding: 20px 16px 40px;
+        flex: 1 1 100%;
+        min-height: 0;
+        padding: 18px 14px 40px;
     }
 }

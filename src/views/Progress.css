@@ -1,7 +1,9 @@
 /* ------------------------------------------------------------
    TRAJECTORY
-   Flat charts drawn as plain SVG and CSS bars: no gradients, no
-   chart library. Purple carries accuracy, amber carries focus.
+   Flat charts drawn as plain SVG and CSS bars: no chart library,
+   and no amber anywhere on this screen. Purple carries accuracy
+   and task time; focus is a second, hatched treatment of the same
+   purple instead of a second brand colour.
    ------------------------------------------------------------ */
 
 .traj-page {
@@ -60,10 +62,6 @@
   color: var(--accent-hover);
 }
 
-.traj-stat-value--amber {
-  color: var(--opri-hover);
-}
-
 .traj-stat-label {
   font-size: 11.5px;
   line-height: 1.4;
@@ -120,8 +118,10 @@
   --traj-stroke: var(--accent);
 }
 
+/* Practice is the quieter series: neutral ink instead of a second
+   brand colour, and hollow points so a mixed line still reads. */
 .traj-chart--practice {
-  --traj-stroke: var(--opri);
+  --traj-stroke: var(--text-secondary);
 }
 
 .traj-chart-wrap {
@@ -164,6 +164,16 @@
 .traj-area {
   fill: var(--traj-stroke);
   opacity: 0.1;
+  animation: trajAreaIn 1.6s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+@keyframes trajAreaIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.1;
+  }
 }
 
 .traj-guide {
@@ -180,7 +190,7 @@
   stroke-linejoin: round;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: trajDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: trajDraw 1.7s cubic-bezier(0.22, 0.8, 0.3, 1) forwards;
 }
 
 @keyframes trajDraw {
@@ -211,8 +221,8 @@
   transform-origin: center;
   /* `backwards`, not `both`: once the entrance finishes the dot returns to its
      base transform so the hover/active scale below actually applies. */
-  animation: trajDot 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  transition: transform 0.14s ease;
+  animation: trajDot 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transition: transform 0.18s ease;
 }
 
 /* Mock attempts read as solid discs; practice attempts as hollow rings, so a
@@ -398,15 +408,22 @@
   display: block;
   width: 100%;
   transform-origin: bottom;
-  animation: trajBarGrow 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: trajBarGrow 0.95s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
 .traj-day-task {
   background: var(--accent);
 }
 
+/* Focus is drawn as a diagonal hatch of the same purple: a second
+   pattern, not a second colour. A repeating stripe is flat artwork,
+   not a shaded surface — no fill gradient. */
 .traj-day-focus {
-  background: var(--opri);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 2px,
+    transparent 2px 5px
+  );
 }
 
 @keyframes trajBarGrow {
@@ -459,7 +476,11 @@
 }
 
 .traj-swatch--focus {
-  background: var(--opri);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--accent) 0 2px,
+    transparent 2px 4px
+  );
 }
 
 .traj-legend-note {
@@ -539,7 +560,7 @@
   border-radius: 999px;
   background: var(--accent);
   transform-origin: left;
-  animation: trajSectionGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: trajSectionGrow 1.05s cubic-bezier(0.22, 0.8, 0.3, 1) both;
 }
 
 @keyframes trajSectionGrow {
@@ -569,6 +590,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .traj-area,
   .traj-line,
   .traj-point-dot,
   .traj-day-task,

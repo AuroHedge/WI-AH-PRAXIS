@@ -74,13 +74,15 @@
   opacity: 0.6;
 }
 
-/* The number that matters, at the scale the dashboard gives it. */
+/* The number that matters, at the scale the dashboard gives it and in the
+   same face as `.eduxp-level`: Cormorant italic 600, `--font-rank`. */
 .level-up-to {
-  font-family: var(--font-display);
-  font-size: 76px;
-  font-weight: 500;
-  line-height: 0.86;
-  letter-spacing: -0.045em;
+  font-family: var(--font-rank);
+  font-style: italic;
+  font-size: 88px;
+  font-weight: 600;
+  line-height: 0.82;
+  letter-spacing: 0;
   color: var(--opri-hover);
   font-variant-numeric: lining-nums;
   animation: levelUpNumber 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
@@ -169,7 +171,7 @@
   }
 
   .level-up-to {
-    font-size: 56px;
+    font-size: 64px;
   }
 
   .level-up-title {

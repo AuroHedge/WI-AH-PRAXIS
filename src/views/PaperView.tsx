@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { BookmarkSimple, Download } from "@phosphor-icons/react";
+import { BookmarkSimple, CaretDown, Download } from "@phosphor-icons/react";
 
 import selectSound from "../assets/sfx/answer select.mp3";
 import questionNavSound from "../assets/sfx/switch questions.mp3";
@@ -129,6 +129,14 @@ export default function PaperView() {
    * impure and React would rightly complain.
    */
   const startedAt = useRef(0);
+  /**
+   * Phone-only navigator disclosure. Below 720px the question sidebar folds
+   * into one summary row (section, task, progress) above the task card; the
+   * desktop navigator stays always-open. Reset to closed on every question
+   * change so jumping to a task closes the sheet behind it.
+   */
+  const [navOpen, setNavOpen] = useState(false);
+
   const [timeLeft, setTimeLeft] = useState(() => {
     // Practice runs have no clock; keep the stored value neutral.
     if (isPractice) return 0;
@@ -736,7 +744,38 @@ export default function PaperView() {
     <div className="paper-view">
       {/* SIDEBAR */}
 
-      <aside className="question-sidebar">
+      <aside className={`question-sidebar${navOpen ? " is-open" : ""}`}>
+        {/* Phone summary row: a button that opens the same navigator below. */}
+        <button
+          type="button"
+          className="q-nav-toggle"
+          aria-expanded={navOpen}
+          aria-controls="q-nav-body"
+          onClick={() => setNavOpen((value) => !value)}
+        >
+          <span className="q-nav-toggle-text">
+            <span className="q-nav-toggle-section">
+              {currentSection.title}
+            </span>
+            <span className="q-nav-toggle-task">
+              {currentStep?.rangeLabel
+                ? `Задание ${currentStep.rangeLabel}`
+                : `Задание ${currentQuestion.id}`}
+            </span>
+          </span>
+
+          <span className="q-nav-toggle-side">
+            <span className="q-nav-toggle-count">
+              {answeredCount}/{totalQuestions}
+            </span>
+            <CaretDown
+              size={16}
+              className="q-nav-toggle-caret"
+              aria-hidden="true"
+            />
+          </span>
+        </button>
+
         <div className="q-nav-head">
           <h2 className="paper-title">{paperState.title}</h2>
           <p className="paper-subtitle">
@@ -768,7 +807,7 @@ export default function PaperView() {
           </div>
         </div>
 
-        <div className="q-nav-scroll" ref={navScrollRef}>
+        <div className="q-nav-scroll" id="q-nav-body" ref={navScrollRef}>
           {paperState.sections.map((section, sectionIdx) => {
             const sectionQuestions = section.questions.filter(
               (question) => question.type !== "none"
@@ -864,7 +903,10 @@ export default function PaperView() {
                         title={`${section.title} — ${label}`}
                         aria-label={`${section.title}, задание ${label}`}
                         aria-current={active ? "step" : undefined}
-                        onClick={() => goTo(sectionIdx, step.startIndex)}
+                        onClick={() => {
+                          setNavOpen(false);
+                          goTo(sectionIdx, step.startIndex);
+                        }}
                       >
                         <span className="q-dot-label">{label}</span>
                       </button>
