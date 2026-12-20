@@ -38,6 +38,16 @@ const FAMILIES = [
   { family: "Space Grotesk", weights: [400, 500, 600, 700], slug: "space-grotesk" },
   // Timers and tabular counters only.
   { family: "DM Mono", weights: [400, 500], slug: "dm-mono" },
+  // The rank name (dashboard card and level-up overlay) only. A high-contrast
+  // serif is the one voice in the product that is meant to look inscribed
+  // rather than built; italic 600 is the only cut used, so it is the only one
+  // downloaded.
+  {
+    family: "Cormorant Garamond",
+    weights: [600],
+    italics: true,
+    slug: "cormorant-garamond",
+  },
 ];
 
 /** `/* subset *\/ @font-face { … }` blocks, in the order Google emits them. */

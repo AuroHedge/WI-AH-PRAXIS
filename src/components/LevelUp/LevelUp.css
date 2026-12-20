@@ -86,12 +86,15 @@
   animation: levelUpNumber 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
+/* The rank word, same face as `.eduxp-title` — the rung keeps its inscribed
+   voice wherever it appears, not just on the dashboard. */
 .level-up-title {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 500;
+  font-family: var(--font-rank);
+  font-style: italic;
+  font-size: 32px;
+  font-weight: 600;
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.005em;
   color: var(--text);
   animation: levelUpText 0.5s ease 0.16s both;
 }

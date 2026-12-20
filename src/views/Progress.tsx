@@ -50,9 +50,9 @@ function minutes(value: number) {
 const CHART = {
   width: 720,
   height: 240,
-  left: 38,
-  right: 18,
-  top: 16,
+  left: 40,
+  right: 22,
+  top: 18,
   bottom: 34,
 };
 
@@ -64,6 +64,40 @@ function xTicks(count: number): number[] {
   const wanted = [0, Math.round(last / 4), Math.round(last / 2), Math.round((last * 3) / 4), last];
 
   return Array.from(new Set(wanted));
+}
+
+/**
+ * A Catmull-Rom curve through the points, clamped to the plot band so a spike
+ * cannot visibly overshoot 100% or dip under the baseline. With two points the
+ * control points lie on the segment and the result is a straight line.
+ */
+function smoothPath(coords: Array<{ x: number; y: number }>) {
+  if (coords.length === 0) return "";
+
+  const bottom = CHART.height - CHART.bottom;
+  const clampY = (value: number) =>
+    Math.min(bottom, Math.max(CHART.top, value));
+  const tension = 0.18;
+
+  let d = `M ${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+
+  for (let index = 0; index < coords.length - 1; index += 1) {
+    const before = coords[index - 1] ?? coords[index];
+    const from = coords[index];
+    const to = coords[index + 1];
+    const after = coords[index + 2] ?? to;
+
+    const c1x = from.x + (to.x - before.x) * tension;
+    const c1y = clampY(from.y + (to.y - before.y) * tension);
+    const c2x = to.x - (after.x - from.x) * tension;
+    const c2y = clampY(to.y - (after.y - from.y) * tension);
+
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(
+      1
+    )} ${c2y.toFixed(1)} ${to.x.toFixed(1)} ${to.y.toFixed(1)}`;
+  }
+
+  return d;
 }
 
 function LineChart({
@@ -100,19 +134,30 @@ function LineChart({
   const yAt = (value: number) =>
     CHART.top + innerHeight * (1 - Math.min(100, Math.max(0, value)) / 100);
 
-  const line = points
-    .map(
-      (point, index) =>
-        `${index === 0 ? "M" : "L"} ${xAt(index).toFixed(1)} ${yAt(
-          point.percent
-        ).toFixed(1)}`
-    )
-    .join(" ");
+  const coords = points.map((point, index) => ({
+    x: xAt(index),
+    y: yAt(point.percent),
+  }));
+
+  // A single attempt has no line to draw, but it still gets the crosshair and
+  // the readout, so it does not sit alone in an empty grid.
+  const line = coords.length > 1 ? smoothPath(coords) : "";
+  const area =
+    coords.length > 1
+      ? `${line} L ${coords[coords.length - 1].x.toFixed(1)} ${(
+          CHART.height - CHART.bottom
+        ).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(
+          CHART.height - CHART.bottom
+        ).toFixed(1)} Z`
+      : "";
 
   const active =
     points.find((point) => point.id === currentId) ?? points[points.length - 1];
+  const activeIndex = points.findIndex((point) => point.id === active.id);
+  const activeCoord = coords[activeIndex] ?? coords[coords.length - 1];
 
   const ticks = xTicks(points.length);
+  const bottom = CHART.height - CHART.bottom;
 
   return (
     <div className="traj-chart-wrap">
@@ -128,20 +173,43 @@ function LineChart({
         )}, последняя — ${active.percent}%`}
       >
         {[0, 25, 50, 75, 100].map((value) => (
-          <g key={value} className="traj-grid">
+          <g
+            key={value}
+            className={`traj-grid${value === 0 ? " is-base" : ""}`}
+          >
             <line
               x1={CHART.left}
               x2={CHART.width - CHART.right}
               y1={yAt(value)}
               y2={yAt(value)}
             />
-            <text x={CHART.left - 8} y={yAt(value) + 3.5} textAnchor="end">
+            <text x={CHART.left - 10} y={yAt(value) + 3.5} textAnchor="end">
               {value}
             </text>
           </g>
         ))}
 
-        {points.length > 1 && (
+        {area && <path className="traj-area" d={area} />}
+
+        {/* Crosshair at the active point: a quiet vertical drop to the axis and
+            a rule across the band so the readout pairs with a line on the
+            chart rather than a dot floating alone. */}
+        <line
+          className="traj-guide traj-guide--v"
+          x1={activeCoord.x}
+          x2={activeCoord.x}
+          y1={CHART.top}
+          y2={bottom}
+        />
+        <line
+          className="traj-guide traj-guide--h"
+          x1={CHART.left}
+          x2={CHART.width - CHART.right}
+          y1={activeCoord.y}
+          y2={activeCoord.y}
+        />
+
+        {line && (
           <path className="traj-line" d={line} pathLength={1} fill="none" />
         )}
 
@@ -186,15 +254,23 @@ function LineChart({
             </title>
             <circle
               className="traj-point-hit"
-              cx={xAt(index)}
-              cy={yAt(point.percent)}
-              r={13}
+              cx={coords[index].x}
+              cy={coords[index].y}
+              r={14}
             />
+            {active.id === point.id && (
+              <circle
+                className="traj-point-halo"
+                cx={coords[index].x}
+                cy={coords[index].y}
+                r={10}
+              />
+            )}
             <circle
               className="traj-point-dot"
-              cx={xAt(index)}
-              cy={yAt(point.percent)}
-              r={4.5}
+              cx={coords[index].x}
+              cy={coords[index].y}
+              r={point.scope === "practice" ? 4 : 5}
               style={{ animationDelay: `${Math.min(index * 55, 900)}ms` }}
             />
           </g>
@@ -225,10 +301,19 @@ function LineChart({
 /* ---------------------------------------------------------- activity */
 
 function ActivityChart({ days }: { days: DayBucket[] }) {
+  const [activeKey, setActiveKey] = useState<string | null>(null);
+
   const max = Math.max(
     1,
     ...days.map((day) => day.taskMinutes + day.focusMinutes)
   );
+
+  // Nothing is active until the pointer or focus lands on a day: the plot
+  // should rest quiet rather than keep the last day's pill up permanently.
+  const activeDay = days.find((day) => day.key === activeKey) ?? null;
+  const activeTotal = activeDay
+    ? activeDay.taskMinutes + activeDay.focusMinutes
+    : 0;
 
   return (
     <div className="traj-activity">
@@ -237,23 +322,30 @@ function ActivityChart({ days }: { days: DayBucket[] }) {
           const total = day.taskMinutes + day.focusMinutes;
           const taskHeight = (day.taskMinutes / max) * 100;
           const focusHeight = (day.focusMinutes / max) * 100;
+          const isActive = activeDay?.key === day.key;
 
           return (
             <div
               key={day.key}
-              className="traj-day"
+              className={`traj-day${total > 0 ? " has-work" : ""}${
+                isActive ? " is-active" : ""
+              }`}
               role="listitem"
+              tabIndex={total > 0 ? 0 : -1}
               aria-label={`${shortDate.format(day.start)}: ${minutes(
                 total
               )}, заданий ${minutes(day.taskMinutes)}, фокус ${minutes(
                 day.focusMinutes
               )}`}
-              title={`${shortDate.format(day.start)} · ${minutes(
-                total
-              )} (задания ${minutes(day.taskMinutes)}, фокус ${minutes(
-                day.focusMinutes
-              )})`}
+              onMouseEnter={() => setActiveKey(day.key)}
+              onMouseLeave={() => setActiveKey(null)}
+              onFocus={() => setActiveKey(day.key)}
+              onBlur={() => setActiveKey(null)}
             >
+              <span className="traj-day-value" aria-hidden="true">
+                {total > 0 ? `${Math.round(total)} мин` : ""}
+              </span>
+
               <div className="traj-day-stack">
                 <span
                   className="traj-day-task"
@@ -289,7 +381,11 @@ function ActivityChart({ days }: { days: DayBucket[] }) {
         <span>
           <i className="traj-swatch traj-swatch--focus" /> фокусировка
         </span>
-        <span className="traj-legend-note">за 14 дней</span>
+        <span className="traj-legend-note">
+          {activeDay && activeTotal > 0
+            ? `${shortDate.format(activeDay.start)} · ${minutes(activeTotal)}`
+            : "за 14 дней"}
+        </span>
       </div>
     </div>
   );

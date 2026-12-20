@@ -70,15 +70,17 @@
   min-width: 0;
 }
 
-/* The rank name. Display face, not a serif: the italic high-contrast serif
-   made the ladder look like a heritage label, and rank is already carried by
-   the number and the word. Montserrat covers the Russian ones. */
+/* Latin rank name. The rung is the one label that is a rank rather than a
+   reading, so it gets the inscribed voice — here and on the level-up overlay,
+   and nowhere else in the product. Cormorant only ships italic 600; see
+   `--font-rank`. */
 .eduxp-title {
-  font-family: var(--font-display);
+  font-family: var(--font-rank);
+  font-style: italic;
   font-weight: 600;
-  font-size: 27px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  font-size: 30px;
+  line-height: 1.05;
+  letter-spacing: 0.005em;
   color: var(--text);
 }
 

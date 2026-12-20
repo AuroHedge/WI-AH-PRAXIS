@@ -757,16 +757,26 @@ Four blocks, in order:
   percentages, oldest first. The `Все попытки` / `Пробники` / `Практика` toggle
   is a `role="group"` of `aria-pressed` buttons, matching the practice variant
   switcher; each point answers hover, focus and click through the readout under
-  the chart. The line animates in with `stroke-dashoffset` (`pathLength=1`) and
-  the dots scale in staggered; the dot animation uses `backwards` fill and a
-  base `transition`, so once it lands a hover just scales the dot.
+  the chart. The curve is a clamped Catmull-Rom path over a flat translucent
+  area (`opacity: 0.1` of the stroke colour, no gradient) with a dashed
+  crosshair to the active point; mock attempts are solid discs and practice
+  attempts hollow rings. A single attempt draws no line or area but keeps its
+  dot, crosshair and readout. The line animates in with `stroke-dashoffset`
+  (`pathLength=1`) and the dots scale in staggered; the dot animation uses
+  `backwards` fill and a base `transition`, so once it lands a hover just scales
+  the dot. All entrance animations are off under `prefers-reduced-motion`.
 - **Активность** — a 14-day window, stacked per day: minutes inside checked runs
-  (`spentSec/60`) in purple, completed focus-session minutes in amber.
+  (`spentSec/60`) in purple, completed focus-session minutes in amber. There is
+  no full-height column track — only bars, with an empty day marked by a short
+  hairline on the baseline. Hover or focus on a day with work shows its total in
+  a pill above the bar and echoes the date and total in the legend note; the
+  plot rests quiet with nothing active.
 - **По разделам** — pooled accuracy per section id. `Attempt.layout` (the
   `[sectionId, count]` partition stored at check time) splits the flat `results`
   list, because question ids repeat in every section. Rows written before
   `layout` existed fall back to `sectionId` for practice runs; a mock without a
-  partition is skipped rather than guessed.
+  partition is skipped rather than guessed. Each 0–100 bar carries a 50%
+  hairline tick.
 
 **What is deliberately not plotted.** `levelStore` keeps lifetime counters
 (`answered`, `solved`, `focusMinutes`) with no timestamps. A cumulative mastery

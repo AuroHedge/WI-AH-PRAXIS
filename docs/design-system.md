@@ -162,12 +162,24 @@ blocks themselves live in `src/design/fonts.css` and the woff2 files in
 | `--font-ui`    | Montserrat     | body copy, prompts, answers, form fields        |
 | `--font-display` | Space Grotesk → Montserrat | headings, nav, buttons, panel titles, UI chrome |
 | `--font-mono`  | DM Mono        | timers and tabular counters **only**             |
+| `--font-rank`  | Cormorant Garamond (italic 600) | the Latin rank name on the dashboard and in the level-up overlay **only** |
 
 The DM Mono restriction is real: it is the "instrument" face, and using it for
 anything but clocks and counters makes the interface read like a dashboard demo.
 Numeric chrome uses `font-variant-numeric: tabular-nums` so digits do not jitter.
-Words — labels, statuses, captions, even the Latin rank name — belong to
-`--font-ui`; a status set in mono is the specific tell of a generated dashboard.
+Words — labels, statuses, captions — belong to `--font-ui`; a status set in mono
+is the specific tell of a generated dashboard. The one exception is the rank
+word, which `--font-rank` carries.
+
+`--font-rank` is the one serif in the product and it has exactly one job: the
+rank word (`Tiro`, `Peritus`, …) under the level number on the dashboard and in
+the level-up overlay, which announces the same rung. A rank is a title rather
+than a reading, so it gets an inscribed voice; setting anything else in Cormorant
+would dissolve the contrast that makes the rank feel earned.
+Only the italic 600 cut is downloaded (three subsets, ≈57 KB), added to
+`scripts/fetch-fonts.mjs` with `italics: true` so the generator keeps producing
+it. The token's fallback is a **system serif**, not the display face — a missing
+webfont should lose the voice, not silently borrow the wrong one.
 
 Montserrat is the body face because the interface is Russian first: it was drawn
 with Cyrillic as a first-class script rather than a later addition, so body text
@@ -194,11 +206,10 @@ weight and was half of the thinness complaint, so the two changes always travel
 together. `body`, buttons, inputs, textareas and selects all inherit the token,
 so form fields do not stay at 400 next to 500 prose.
 
-Earlier revisions used Inter for body, Manrope as the Cyrillic display fallback,
-and Cormorant Garamond for the rank word. All three are gone. Inter and Manrope
-were neutral-but-anonymous; Cormorant set one dashboard word in an inscribed
-serif that the rest of the product never earned. The rank now uses the display
-face like every other title.
+Earlier revisions used Inter for body and Manrope as the Cyrillic display
+fallback. Both are gone: they were neutral-but-anonymous. Cormorant Garamond was
+dropped in the same font cleanup and has since been restored for the rank word
+only — it is a deliberate exception, not a leftover.
 
 ### Self-hosted fonts
 
@@ -213,8 +224,8 @@ The woff2 files are committed under `src/assets/fonts/` and regenerated with
 Only `latin`, `latin-ext` and `cyrillic` subsets ship (English content, Russian
 UI, accented names in passages). Montserrat and Space Grotesk are variable
 fonts, so each subset is one file with `font-weight: 400 700` rather than four
-copies. DM Mono is static and keeps 400 and 500. Browsers only fetch the subsets
-a page actually needs.
+copies. DM Mono is static and keeps 400 and 500; Cormorant Garamond keeps only
+its italic 600 cut. Browsers only fetch the subsets a page actually needs.
 
 ### Cyrillic display fallback
 

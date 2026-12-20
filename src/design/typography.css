@@ -8,8 +8,10 @@
                  half of every display heading
    Space Grotesk — Latin headings, navigation, tiles, buttons
    DM Mono     — timers and tabular counters, nothing else
+   Cormorant Garamond — the Latin rank name (dashboard + level-up), italic 600 only
 
-   Two families plus one mono. Montserrat was drawn by a Russian
+   Two sans families, one mono, and one serif (Cormorant) for the rank word.
+   Montserrat was drawn by a Russian
    designer and has a real Cyrillic set, which is why it is the body
    face *and* the display fallback: a bilingual product needs no
    second sans, and every "similar Cyrillic fallback" bolt-on ends up
@@ -28,6 +30,11 @@
      into the OS UI font. */
   --font-display: "Space Grotesk", "Montserrat", system-ui, -apple-system, sans-serif;
   --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  /* One job: the Latin rank name, on the dashboard card and in the level-up
+     overlay. A high-contrast serif reads as inscribed rather than built, which
+     is the point of a rank. Italic 600 is the only cut downloaded, so the token
+     implies the style; the fallback is a system serif, not the display face. */
+  --font-rank: "Cormorant Garamond", "Times New Roman", Georgia, serif;
 }
 
 html {
