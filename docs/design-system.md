@@ -434,10 +434,12 @@ appears as a credit, not a brand. It has exactly two placements:
 | Login screen              | `login-partner`       | full opacity, under «проект» |
 | Paper header bar          | `paper-opri`          | 17px tall at 55% opacity, next to the clock |
 
-On the login screen the credit line also carries the project's Telegram channel
-(`login-partner-channel`, muted, pushed to the right edge with an external-link
-glyph). The mark stays a credit; the channel is the only outbound link on the
-signed-out screen and the URL lives in `content/links.ts`, never inline.
+On the login screen the mark itself is the link (`login-partner-link`) to the
+project's Telegram channel: no separate text link sits beside it, so the credit
+row stays two marks and two labels. The accessible name comes from
+`aria-label="OPRI — Telegram-канал проекта"`, and the URL lives in
+`content/links.ts`, never inline. Like the Letovo lockup, the mark is a credit
+that happens to open a page, not a button with a trailing icon.
 
 There used to be a third placement: a large masked watermark inside every
 question card, pinned with a `ResizeObserver` and stacked in a four-band
@@ -455,6 +457,14 @@ once, and the card is now a plain sheet: one fill, one hairline, no layering.
 must be non-essential. Interactions animate individually via `transition` on the
 properties they actually change — a blanket `* { transition: all }` would also
 animate layout and theme switches.
+
+**Flat chart motion.** The trajectory screen (`views/Progress`) draws its charts
+as plain SVG/CSS and animates them in: the accuracy line strokes on with
+`stroke-dashoffset` and `pathLength=1`, its dots scale in staggered
+(`animation-fill-mode: backwards`, so a base `transform` transition still works
+afterwards), activity bars grow from `scaleY(0)` and section bars from
+`scaleX(0)`. Nothing loops; every animation is a one-shot entrance, and the
+global reduced-motion rule collapses all of them to ~0.
 
 Two celebratory layers sit above the page, both dismissed by pointer or Escape
 and both purely additive:

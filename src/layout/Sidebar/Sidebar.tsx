@@ -4,6 +4,7 @@ import {
   ArrowLineLeft,
   ArrowLineRight,
   BookOpen,
+  ChartLineUp,
   FileText,
   Folder,
   SquaresFour,
@@ -39,6 +40,7 @@ const items = [
     title: "Учебное",
     links: [
       { to: "/dashboard", label: "Главная", icon: SquaresFour },
+      { to: "/progress", label: "Траектория", icon: ChartLineUp },
       { to: "/modules", label: "Модули", icon: Folder },
     ],
   },

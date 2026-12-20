@@ -128,6 +128,16 @@ Nothing important lives in a React component's local state alone.
 - **`reviewStore.ts`** — the id of the attempt currently being reviewed. Tiny,
   in memory, and deliberately not persisted: a reload should return to the paper,
   not to a stale key view.
+- **`listeningPlayer.ts`** — one shared `HTMLAudioElement` for the whole paper,
+  keyed by track URL, so switching from Task 1 to Task 2 keeps the recording
+  playing. The player card attaches on mount and releases on unmount; the
+  release is deferred one macrotask so the next card reclaims the element in the
+  same React pass, and lands (pausing) only when a page without a player
+  follows. `stopListening()` fires when the paper unmounts or is checked.
+- **`trajectory.ts`** — pure aggregation for `/progress`: accuracy points,
+  14-day day buckets, per-section accuracy split by `Attempt.layout`, and the
+  streak/summary. Takes `now` as an argument; covered by
+  `scripts/test-trajectory.mjs`.
 - **`levels.ts`** — pure maths, no state: `xpFrom()` applies the mixed
   coefficient and `levelProgress()` resolves XP to `{ level, title, xpToNext,
   progress }`. The ladder is a formula (`xpForLevel`) rather than a table, so it

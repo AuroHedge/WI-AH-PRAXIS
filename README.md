@@ -210,7 +210,7 @@ src/auth/        провайдер и guard'ы входа
 src/content/     варианты (данные + типы), тексты уведомлений, релиз
 src/design/      токены, типографика, glass, stroke, motion
 src/lib/         api-клиент, синхронизация, XP и уровни, звук
-src/views/       страницы (Dashboard, Papers, PaperView, Focus, Modules, …)
+src/views/       страницы (Dashboard, Progress, Papers, PaperView, Focus, Modules, …)
 src/components/  карточки, навигатор, читалка PDF, beta-лента, level-up
 scripts/dev.mjs  запуск Vite и API одной командой
 scripts/fix-lockfile-platforms.mjs  бинарники всех платформ в package-lock

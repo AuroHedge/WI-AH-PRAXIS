@@ -13,6 +13,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | ----------------------------------- | ----------- | -------------------------------------------------- |
 | `/login`                            | `Login`     | credentials + live site counters                   |
 | `/dashboard`                        | `Dashboard` | paper progress, per-section progress |
+| `/progress`                         | `Progress`  | trajectory: accuracy per attempt, 14-day activity, per-section accuracy |
 | `/modules`                          | `Modules`   | PDF library, read-only; committed catalogue + disk folder |
 | `/papers`                           | `Papers`    | full variant + one untimed entry per paper          |
 | `/paper/:paperId`                   | `PaperView` | timed mock for the whole paper                     |
@@ -99,12 +100,16 @@ hydrating the new account, so one user's local mirror never leaks into another's
 session.
 
 The signed-out side panel carries the credits, and they are two different
-relationships, so they get two rows: `проект` with the OPRI wordmark and the
-Telegram channel link, then `при поддержке` with the Letovo school lockup,
-linking out to <https://letovo.ru>. The Letovo mark is a wide lockup that already
-contains the school's name, so it is rendered at 38px high rather than the 19px
-wordmark height; the assets are `src/assets/letovo-light.png` and
-`letovo-dark.png`, chosen by the active theme.
+relationships, so they get two rows: `проект` with the OPRI wordmark, then
+`при поддержке` with the Letovo school lockup. Each lockup is the link itself —
+there is no separate text link beside either logo. The OPRI mark opens the
+project's Telegram channel (<https://t.me/opri_start>, `OPRI_CHANNEL`);
+the `aria-label` names the channel, so the link has a spoken description even
+though the visible content is only the image. It is rendered at 19px high
+(`.login-partner-link img`). The Letovo mark is a wide lockup that already
+contains the school's name, so it is rendered at 38px high instead; the assets
+are `src/assets/letovo-light.png` and `letovo-dark.png`, chosen by the active
+theme.
 
 ## The paper rendering pipeline
 
@@ -136,11 +141,25 @@ layout for each. `QuestionPrompt.tsx` renders the shared prompt markup, and
 once above the items.
 
 An `<audiofile>` block is rendered by `components/ListeningPlayer/` — a custom
-transport around a hidden `<audio>` element, not `<audio controls>`, because the
-native chrome varies by engine, exposes a download affordance an exam should not
-have, and cannot be themed. It is range-capable, so seeking does not restart the
-download. A block with no track, or with a track the host does not have, renders
-a calm «файл не добавлен» card rather than a dead control.
+transport around an `<audio>` element owned by `lib/listeningPlayer.ts`, not
+`<audio controls>`, because the native chrome varies by engine, exposes a
+download affordance an exam should not have, and cannot be themed. It is
+range-capable, so seeking does not restart the download. A block with no track,
+or with a track the host does not have, renders a calm «файл не добавлен» card
+rather than a dead control.
+
+**One recording per paper.** Every listening task in a paper points at the same
+track, and each task is a separate step in `PaperView` (`<div key={stepKey}>`).
+When the audio element lived inside the player card, changing step remounted the
+card and destroyed the element, so Task 1 → Task 2 stopped playback. The element
+now lives in the module-level `listeningPlayer` store keyed by track URL; the
+card is just a view that attaches on mount and releases on unmount. A release is
+deferred by one macrotask, so the old card's cleanup and the next card's attach
+in the same React pass never pause the element — but stepping to a page with no
+player (the intro, a reading task) lets the deferred pause land. `stopListening()`
+is called when `PaperView` unmounts or the run is checked, so the next paper
+starts from the top. `PaperReview` renders the same card and follows the same
+store.
 
 `QuestionRenderer.css` holds the widget styles. It is imported from
 `src/views/PaperView.tsx` — the exam page is the only place an answer surface is
@@ -352,6 +371,8 @@ There is no Redux/Zustand. State is module-level stores plus context:
 | `lib/focusStore.ts`   | `useSyncExternalStore` + ticker  | `localStorage["praxis-focus-v2"]` + `notes/focus` |
 | `lib/levelStore.ts`   | `useSyncExternalStore`           | `localStorage["praxis-level-v1"]` + `notes/level` |
 | `lib/attemptStore.ts` | `useSyncExternalStore`           | `localStorage["praxis-attempts-v1"]` + `notes/attempts` |
+| `lib/listeningPlayer.ts` | `useSyncExternalStore` + one shared `HTMLAudioElement` | none — the element lives for the page view |
+| `lib/trajectory.ts`   | pure functions, no state         | none — aggregates attempts + focus sessions for `/progress` |
 | `lib/recommend/feedbackStore.ts` | `useSyncExternalStore` | `localStorage["praxis-rec-feedback-v1"]` + `notes/rec-feedback` |
 | `lib/recommend/signal.ts`, `engine.ts` | pure functions, no state | none — recommendations and their evidence |
 | `lib/ml/*`            | pure functions, no state         | none — features, the model, `loadModel` reads a static file once |
@@ -716,6 +737,46 @@ deleting a run cannot be the same click.
 the id of the attempt a live `PaperView` is showing keys for. It is in memory, so
 a reload returns to the paper rather than to a stale key view. `/review/*` does
 not use it; that page is driven by the URL alone.
+
+## Trajectory — `/progress`
+
+The student's progress over time. `lib/trajectory.ts` is pure — every function
+takes the data and `now` as arguments — and `views/Progress.tsx` draws it with
+hand-made SVG and CSS bars. No charting library is installed: a library would
+bring its own colours and animation model, and the design here is a flat stroke
+on `--panel-bg`, purple for accuracy and amber for focus.
+
+Four blocks, in order:
+
+- **Итоги** — checked attempts, pooled accuracy, best mock, streak, active days.
+  The streak counts consecutive local days with an attempt or a focus session,
+  starting today or, if today is still empty, yesterday.
+- **Точность по попыткам** — a line over the graded attempts' `correct/graded`
+  percentages, oldest first. The `Все попытки` / `Пробники` / `Практика` toggle
+  is a `role="group"` of `aria-pressed` buttons, matching the practice variant
+  switcher; each point answers hover, focus and click through the readout under
+  the chart. The line animates in with `stroke-dashoffset` (`pathLength=1`) and
+  the dots scale in staggered; the dot animation uses `backwards` fill and a
+  base `transition`, so once it lands a hover just scales the dot.
+- **Активность** — a 14-day window, stacked per day: minutes inside checked runs
+  (`spentSec/60`) in purple, completed focus-session minutes in amber.
+- **По разделам** — pooled accuracy per section id. `Attempt.layout` (the
+  `[sectionId, count]` partition stored at check time) splits the flat `results`
+  list, because question ids repeat in every section. Rows written before
+  `layout` existed fall back to `sectionId` for practice runs; a mock without a
+  partition is skipped rather than guessed.
+
+**What is deliberately not plotted.** `levelStore` keeps lifetime counters
+(`answered`, `solved`, `focusMinutes`) with no timestamps. A cumulative mastery
+curve would have to place today's total at older dates, which invents history;
+the current totals are shown in the summary instead. The data window is also
+bounded by `attemptStore`'s caps (10 mocks, 20 practice runs) — the screen says
+"проверенных попыток", not "за всё время".
+
+The empty state is a single panel with two links (`/papers`, `/focus`) rather
+than four empty charts. An account with only a Writing attempt (zero graded)
+gets the summary and activity blocks but the line chart shows its own «Пока нет
+проверенных работ» card. `scripts/test-trajectory.mjs` pins the arithmetic.
 
 ## Copy protection
 

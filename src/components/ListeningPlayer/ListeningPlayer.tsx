@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect } from "react";
 import {
   Pause,
   Play,
@@ -7,6 +7,14 @@ import {
 } from "@phosphor-icons/react";
 
 import { listeningFileUrl } from "../../lib/api";
+import {
+  attachListeningTrack,
+  releaseListeningTrack,
+  restartListening,
+  seekListening,
+  toggleListening,
+  useListeningPlayer,
+} from "../../lib/listeningPlayer";
 
 import "./ListeningPlayer.css";
 
@@ -37,25 +45,28 @@ function clock(seconds: number) {
  *
  * Deliberately not `<audio controls>`: the browser's built-in chrome is
  * inconsistent across engines, carries a download affordance an exam should not
- * offer, and cannot be styled to match the rest of the paper. This is the
- * native element hidden behind a custom transport, so behaviour (buffering,
- * seeking, range requests) is still the browser's.
+ * offer, and cannot be styled to match the rest of the paper. The audio element
+ * itself lives in `lib/listeningPlayer.ts`, shared by every listening task of
+ * the paper, so jumping between tasks keeps the recording playing from the same
+ * second; this card is only the transport around that element.
  *
  * The audio has no track named yet → an explanatory card, not a dead player.
  */
 export default function ListeningPlayer({ file, label }: Props) {
-  const audioRef = useRef<HTMLAudioElement>(null);
-
-  const [playing, setPlaying] = useState(false);
-  const [current, setCurrent] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [error, setError] = useState(false);
-
   const src = file ? listeningFileUrl(file) : null;
+  const player = useListeningPlayer();
+
+  useEffect(() => {
+    if (!src) return;
+
+    attachListeningTrack(src);
+    return () => releaseListeningTrack();
+  }, [src]);
 
   // A named track that the host does not have yet is the same situation as an
   // unnamed slot: the recording is missing, not the app. Show the calm card
   // once the browser reports the load failure.
+  const error = Boolean(src) && player.error;
   const missing = !src || error;
 
   if (missing) {
@@ -74,55 +85,17 @@ export default function ListeningPlayer({ file, label }: Props) {
     );
   }
 
-  const toggle = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    if (audio.paused) {
-      void audio.play().catch(() => setError(true));
-    } else {
-      audio.pause();
-    }
-  };
-
-  const restart = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    audio.currentTime = 0;
-    void audio.play().catch(() => setError(true));
-  };
-
-  const seek = (value: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    audio.currentTime = value;
-    setCurrent(value);
-  };
+  // Before the mount effect loads a different track the snapshot still belongs
+  // to the previous one; show neutral zeros rather than its time.
+  const active = player.src === src;
+  const playing = active && player.playing;
+  const current = active ? player.current : 0;
+  const duration = active ? player.duration : 0;
 
   const progress = duration > 0 ? (current / duration) * 100 : 0;
 
   return (
     <div className="listening-player">
-      <audio
-        ref={audioRef}
-        src={src}
-        preload="metadata"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-        onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
-        onLoadedMetadata={(event) =>
-          setDuration(
-            Number.isFinite(event.currentTarget.duration)
-              ? event.currentTarget.duration
-              : 0
-          )
-        }
-        onError={() => setError(true)}
-      />
-
       <div className="listening-head">
         <span className="listening-mark" aria-hidden="true">
           <SpeakerHigh size={15} />
@@ -142,7 +115,7 @@ export default function ListeningPlayer({ file, label }: Props) {
         <button
           type="button"
           className="listening-play"
-          onClick={toggle}
+          onClick={toggleListening}
           aria-label={playing ? "Пауза" : "Слушать"}
         >
           {playing ? <Pause size={17} /> : <Play size={17} />}
@@ -151,7 +124,7 @@ export default function ListeningPlayer({ file, label }: Props) {
         <button
           type="button"
           className="listening-restart"
-          onClick={restart}
+          onClick={restartListening}
           aria-label="С начала"
           title="С начала"
         >
@@ -170,7 +143,7 @@ export default function ListeningPlayer({ file, label }: Props) {
             max={duration > 0 ? duration : 0}
             step={0.1}
             value={Math.min(current, duration || 0)}
-            onChange={(event) => seek(Number(event.target.value))}
+            onChange={(event) => seekListening(Number(event.target.value))}
             disabled={duration === 0}
             aria-label="Позиция в записи"
           />

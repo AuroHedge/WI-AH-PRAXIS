@@ -69,12 +69,15 @@ npm run dev              # Vite on localhost:5173
 Working: authentication, timed mocks, untimed section practice, server-side
 progress sync (position, clock, bookmarks, answered counters), focus timer with
 checklist, Praxis EduXP ladder with per-run checking and attempt history,
-evidence-based recommendations with a feedback loop and an optional model seam,
-curated resource library, notifications with confetti, themes, timer sound cues,
-and a custom listening player fed from audio committed in `public/listening/`.
+a trajectory screen (`/progress`) charting accuracy per attempt, 14-day activity
+and per-section accuracy, evidence-based recommendations with a feedback loop
+and an optional model seam, curated resource library, notifications with
+confetti, themes, timer sound cues, and a custom listening player fed from audio
+committed in `public/listening/`.
 
 Each paper ships one recording that covers its whole listening segment, and both
 Task 1 and Task 2 are answered from it, so no task shows the «файл не добавлен»
-card. Answers are deliberately in-memory until the run is
+card. The shared player element keeps playing across tasks, so task switches
+never restart the recording. Answers are deliberately in-memory until the run is
 checked; after checking the keys are revealed and only the summary and the
 attempt history persist. See [contributing.md](contributing.md#known-gaps).

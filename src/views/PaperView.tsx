@@ -36,6 +36,7 @@ import { gradeSection } from "../lib/grading";
 import { awardRun } from "../lib/levelStore";
 import { collectResults } from "../lib/answerReview";
 import { recordAttempt, useAllAttempts } from "../lib/attemptStore";
+import { stopListening } from "../lib/listeningPlayer";
 import { announceXp } from "../lib/xpAnnounce";
 import { setReview, useReview } from "../lib/reviewStore";
 import CheckPanel from "../components/CheckPanel/CheckPanel";
@@ -214,6 +215,13 @@ export default function PaperView() {
   }, [sectionIndex, questionIndex]);
 
   useCopyGuard();
+
+  // The listening recording outlives individual task cards on purpose, so the
+  // paper owns stopping it: leaving the page or finishing the run must not let
+  // the next paper (or the review) start with audio still playing.
+  useEffect(() => {
+    return () => stopListening();
+  }, []);
 
   /**
    * A checked run is read-only: the keys are on screen, so editing an answer
@@ -477,6 +485,7 @@ export default function PaperView() {
       })),
     });
 
+    stopListening();
     setReview({ attemptId });
 
     // The keys are now on screen: this is the paper's own "review" cue, and the

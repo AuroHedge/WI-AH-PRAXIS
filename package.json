@@ -24,6 +24,7 @@
     "test:metrics": "node scripts/test-metrics.mjs",
     "test:recommend": "node --import ./scripts/ts-resolve.mjs scripts/test-recommend.mjs",
     "test:ml": "node --import ./scripts/ts-resolve.mjs scripts/test-ml.mjs",
+    "test:trajectory": "node --import ./scripts/ts-resolve.mjs scripts/test-trajectory.mjs",
     "train:models": "node scripts/train-models.mjs",
     "test:postgres": "node scripts/test-postgres-store.mjs",
     "fonts": "node scripts/fetch-fonts.mjs",

@@ -283,9 +283,13 @@ human-readable name cannot drift apart:
 
 | Where            | Component                        | Role                    |
 | ---------------- | -------------------------------- | ----------------------- |
-| Login screen     | `login-partner-channel`          | the only signed-out link |
+| Login screen     | `.login-partner-link` (OPRI wordmark itself) | the only signed-out link to the channel |
 | Sidebar rail     | `.sidebar-channel` above the user row | persistent for testers |
 | `/resources`     | `Канал проекта`, pinned at the top | always visible, never filtered |
+
+On the login screen there is no separate "Telegram" text link: the OPRI wordmark
+is the anchor, and the channel URL is its target. The `aria-label` is
+`OPRI — Telegram-канал проекта`.
 
 The sidebar row is labelled «OPRI» and carries the real Telegram mark
 (`components/TelegramIcon`), not an icon set's generic `Send` paper plane: the
@@ -374,6 +378,12 @@ The transport is custom (`src/components/ListeningPlayer/`), not
 affordance an exam should not have, and cannot be themed. The files are served
 with range support, so seeking does not restart the download. The CSP allows
 `media-src 'self' data:`, so a track must be same-origin.
+
+All listening tasks of one paper name the **same** track (`<paper>/listening-1`),
+so the shared audio element in `lib/listeningPlayer.ts` keeps playing from the
+same second when the student moves from Task 1 to Task 2. Each task still owns
+its own `audioFile` line in content so a future paper with separate tracks per
+task works without a code change — only the URL changes the element's source.
 
 ## Task papers
 

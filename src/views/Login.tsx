@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Eye,
   EyeSlash,
-  ArrowSquareOut,
   LockKey,
   User,
 } from "@phosphor-icons/react";
@@ -305,16 +304,14 @@ export default function Login() {
           <div className="login-partner">
             <span className="login-partner-label">проект</span>
 
-            <img src={opriLogo} alt="OPRI" />
-
             <a
-              className="login-partner-channel"
+              className="login-partner-link"
               href={OPRI_CHANNEL}
               target="_blank"
               rel="noreferrer noopener"
+              aria-label="OPRI — Telegram-канал проекта"
             >
-              Telegram
-              <ArrowSquareOut size={12} aria-hidden="true" />
+              <img src={opriLogo} alt="OPRI" />
             </a>
           </div>
 

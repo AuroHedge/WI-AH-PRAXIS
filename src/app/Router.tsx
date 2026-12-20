@@ -22,6 +22,7 @@ import Papers from "../views/Papers.tsx";
 import Resources from "../views/Resources.tsx";
 import Settings from "../views/Settings.tsx";
 import Focus from "../views/Focus.tsx";
+import Progress from "../views/Progress.tsx";
 import Login from "../views/Login.tsx";
 import PaperView from "../views/PaperView";
 import PaperReview from "../views/PaperReview";
@@ -72,6 +73,7 @@ export default function Router() {
               <Route path="/resources" element={<Resources />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/focus" element={<Focus />} />
+              <Route path="/progress" element={<Progress />} />
 
               {/* Admin-only. The server enforces the role on the API; this
                   nested guard only keeps a student off an empty page. */}

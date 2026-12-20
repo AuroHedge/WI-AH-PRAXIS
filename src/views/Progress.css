@@ -1,0 +1,505 @@
+/* ------------------------------------------------------------
+   TRAJECTORY
+   Flat charts drawn as plain SVG and CSS bars: no gradients, no
+   chart library. Purple carries accuracy, amber carries focus.
+   ------------------------------------------------------------ */
+
+.traj-page {
+  max-width: 1180px;
+}
+
+.traj-head-meta {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.traj-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* SUMMARY ---------------------------------------------------- */
+
+.panel.traj-summary-panel {
+  gap: 18px;
+  padding: 22px 26px 20px;
+}
+
+.traj-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border-top: 1px solid var(--panel-border);
+}
+
+.traj-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px 0 0;
+}
+
+.traj-stat + .traj-stat {
+  padding-left: 18px;
+  border-left: 1px solid rgba(var(--fg-rgb), 0.07);
+}
+
+.traj-stat-value {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  font-variant-numeric: lining-nums;
+}
+
+.traj-stat-value--accent {
+  color: var(--accent-hover);
+}
+
+.traj-stat-value--amber {
+  color: var(--opri-hover);
+}
+
+.traj-stat-label {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+/* ACCURACY CHART --------------------------------------------- */
+
+.traj-chart-panel {
+  gap: 18px;
+}
+
+.traj-chart-head {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.traj-series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.traj-series-btn {
+  padding: 6px 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-display);
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease,
+    background 0.16s ease;
+}
+
+.traj-series-btn:hover {
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+.traj-series-btn.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.traj-series-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.traj-chart {
+  --traj-stroke: var(--accent);
+  --traj-fill: var(--accent-soft);
+}
+
+.traj-chart--practice {
+  --traj-stroke: var(--opri);
+  --traj-fill: var(--opri-soft);
+}
+
+.traj-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.traj-chart-svg {
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  overflow: visible;
+}
+
+.traj-grid line {
+  stroke: var(--panel-border);
+  stroke-width: 1;
+}
+
+.traj-grid text {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.traj-x-tick {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.traj-line {
+  stroke: var(--traj-stroke);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trajDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes trajDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.traj-point {
+  cursor: pointer;
+  outline: none;
+}
+
+.traj-point-hit {
+  fill: transparent;
+}
+
+.traj-point-dot {
+  fill: var(--traj-stroke);
+  stroke: var(--panel-bg);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+  /* `backwards`, not `both`: once the entrance finishes the dot returns to its
+     base transform so the hover/active scale below actually applies. */
+  animation: trajDot 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 0.14s ease;
+}
+
+.traj-point.is-active .traj-point-dot,
+.traj-point:hover .traj-point-dot {
+  transform: scale(1.35);
+}
+
+.traj-point:focus-visible .traj-point-dot {
+  stroke: var(--text);
+}
+
+@keyframes trajDot {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.traj-readout {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.traj-readout-date {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.traj-readout-label {
+  flex: 1;
+  min-width: 140px;
+  color: var(--text-secondary);
+}
+
+.traj-readout-scope {
+  margin-left: 8px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.traj-readout-score {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.traj-readout-score em {
+  margin-left: 7px;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ACTIVITY BARS ---------------------------------------------- */
+
+.traj-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.traj-activity-plot {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 5px;
+  align-items: end;
+  height: 176px;
+  padding-top: 8px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.traj-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+
+.traj-day-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: 22px;
+  flex: 1;
+  min-height: 0;
+  border-radius: 3px 3px 0 0;
+  overflow: hidden;
+  background: rgba(var(--fg-rgb), 0.05);
+}
+
+.traj-day-task,
+.traj-day-focus {
+  display: block;
+  width: 100%;
+  transform-origin: bottom;
+  animation: trajBarGrow 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.traj-day-task {
+  background: var(--accent);
+}
+
+.traj-day-focus {
+  background: var(--opri);
+}
+
+@keyframes trajBarGrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.traj-day-weekday {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.traj-day-number {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+.traj-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.traj-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.traj-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.traj-swatch--task {
+  background: var(--accent);
+}
+
+.traj-swatch--focus {
+  background: var(--opri);
+}
+
+.traj-legend-note {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+}
+
+/* SECTIONS ---------------------------------------------------- */
+
+.traj-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.traj-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.traj-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.traj-section-name {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.traj-section-score {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.traj-section-score em {
+  margin-left: 7px;
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.traj-section-track {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(var(--fg-rgb), 0.09);
+}
+
+.traj-section-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transform-origin: left;
+  animation: trajSectionGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes trajSectionGrow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* RESPONSIVE --------------------------------------------------- */
+
+@media (max-width: 980px) {
+  .traj-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .traj-stat:nth-child(4) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .traj-stat:nth-child(n + 4) {
+    padding-top: 14px;
+  }
+}
+
+@media (max-width: 620px) {
+  .panel.traj-summary-panel {
+    padding: 18px;
+  }
+
+  .traj-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .traj-stat {
+    padding-right: 0;
+  }
+
+  .traj-stat + .traj-stat {
+    padding-left: 12px;
+  }
+
+  .traj-stat:nth-child(3),
+  .traj-stat:nth-child(5) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .traj-stat:nth-child(4) {
+    padding-left: 12px;
+    border-left: 1px solid rgba(var(--fg-rgb), 0.07);
+  }
+
+  .traj-stat-value {
+    font-size: 24px;
+  }
+
+  .traj-activity-plot {
+    gap: 3px;
+  }
+
+  .traj-day-weekday {
+    display: none;
+  }
+}

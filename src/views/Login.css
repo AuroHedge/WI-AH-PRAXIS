@@ -315,29 +315,24 @@
   opacity: 0.9;
 }
 
-/* The channel link shares the credit line with the mark, pushed to the far
-   edge so the row reads "project OPRI" on the left and "Telegram" on the
-   right. It is the only outbound link on the signed-out screen. */
-.login-partner-channel {
+/* The OPRI wordmark links to the project's Telegram channel — the mark itself
+   is the target, like the Letovo lockup below it; there is no separate text
+   link on the signed-out screen. */
+.login-partner-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin-left: auto;
-  font-family: var(--font-display);
-  font-size: 11.5px;
-  color: var(--text-muted);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.16s ease;
+  opacity: 0.9;
+  transition: opacity 0.16s ease;
 }
 
-.login-partner-channel:hover {
-  color: var(--text);
+.login-partner-link:hover {
+  opacity: 1;
 }
 
-.login-partner-channel svg {
-  flex-shrink: 0;
-  opacity: 0.7;
+.login-partner-link img {
+  height: 19px;
+  width: auto;
+  display: block;
 }
 
 /* The supporting school sits on its own line under the project credit, beside

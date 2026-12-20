@@ -31,6 +31,12 @@ One more when the recommendation engine changes:
 npm run test:recommend    # src/lib/recommend: ranking, dismissals, re-rank safety
 ```
 
+And when the trajectory aggregation changes:
+
+```bash
+npm run test:trajectory   # src/lib/trajectory: series, day buckets, sections, streak
+```
+
 And when the models or the trainer change:
 
 ```bash
