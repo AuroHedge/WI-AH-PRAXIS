@@ -15,7 +15,7 @@ screen while `AuthProvider.status === "loading"` and redirects to `/login` (with
 | `/dashboard`                        | `Dashboard` | paper progress, per-section progress |
 | `/progress`                         | `Progress`  | trajectory: accuracy per attempt, 14-day activity, per-section accuracy |
 | `/modules`                          | `Modules`   | PDF library, read-only; committed catalogue + disk folder |
-| `/papers`                           | `Papers`    | full variant + one untimed entry per paper          |
+| `/papers`                           | `Papers`    | full variants + per-section practice tiles for one variant (switcher) |
 | `/paper/:paperId`                   | `PaperView` | timed mock for the whole paper                     |
 | `/practice/:paperId/:sectionId`     | `PaperView` | one section, timer disabled                        |
 | `/review/:attemptId`                | `PaperReview` | re-read a finished run: given vs key, per section |
@@ -257,7 +257,9 @@ per-question detail, and a second mistakes table would be the same data twice.
 "Wrong" and "skipped" are counted apart. Unanswered questions grade as wrong on
 purpose — a half-blank paper is not a good paper — but they are not mistakes, and
 a mostly empty run reporting "11 ошибочных" after one item is answered reads as a
-bug rather than a verdict. `mistakes = wrong − (graded − answered)`.
+bug rather than a verdict. `mistakes = wrong − skipped`, where `skipped` is
+the wrong rows whose stored `given` is the em dash (`EMPTY_ANSWER`); it is not
+`graded − answered`, because `answered` also counts the ungraded Writing task.
 
 A **checked practice section is a step, not a dead end**. When the run is
 `/practice/:paperId/:sectionId` and the paper has a following section, the strip

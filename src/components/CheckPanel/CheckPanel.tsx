@@ -4,6 +4,7 @@ import { ArrowRight, ArrowCounterClockwise } from "@phosphor-icons/react";
 
 import { useReview } from "../../lib/reviewStore";
 import { useAllAttempts } from "../../lib/attemptStore";
+import { EMPTY_ANSWER } from "../../lib/answerReview";
 
 import "./CheckPanel.css";
 
@@ -48,11 +49,14 @@ export default function CheckPanel({ onRestart, nextSection }: Props) {
    * a good paper. But they are not *mistakes*, and the strip sits over the run
    * the student just sat, so they are counted apart from the answers that were
    * actually wrong.
+   *
+   * A blank is recognised in the stored row itself (given is the em dash), not
+   * as `graded − answered`: `answered` also counts the ungraded Writing task,
+   * which would make a correct paper with a blank task report one mistake.
    */
-  const wrong = attempt.results.filter((row) => row.correct === false).length;
-
-  const skipped = Math.max(0, attempt.graded - attempt.answered);
-  const mistakes = Math.max(0, wrong - skipped);
+  const wrongRows = attempt.results.filter((row) => row.correct === false);
+  const skipped = wrongRows.filter((row) => row.given === EMPTY_ANSWER).length;
+  const mistakes = wrongRows.length - skipped;
 
   const sameScope = attempts.filter(
     (row) =>

@@ -19,7 +19,10 @@ const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M"
 /** The stored-value budget per answer; matches `attemptStore`. */
 const MAX_GIVEN = 120;
 
-const EMPTY = "—";
+/** Shown for a question the student left blank; stored that way in the attempt. */
+export const EMPTY_ANSWER = "—";
+
+const EMPTY = EMPTY_ANSWER;
 
 function clip(value: string) {
   const clean = value.replace(/\s+/g, " ").trim();
