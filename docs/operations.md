@@ -161,6 +161,21 @@ weight, and `dist/index.html` names exactly one bundle:
 rm -rf ~/praxis/dist/assets && tar -xzf /tmp/dist.tgz -C ~/praxis/dist
 ```
 
+The box does not supervise the process: `pkill -f 'node server/index.js'`
+stops it, and until it is started again the domain returns 502. Restart it in
+the same script, detached from the SSH session, with the production env
+(`DATA_DIR` is the persistent volume, not the repo's `server/data`):
+
+```bash
+cd ~/praxis
+NODE_ENV=production HOST=0.0.0.0 PORT=8787 DATA_DIR=/home/student/praxis-data \
+  SECURE_COOKIES=1 TRUST_PROXY=1 \
+  nohup node server/index.js >> ~/praxis.log 2>&1 &
+```
+
+Confirm with `https://praxis.letovo.tech/healthz` → `{"ok":true}`; the API has
+no `/api/health` route.
+
 After any client-only deploy, `git fetch origin main && git reset --hard
 origin/main` on the box too. A checkout left behind by one commit is how the
 domain serves an old SPA against a newer API: the bundle is what the browser
