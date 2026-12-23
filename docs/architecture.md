@@ -21,9 +21,10 @@ prod, all on Vercel
   Vercel (dist/ + api/index.js) ──▶ serverless API ──▶ Postgres (kv table)
 ```
 
-`praxis.letovo.tech` is the **self-hosted** shape: its DNS points at the box, not
-at Vercel. The Vercel project is a second, independent deployment of the same
-commit. Nothing keeps them in step — see "The two hosts" in `operations.md`.
+A self-hosted deployment uses the **self-hosted** shape: its DNS points at the
+box, not at Vercel. The Vercel project is a second, independent deployment of
+the same commit. Nothing keeps them in step — see "The two hosts" in
+`operations.md`.
 
 In the self-hosted production shape the SPA and the API share an origin, so the
 session cookie needs no CORS dance and `SameSite=Strict` works as intended. Both
@@ -209,6 +210,7 @@ server/                 API (Node built-ins only)
   crypto.js             scrypt password hashing, token hashing, sha256
   http.js               HttpError, JSON/cookie helpers, CSRF, security headers
   throttle.js           SQLite-backed failure throttle
+  rateLimit.js          shared rate-limit constants and fixed-window limiter
   validate.js           username/password rules
 scripts/dev.mjs         run Vite + API together
 scripts/fix-lockfile-platforms.mjs  restore cross-platform optional bindings
@@ -257,7 +259,10 @@ revocation problem entirely.
 
 **Throttling in SQLite.** Failure counters live in `login_attempts` rather than
 in process memory, so a restart does not reset a lockout and multiple processes
-sharing the file enforce the same limit.
+sharing the file enforce the same limit. Auth buckets are keyed per account,
+not per client address, because the production proxy collapses every caller to
+one bridge address; a per-IP bucket would let one attacker lock out the whole
+school.
 
 **PDFs are files, and the folder is the catalogue.** A module file can be tens of
 megabytes; storing bytes as a BLOB would make every list query read the whole

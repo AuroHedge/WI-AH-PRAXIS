@@ -9,7 +9,6 @@ import {
   HttpError,
   assertCsrfHeader,
   assertSameOrigin,
-  clientIp,
   ipBucket,
   readJson,
   securityHeaders,
@@ -24,11 +23,20 @@ import {
   revokeSession,
 } from "./sessions.js";
 import {
+  claimRegistration,
   clearFailures,
   isThrottled,
   recordFailure,
+  releaseRegistration,
   retryAfterFor,
 } from "./throttle.js";
+import {
+  AUTH_MAX_REQUESTS,
+  AUTH_WINDOW_MS,
+  VISIT_RATE_MAX,
+  VISIT_RATE_WINDOW_MS,
+  createFixedWindowLimiter,
+} from "./rateLimit.js";
 import {
   normalizeUsername,
   usernameKey,
@@ -48,38 +56,38 @@ import { isNewVisit, normalizeVisitorKey } from "./visits.js";
  */
 const DUMMY_HASH = await hashPassword("praxis-timing-equaliser-0");
 
-const AUTH_WINDOW_MS = 5 * 60 * 1000;
-const AUTH_MAX_REQUESTS = 40;
-const authHits = new Map();
+const authLimiter = createFixedWindowLimiter(AUTH_WINDOW_MS);
+const visitLimiter = createFixedWindowLimiter(VISIT_RATE_WINDOW_MS);
 
 /**
- * Coarse in-process request limiter for the auth endpoints. The failure
- * throttle below is the precise defence; this one stops someone from burning
- * CPU on thousands of scrypt hashes.
+ * Coarse in-process request limiter for auth endpoints. The failure throttle
+ * below is the precise defence; this one stops a single account from burning
+ * CPU on thousands of scrypt hashes. The key is the account (not the client
+ * address): every caller behind the shared proxy would otherwise share one
+ * bucket, letting one person lock out the whole classroom.
  */
-function rateLimit(req, name) {
-  const key = `${name}:${clientIp(req)}`;
-  const now = Date.now();
-  const entry = authHits.get(key);
+function rateLimit(res, name, subject) {
+  const retry = authLimiter.hit(`${name}:${subject}`, AUTH_MAX_REQUESTS);
 
-  if (!entry || now - entry.start > AUTH_WINDOW_MS) {
-    authHits.set(key, { start: now, count: 1 });
-    return;
+  if (retry > 0) {
+    res.setHeader("Retry-After", String(retry));
+    throw new HttpError(429, "Слишком много запросов. Попробуйте позже.");
   }
+}
 
-  entry.count += 1;
+/** Best-effort visit pings are still capped per address to bound writes. */
+function rateLimitVisits(req, res) {
+  const retry = visitLimiter.hit(ipBucket(req), VISIT_RATE_MAX);
 
-  if (entry.count > AUTH_MAX_REQUESTS) {
+  if (retry > 0) {
+    res.setHeader("Retry-After", String(retry));
     throw new HttpError(429, "Слишком много запросов. Попробуйте позже.");
   }
 }
 
 setInterval(() => {
-  const now = Date.now();
-
-  for (const [key, entry] of authHits) {
-    if (now - entry.start > AUTH_WINDOW_MS) authHits.delete(key);
-  }
+  authLimiter.prune();
+  visitLimiter.prune();
 }, AUTH_WINDOW_MS).unref();
 
 function requireUser(req) {
@@ -104,14 +112,16 @@ const route = (method, pattern, handler) => routes.push({ method, pattern, handl
 
 route("POST", /^\/api\/auth\/register$/, async (req, res) => {
   assertAuthRequest(req);
-  rateLimit(req, "register");
 
   const body = await readJson(req);
   const username = normalizeUsername(body.username);
   const password = validatePassword(body.password);
   const key = usernameKey(username);
+  const buckets = [`user:${key}`];
 
-  if (isThrottled(ipBucket(req), `user:${key}`)) {
+  rateLimit(res, "register", key);
+
+  if (isThrottled(...buckets)) {
     throw new HttpError(429, "Слишком много попыток. Попробуйте через 15 минут.");
   }
 
@@ -125,7 +135,27 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
     throw new HttpError(409, "Это имя уже занято");
   }
 
-  const passwordHash = await hashPassword(password);
+  // One account per client-address cooldown. Claimed before the async hash so
+  // two concurrent registrations cannot both pass the check.
+  const registrationBucket = `register:${ipBucket(req)}`;
+  const registrationWait = claimRegistration(registrationBucket);
+
+  if (registrationWait > 0) {
+    res.setHeader("Retry-After", String(registrationWait));
+    throw new HttpError(
+      429,
+      "С этого адреса аккаунты создаются слишком часто. Попробуйте позже."
+    );
+  }
+
+  let passwordHash;
+
+  try {
+    passwordHash = await hashPassword(password);
+  } catch (error) {
+    releaseRegistration(registrationBucket);
+    throw error;
+  }
 
   let userId;
 
@@ -139,10 +169,11 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
 
     userId = Number(result.lastInsertRowid);
   } catch {
+    releaseRegistration(registrationBucket);
     throw new HttpError(409, "Это имя уже занято");
   }
 
-  clearFailures(ipBucket(req), `user:${key}`);
+  clearFailures(...buckets);
   issueSession(req, res, userId);
 
   sendJson(res, 201, { user: { username, role: "student" } });
@@ -150,7 +181,6 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
 
 route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   assertAuthRequest(req);
-  rateLimit(req, "login");
 
   const body = await readJson(req);
 
@@ -162,7 +192,9 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   }
 
   const key = usernameKey(username);
-  const buckets = [ipBucket(req), `user:${key}`];
+  const buckets = [`user:${key}`];
+
+  rateLimit(res, "login", key);
 
   if (isThrottled(...buckets)) {
     const retry = retryAfterFor(buckets);
@@ -237,16 +269,18 @@ route("GET", /^\/api\/auth\/me$/, async (req, res) => {
  *
  * Anonymous on purpose: this is the only route besides login that answers
  * without a session, because the login screen — the traffic most worth
- * counting — has no session to offer. It takes no body of consequence and
- * writes one row at most, so it is not rate-limited and cannot be used to
- * amplify work.
+ * counting — has no session to offer. Writes are bounded both by the 30-minute
+ * visitor dedupe and a per-address rate cap so an anonymous caller cannot
+ * create unlimited visitor rows or work.
  *
- * Always `204`, whether or not a row was written. The client fires this and
- * forgets it; a status code that distinguished "counted" from "deduped" would
- * be a timestamp oracle for anyone watching the network tab.
+ * `204` whether or not a row was written. The client fires this and forgets
+ * it; a status code that distinguished "counted" from "deduped" would be a
+ * timestamp oracle for anyone watching the network tab. Rate-limited requests
+ * get `429` with `Retry-After`.
  */
 route("POST", /^\/api\/visits$/, async (req, res) => {
   assertAuthRequest(req);
+  rateLimitVisits(req, res);
 
   const body = await readJson(req);
   const visitorKey = normalizeVisitorKey(body.visitorKey);
@@ -270,14 +304,16 @@ route("POST", /^\/api\/visits$/, async (req, res) => {
 
 route("POST", /^\/api\/auth\/password$/, async (req, res) => {
   assertAuthRequest(req);
-  rateLimit(req, "password");
 
   const session = requireUser(req);
+
+  rateLimit(res, "password", session.username.toLowerCase());
+
   const body = await readJson(req);
   const current = typeof body.currentPassword === "string" ? body.currentPassword : "";
   const next = validatePassword(body.nextPassword);
 
-  const buckets = [ipBucket(req), `user:${session.username.toLowerCase()}`];
+  const buckets = [`user:${session.username.toLowerCase()}`];
 
   if (isThrottled(...buckets)) {
     throw new HttpError(429, "Слишком много попыток. Попробуйте через 15 минут.");
@@ -308,9 +344,11 @@ route("POST", /^\/api\/auth\/password$/, async (req, res) => {
 
 route("POST", /^\/api\/auth\/delete$/, async (req, res) => {
   assertAuthRequest(req);
-  rateLimit(req, "delete");
 
   const session = requireUser(req);
+
+  rateLimit(res, "delete", session.username.toLowerCase());
+
   const body = await readJson(req);
   const password = typeof body.password === "string" ? body.password : "";
 

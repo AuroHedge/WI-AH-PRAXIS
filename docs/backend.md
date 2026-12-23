@@ -45,7 +45,8 @@ same-origin and `HttpOnly`.
 - `201` → `{ "user": { "username": "artem_gulov" } }`, sets the session cookie.
 - `400` — invalid name or password (message explains the rule).
 - `409` — name already taken.
-- `429` — throttled.
+- `429` — throttled, or the client address is still inside the registration
+  cooldown (`Retry-After` set).
 
 Username: 3–32 chars, `[a-zA-Z0-9._-]`, unique case-insensitively. Password:
 8–200 code points, at least one digit; letters are not required (a long passphrase
@@ -54,14 +55,23 @@ choices. The frontend repeats the length and the digit rule from
 `src/lib/password.ts` so the form can reject early — `server/validate.js` stays
 the authority and the two must be changed together.
 
-Rate limited per IP and per username key (8 failures / 15 min → lockout).
+Account creation is capped to **one successful registration per client address
+per 10 minutes**. The cooldown is claimed before the password hash, so two
+concurrent requests from one address cannot both slip through; a claim is
+released if account creation fails. Rate limiting is per username key (40
+requests / 5 min) and the failure throttle is per `user:<lowercased name>`
+bucket (8 failures / 15 min → lockout).
 
 #### `POST /api/auth/login`
 
 Same body and responses as register (`409` becomes `401`). A login for a
 nonexistent user performs a scrypt hash against a dummy digest, so timing does
-not reveal whether the account exists. Failures are counted against both the IP
-bucket and the `user:<lowercased name>` bucket.
+not reveal whether the account exists. Failures are counted against the
+`user:<lowercased name>` bucket, and the coarse request limiter is keyed by that
+same account identity rather than the client address. Classrooms reach the
+self-hosted box through one bridge/NAT address, so an IP-keyed lockout would
+let a single caller deny every account behind it; per-account keys keep the
+brute-force defence without the shared-address blast radius.
 
 #### `POST /api/auth/logout`
 
@@ -118,9 +128,12 @@ anonymous.
 
 No authentication. Records one browser arrival.
 
-`204`, always — whether a row was written or the arrival was deduped. The login
-screen is where most arrivals are, so requiring a session would hide the traffic
-most worth counting.
+`204` when handled — whether a row was written or the arrival was deduped. The
+login screen is where most arrivals are, so requiring a session would hide the
+traffic most worth counting. Excess requests from one address get `429` with
+`Retry-After` (best-effort cap: 120 requests / 10 minutes), bounding the
+anonymous write/read work while leaving normal classroom loads well inside the
+limit.
 
 Body: `{ visitorKey }`. The key is a random token the client keeps in
 `localStorage`, validated by shape (`16–64` chars of `[A-Za-z0-9_-]`) and
@@ -589,7 +602,7 @@ notes (
 -- No module table: the PDF library is a folder on disk, not a schema.
 
 login_attempts (
-  bucket   TEXT PRIMARY KEY,            -- "ip:<sha256 prefix>" | "user:<name>"
+  bucket   TEXT PRIMARY KEY,            -- "user:<name>" | "register:ip:<sha256 prefix>"
   failures INTEGER NOT NULL,
   first_at INTEGER NOT NULL,
   last_at  INTEGER NOT NULL
@@ -639,11 +652,16 @@ lookup, and expired rows are pruned periodically.
 3. `X-Praxis-Request: 1` — a custom header a cross-origin HTML form cannot set,
    plus `Content-Type: application/json`, which forces a preflight.
 
-**Brute force.** Two buckets per attempt (`ip:<hash>` and `user:<name>`),
-8 failures in 15 minutes → lockout with `Retry-After`. Counters are in SQLite so
+**Brute force.** Auth failures are counted per account (`user:<name>`): 8
+failures in 15 minutes → lockout with `Retry-After`. Counters are in SQLite so
 they survive restarts and are shared by every process using the file. A coarse
-in-memory limiter (40 auth requests / 5 min / IP) additionally stops someone
-burning CPU on scrypt.
+in-memory limiter (40 auth requests / 5 min / account identity) additionally
+stops one account from burning CPU on scrypt. Neither auth bucket is keyed by
+the client address: the self-hosted box collapses every classroom caller to one
+bridge address, so IP-keyed auth buckets would let one attacker lock out the
+whole school. Account creation has its own per-address cooldown (one successful
+registration / 10 minutes), and anonymous visits have a per-address best-effort
+cap (120 requests / 10 minutes); those are the only address-keyed limits.
 
 **Enumeration.** Login answers are identical for "no such user" and "wrong
 password", and the dummy-hash timing equaliser removes the timing side channel.

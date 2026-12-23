@@ -415,7 +415,13 @@ export type PassagePiece =
   | { kind: "text"; text: string }
   | { kind: "gap"; number: number };
 
-/** Split "(3) ____" markers out of a passage so inputs can sit inline. */
+/**
+ * Split "(3) ____" markers out of a passage so inputs can sit inline.
+ *
+ * `(0) ____` is a worked example, not an answer field: leave it in the text
+ * (the word-formation renderer prints its own example card above the passage)
+ * so it cannot become a blank input with no answer slot behind it.
+ */
 export function splitGaps(passage: string): PassagePiece[] {
   const pieces: PassagePiece[] = [];
   const pattern = /\((\d{1,2})\)\s*_{2,}/g;
@@ -424,6 +430,8 @@ export function splitGaps(passage: string): PassagePiece[] {
   let match: RegExpExecArray | null;
 
   while ((match = pattern.exec(passage)) !== null) {
+    if (Number(match[1]) === 0) continue;
+
     if (match.index > cursor) {
       pieces.push({ kind: "text", text: passage.slice(cursor, match.index) });
     }

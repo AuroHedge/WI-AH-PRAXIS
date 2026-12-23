@@ -35,6 +35,16 @@ import {
   parseCookies,
   serializeCookie,
 } from "../http.js";
+import {
+  AUTH_MAX_REQUESTS,
+  AUTH_WINDOW_MS,
+  REGISTRATION_COOLDOWN_MS,
+  THROTTLE_MAX_FAILURES,
+  THROTTLE_WINDOW_MS,
+  VISIT_RATE_MAX,
+  VISIT_RATE_WINDOW_MS,
+  createFixedWindowLimiter,
+} from "../rateLimit.js";
 import { normalizeUsername, usernameKey, validatePassword } from "../validate.js";
 import { buildMetrics } from "../metrics.js";
 import { isNewVisit, normalizeVisitorKey } from "../visits.js";
@@ -85,14 +95,22 @@ function loadSeed() {
 
 /* ---------------------------------------------------------------- limits */
 
-const AUTH_WINDOW_MS = 5 * 60 * 1000;
-const AUTH_MAX_REQUESTS = 40;
-
-const THROTTLE_WINDOW_MS = 15 * 60 * 1000;
-const THROTTLE_MAX_FAILURES = 8;
-
 const MAX_PROGRESS_BYTES = 8 * 1024;
 const MAX_NOTE_BYTES = 32 * 1024;
+
+/**
+ * A real hash of a throwaway string, so a login for a nonexistent account costs
+ * the same scrypt work as a wrong password. Minted once per warm instance.
+ */
+let dummyHashPromise = null;
+
+function dummyHash() {
+  if (!dummyHashPromise) {
+    dummyHashPromise = hashPassword("praxis-timing-equaliser-0");
+  }
+
+  return dummyHashPromise;
+}
 
 const PAPER_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -400,25 +418,84 @@ async function retryAfterFor(buckets) {
 }
 
 /**
- * Coarse in-process request limiter. Serverless instances come and go, so this
- * is only a cheap guard against a single hot instance; the KV-backed failure
- * throttle above is the real defence.
+ * Registration cooldown, stored in KV so it is shared between Function
+ * instances. The in-memory pending set closes the read-then-write race within
+ * one instance, where two concurrent registrations from the same address would
+ * otherwise both pass the initial check while hashing.
  */
-const hits = new Map();
+const pendingRegistrations = new Set();
 
-function rateLimit(req, name) {
-  const key = `${name}:${clientIp(req)}`;
-  const now = Date.now();
-  const entry = hits.get(key);
+function registrationKey(bucket) {
+  return `registration/${bucket}`;
+}
 
-  if (!entry || now - entry.start > AUTH_WINDOW_MS) {
-    hits.set(key, { start: now, count: 1 });
-    return;
+async function registrationRetryAfter(bucket) {
+  const row = await kv().get(registrationKey(bucket));
+
+  if (!row || typeof row.at !== "number") return 0;
+
+  const wait = row.at + REGISTRATION_COOLDOWN_MS - Date.now();
+
+  return wait > 0 ? Math.max(1, Math.ceil(wait / 1000)) : 0;
+}
+
+async function claimRegistration(bucket) {
+  if (pendingRegistrations.has(bucket)) return 1;
+
+  // Mark the claim before the first await so a concurrent request on this
+  // instance sees it; the in-memory set only closes the same-instance race.
+  pendingRegistrations.add(bucket);
+
+  try {
+    const retry = await registrationRetryAfter(bucket);
+
+    if (retry > 0) {
+      pendingRegistrations.delete(bucket);
+      return retry;
+    }
+
+    await kv().put(registrationKey(bucket), { at: Date.now() });
+  } catch (error) {
+    pendingRegistrations.delete(bucket);
+    throw error;
   }
 
-  entry.count += 1;
+  return 0;
+}
 
-  if (entry.count > AUTH_MAX_REQUESTS) {
+async function releaseRegistration(bucket) {
+  pendingRegistrations.delete(bucket);
+
+  try {
+    await kv().remove(registrationKey(bucket));
+  } catch {
+    // The cooldown is advisory; a failed cleanup must not mask the route error.
+  }
+}
+
+/**
+ * Coarse in-process request limiter. Serverless instances come and go, so this
+ * is only a cheap guard against a single hot instance; the KV-backed failure
+ * throttle above is the real defence. Keyed by account identity, not client
+ * address, so one caller behind a shared proxy cannot lock out everyone else.
+ */
+const authLimiter = createFixedWindowLimiter(AUTH_WINDOW_MS);
+const visitLimiter = createFixedWindowLimiter(VISIT_RATE_WINDOW_MS);
+
+function rateLimit(res, name, subject) {
+  const retry = authLimiter.hit(`${name}:${subject}`, AUTH_MAX_REQUESTS);
+
+  if (retry > 0) {
+    res.setHeader("Retry-After", String(retry));
+    throw new HttpError(429, "Слишком много запросов. Попробуйте позже.");
+  }
+}
+
+function rateLimitVisits(req, res) {
+  const retry = visitLimiter.hit(ipBucket(req), VISIT_RATE_MAX);
+
+  if (retry > 0) {
+    res.setHeader("Retry-After", String(retry));
     throw new HttpError(429, "Слишком много запросов. Попробуйте позже.");
   }
 }
@@ -495,14 +572,14 @@ const route = (method, pattern, handler) =>
 
 route("POST", /^\/api\/auth\/register$/, async (req, res) => {
   assertCsrfHeader(req);
-  rateLimit(req, "register");
 
   const body = await readJson(req);
   const username = normalizeUsername(body.username);
   const password = validatePassword(body.password);
   const key = usernameKey(username);
+  const buckets = [`user:${key}`];
 
-  const buckets = [ipBucket(req), `user:${key}`];
+  rateLimit(res, "register", key);
 
   if (await isThrottled(buckets)) {
     throw new HttpError(429, "Слишком много попыток. Попробуйте через 15 минут.");
@@ -512,15 +589,35 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
     throw new HttpError(409, "Это имя уже занято");
   }
 
-  const account = {
-    username,
-    usernameKey: key,
-    passwordHash: await hashPassword(password),
-    role: "student",
-    createdAt: Date.now(),
-  };
+  const registrationBucket = ipBucket(req);
+  const registrationWait = await claimRegistration(registrationBucket);
 
-  await kv().put(userKey(key), account);
+  if (registrationWait > 0) {
+    res.setHeader("Retry-After", String(registrationWait));
+    throw new HttpError(
+      429,
+      "С этого адреса аккаунты создаются слишком часто. Попробуйте позже."
+    );
+  }
+
+  let account;
+
+  try {
+    account = {
+      username,
+      usernameKey: key,
+      passwordHash: await hashPassword(password),
+      role: "student",
+      createdAt: Date.now(),
+    };
+
+    await kv().put(userKey(key), account);
+  } catch (error) {
+    await releaseRegistration(registrationBucket);
+    throw error;
+  }
+
+  pendingRegistrations.delete(registrationBucket);
   await clearFailures(buckets);
   await issueSession(req, res, account);
 
@@ -530,7 +627,6 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
 
 route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   assertCsrfHeader(req);
-  rateLimit(req, "login");
 
   const body = await readJson(req);
 
@@ -542,7 +638,9 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   }
 
   const key = usernameKey(username);
-  const buckets = [ipBucket(req), `user:${key}`];
+  const buckets = [`user:${key}`];
+
+  rateLimit(res, "login", key);
 
   if (await isThrottled(buckets)) {
     const retry = await retryAfterFor(buckets);
@@ -558,10 +656,10 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   const account = await findUser(key);
 
   // One hash comparison either way, so a missing account and a wrong password
-  // take the same time and do not enumerate users.
-  const ok = account
-    ? await verifyPassword(password, account.passwordHash)
-    : false;
+  // take the same time and do not enumerate users. The dummy digest is minted
+  // lazily once per instance, matching `server/index.js`.
+  const stored = account ? account.passwordHash : await dummyHash();
+  const ok = await verifyPassword(password, stored);
 
   if (!account || !ok) {
     await recordFailure(buckets);
@@ -638,8 +736,9 @@ route("GET", /^\/api\/auth\/me$/, async (req) => {
  */
 const VISIT_STAMPS_MAX = 500;
 
-route("POST", /^\/api\/visits$/, async (req) => {
+route("POST", /^\/api\/visits$/, async (req, res) => {
   assertCsrfHeader(req);
+  rateLimitVisits(req, res);
 
   const body = await readJson(req);
   const visitorKey = normalizeVisitorKey(body?.visitorKey);
@@ -668,11 +767,12 @@ route("POST", /^\/api\/visits$/, async (req) => {
 
 route("POST", /^\/api\/auth\/password$/, async (req, res) => {
   assertCsrfHeader(req);
-  rateLimit(req, "password");
 
   const session = await currentSession(req);
 
   if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  rateLimit(res, "password", session.account.usernameKey);
 
   const body = await readJson(req);
   const current = typeof body.currentPassword === "string" ? body.currentPassword : "";
@@ -696,11 +796,12 @@ route("POST", /^\/api\/auth\/password$/, async (req, res) => {
 
 route("POST", /^\/api\/auth\/delete$/, async (req, res) => {
   assertCsrfHeader(req);
-  rateLimit(req, "delete");
 
   const session = await currentSession(req);
 
   if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  rateLimit(res, "delete", session.account.usernameKey);
 
   const body = await readJson(req);
   const password = typeof body.password === "string" ? body.password : "";

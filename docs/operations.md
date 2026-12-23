@@ -8,7 +8,7 @@ Copy `.env.example` to `.env`. Never commit `.env` (it is in `.gitignore`).
 | ---------------- | ---------------- | ------------------------------------------------------------------ |
 | `HOST`           | `127.0.0.1`      | Interface. Use `0.0.0.0` only when something in front terminates TLS. |
 | `PORT`           | `8787`           | Port for the API and, in production, the SPA.                      |
-| `DATA_DIR`       | `./server/data`  | Directory holding `praxis.sqlite`, `modules/` and `listening/`. Must be on a persistent volume. |
+| `DATA_DIR`       | `./server/data`  | Directory holding `praxis.sqlite` and `modules/`. Must be on a persistent volume. |
 | `NODE_ENV`       | —                | `production` enables `dist/` serving, HSTS and the production CSP. |
 | `SECURE_COOKIES` | `1` in production | Adds `Secure` to the session cookie. Set `0` only for local HTTP.  |
 | `TRUST_PROXY`    | `0`              | Trust `X-Forwarded-For`. Enable only behind a proxy you control.    |
@@ -149,7 +149,7 @@ server. Any build of the same commit is byte-identical apart from asset hashes,
 and the server only needs the files the new `index.html` names:
 
 ```bash
-scp dist/assets/* dist/index.html dist/theme-boot.js <server>:~/praxis/dist/
+scp dist/assets/* dist/index.html dist/theme-boot.js <deploy-user>@<server>:/srv/praxis/dist/
 # then delete the previous build's index-*.{js,css} and pdf.min-*.js
 ```
 
@@ -158,22 +158,23 @@ rather than merge into it — a leftover `index-*.js` from an older build is dea
 weight, and `dist/index.html` names exactly one bundle:
 
 ```bash
-rm -rf ~/praxis/dist/assets && tar -xzf /tmp/dist.tgz -C ~/praxis/dist
+rm -rf /srv/praxis/dist/assets && tar -xzf /tmp/dist.tgz -C /srv/praxis/dist
 ```
 
 The box does not supervise the process: `pkill -f 'node server/index.js'`
 stops it, and until it is started again the domain returns 502. Restart it in
 the same script, detached from the SSH session, with the production env
-(`DATA_DIR` is the persistent volume, not the repo's `server/data`):
+(`DATA_DIR` is the persistent volume, not the repo's `server/data`; bind the
+loopback interface behind the TLS proxy):
 
 ```bash
-cd ~/praxis
-NODE_ENV=production HOST=0.0.0.0 PORT=8787 DATA_DIR=/home/student/praxis-data \
+cd /srv/praxis
+NODE_ENV=production HOST=127.0.0.1 PORT=8787 DATA_DIR=/var/lib/praxis \
   SECURE_COOKIES=1 TRUST_PROXY=1 \
-  nohup node server/index.js >> ~/praxis.log 2>&1 &
+  nohup node server/index.js >> /srv/praxis.log 2>&1 &
 ```
 
-Confirm with `https://praxis.letovo.tech/healthz` → `{"ok":true}`; the API has
+Confirm with `https://<your-host>/healthz` → `{"ok":true}`; the API has
 no `/api/health` route.
 
 After any client-only deploy, `git fetch origin main && git reset --hard
@@ -200,44 +201,27 @@ There are two live deployments, and **they do not update together**:
 
 | Host                       | Built by                     | Updates on `git push`? |
 | -------------------------- | ---------------------------- | ---------------------- |
-| `wi-ah-praxis.vercel.app`  | Vercel, from the git remote  | yes                    |
-| `praxis.letovo.tech`       | the self-hosted box above    | **no**                 |
+| `<project>.vercel.app`     | Vercel, from the git remote  | yes                    |
+| `<your-host>`              | the self-hosted box above    | **no**                 |
 
-`praxis.letovo.tech` resolves to `176.122.27.158`, the self-hosted container, not
-to Vercel. A pushed commit therefore reaches Vercel and *not* the domain the
-students use: the box stays on whatever it last checked out until someone pulls
-there. This has already shipped a wrong build once — the domain served a commit
-two behind for a day, so the 2024-25 papers looked absent from the live site
-while they were on Vercel the whole time.
+`<your-host>` resolves to the self-hosted container, not to Vercel. A pushed
+commit therefore reaches Vercel and *not* the domain the students use: the box
+stays on whatever it last checked out until someone pulls there. This has
+already shipped a wrong build once — the domain served a commit two behind for
+a day, so the 2024-25 papers looked absent from the live site while they were on
+Vercel the whole time.
 
 So a user-visible release is **two steps**, and the second is the one that
 matters:
 
 ```bash
 git push origin main                  # Vercel picks this up
-ssh praxis 'cd ~/praxis && git fetch origin main && git reset --hard origin/main'
+ssh <deploy-alias> 'cd /srv/praxis && git fetch origin main && git reset --hard origin/main'
 ```
 
-`praxis` is an SSH alias, not a plain host: port 22 only accepts a forced-command
-gateway, and the box itself sits behind it on port 12222. Put this in
-`~/.ssh/config` — `%d` is not expanded inside `ProxyCommand` here, so name the
-key literally:
-
-```ssh-config
-Host praxis-gw
-  HostName 176.122.27.158
-  User student
-  IdentityFile ~/.ssh/id_ed25519
-  BatchMode yes
-
-Host praxis
-  HostName 127.0.0.1
-  Port 12222
-  User student
-  IdentityFile ~/.ssh/id_ed25519
-  BatchMode yes
-  ProxyCommand ssh -T -i ~/.ssh/id_ed25519 student@176.122.27.158
-```
+Reach the box through your own SSH alias or bastion configured outside this
+repository; keep the host address, gateway port and key path in your private
+SSH config rather than in checked-in docs.
 
 Piping a script over stdin beats quoting inline commands — PowerShell mangles the
 Cyrillic and nested quotes that server paths contain. Write the file with LF
@@ -245,14 +229,14 @@ endings, or its last line fails with `$'\r': command not found` after the rest
 has already run:
 
 ```bash
-ssh praxis 'bash -s' < deploy.sh
+ssh <deploy-alias> 'bash -s' < deploy.sh
 ```
 
 After any build, confirm what the domain actually serves rather than trusting the
 push:
 
 ```bash
-curl -s https://praxis.letovo.tech/ | grep -o 'assets/index-[^"]*'
+curl -s https://<your-host>/ | grep -o 'assets/index-[^"]*'
 ```
 
 A bundle hash that is not the one in the working tree's `dist/index.html` means
@@ -541,9 +525,11 @@ Papers, grading, XP, history and progress are all unaffected too.
 
 Two other differences, both deliberate:
 
-- **Throttling is coarser.** The failure counter lives in Postgres, so it
-  survives across instances, but the in-process request limiter only sees one
-  warm instance at a time.
+- **Throttling is coarser.** The failure counter and the registration cooldown
+  live in Postgres, so they survive across instances, but the in-process request
+  limiter only sees one warm instance at a time. Auth limiter buckets are keyed
+  per account rather than per IP, for the same shared-address reason as the
+  SQLite backend.
 - **The session is a database row, not a signed token**, so revoking a session
   (logout, password change, account deletion) takes effect immediately
   everywhere. That is the same behaviour as the SQLite backend.
@@ -569,8 +555,9 @@ praxis.example.com {
 ```
 
 Then keep `HOST=127.0.0.1`, set `NODE_ENV=production`, and set `TRUST_PROXY=1`
-only if the proxy overwrites `X-Forwarded-For` (otherwise clients can spoof their
-IP and evade the per-IP throttle).
+only if the proxy overwrites `X-Forwarded-For` (otherwise clients can spoof
+their address for the registration cooldown and the best-effort visit cap; auth
+throttling itself is keyed per account, not per IP).
 
 Minimum nginx equivalent:
 
@@ -654,7 +641,7 @@ the same scrypt hashing the API uses and prints each password once.
 node scripts/create-accounts.mjs --prefix bp-tester- --count 29
 
 # named staff accounts with a role
-node scripts/create-accounts.mjs --role admin g_kudykov v_martynenko
+node scripts/create-accounts.mjs --role admin <admin-one> <admin-two>
 
 # rotate passwords that were lost after the first run
 node scripts/create-accounts.mjs --reset --prefix bp-tester- --count 29

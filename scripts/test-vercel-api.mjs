@@ -103,6 +103,7 @@ async function call(method, path, body) {
   return {
     status: response.status,
     body: text ? JSON.parse(text) : null,
+    retryAfter: response.headers.get("retry-after"),
   };
 }
 
@@ -658,6 +659,85 @@ console.log("\nserverless API");
     "the seed cannot be promoted by an override",
     studentLogin.body?.user?.role === "student",
     JSON.stringify(studentLogin.body?.user)
+  );
+}
+
+/**
+ * Limits added after the pentest: shared-IP auth safety, one registration per
+ * address cooldown, and a bounded anonymous visit endpoint.
+ */
+{
+  const victim = `locked-${Date.now().toString(36)}`;
+  let last;
+
+  for (let i = 0; i < 8; i += 1) {
+    last = await call("POST", "/api/auth/login", {
+      username: victim,
+      password: "wrong-password-1",
+    });
+  }
+
+  check("eight failures on one account leave it at 401", last.status === 401);
+
+  const locked = await call("POST", "/api/auth/login", {
+    username: victim,
+    password: "wrong-password-1",
+  });
+
+  check(
+    "the locked account is throttled with Retry-After",
+    locked.status === 429 && Number(locked.retryAfter) > 0,
+    `${locked.status} ${locked.retryAfter}`
+  );
+
+  const other = await call("POST", "/api/auth/login", {
+    username: `other-${Date.now().toString(36)}`,
+    password: "wrong-password-1",
+  });
+
+  check(
+    "the same IP can still try a different account",
+    other.status === 401,
+    `${other.status} ${JSON.stringify(other.body)}`
+  );
+}
+
+{
+  // The first registration from this address happened at the start of this
+  // script; a second one from the same 127.0.0.1 must be inside the cooldown.
+  const res = await call("POST", "/api/auth/register", {
+    username: `cooldown-${Date.now().toString(36)}`,
+    password: "another-good-9",
+  });
+
+  check(
+    "a second registration from the same IP is cooled down",
+    res.status === 429 && Number(res.retryAfter) > 0,
+    `${res.status} ${res.retryAfter} ${JSON.stringify(res.body)}`
+  );
+}
+
+{
+  let allowed = 0;
+
+  for (let i = 0; i < 120; i += 1) {
+    const res = await call("POST", "/api/visits", {
+      visitorKey: "visit-rate-limit-1",
+    });
+
+    if (res.status === 204) allowed += 1;
+  }
+
+  const capped = await call("POST", "/api/visits", {
+    visitorKey: "visit-rate-limit-1",
+  });
+
+  check(
+    "visits allow 120 requests then return 429",
+    allowed === 120 &&
+      capped.status === 429 &&
+      Number(capped.retryAfter) > 0,
+    `${allowed} ${capped.status} ${capped.retryAfter}`
   );
 }
 

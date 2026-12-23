@@ -7,7 +7,7 @@ anything, then produce findings first and changes second.
 
 Praxis LMS is an English Olympiad practice trainer for a school (Letovo). It
 serves three municipal-stage papers (grades 7–8, 9, 10–11) to a beta roster of
-34 accounts at `https://wi-ah-praxis.vercel.app`. It is a **trainer, not a
+34 accounts at `https://<project>.vercel.app`. It is a **trainer, not a
 proctored exam**: answer keys ship in the client bundle by design.
 
 - Frontend: React 19 + TypeScript + Vite 8, React Router 7, plain CSS with

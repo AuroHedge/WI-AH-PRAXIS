@@ -64,14 +64,28 @@ console.log("\nrewrite path recovery");
 }
 
 {
-  const res = await viaRewrite("POST", "auth/login", {
-    username: "g_kudykov",
-    password: "xgKCSShvCwKwW2cy",
+  const username = `rw-${Date.now().toString(36)}`;
+  const password = "rewrite-test-9";
+
+  const registered = await viaRewrite("POST", "auth/register", {
+    username,
+    password,
   });
 
   check(
-    "the beta account logs in through the rewrite",
-    res.status === 200 && res.text.includes("g_kudykov"),
+    "a throwaway account registers through the rewrite",
+    registered.status === 201 && registered.text.includes(username),
+    `${registered.status} ${registered.text}`
+  );
+
+  const res = await viaRewrite("POST", "auth/login", {
+    username,
+    password,
+  });
+
+  check(
+    "the throwaway account logs in through the rewrite",
+    res.status === 200 && res.text.includes(username),
     `${res.status} ${res.text}`
   );
 
