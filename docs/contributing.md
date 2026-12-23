@@ -17,6 +17,7 @@ Two more when the API is touched:
 ```bash
 npm run test:serverless   # api/index.js, both serverless flows
 npm run test:metrics      # server/metrics.js definitions
+npm run test:rate-limit   # self-hosted flood guards and rate-limit primitives
 ```
 
 `server/metrics.js` is shared by both API implementations, so a change there

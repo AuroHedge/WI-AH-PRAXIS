@@ -210,7 +210,7 @@ server/                 API (Node built-ins only)
   crypto.js             scrypt password hashing, token hashing, sha256
   http.js               HttpError, JSON/cookie helpers, CSRF, security headers
   throttle.js           SQLite-backed failure throttle
-  rateLimit.js          shared rate-limit constants and fixed-window limiter
+  rateLimit.js          shared rate-limit constants, fixed-window limiter, scrypt gate
   validate.js           username/password rules
 scripts/dev.mjs         run Vite + API together
 scripts/fix-lockfile-platforms.mjs  restore cross-platform optional bindings
@@ -262,7 +262,9 @@ in process memory, so a restart does not reset a lockout and multiple processes
 sharing the file enforce the same limit. Auth buckets are keyed per account,
 not per client address, because the production proxy collapses every caller to
 one bridge address; a per-IP bucket would let one attacker lock out the whole
-school.
+school. On the self-hosted process, a bounded scrypt gate caps concurrent
+password work and a per-account API limiter (900 requests / 5 minutes) bounds
+authenticated traffic without penalising other students behind the same proxy.
 
 **PDFs are files, and the folder is the catalogue.** A module file can be tens of
 megabytes; storing bytes as a BLOB would make every list query read the whole

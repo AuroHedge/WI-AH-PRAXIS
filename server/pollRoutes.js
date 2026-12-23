@@ -76,7 +76,7 @@ function parseStored(row) {
   }
 }
 
-export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }) {
+export function registerPollRoutes(route, { db, requireRateLimitedUser, assertAuthRequest }) {
   /* ---- student ---- */
 
   /**
@@ -87,7 +87,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
    * "готово" without a second request per poll.
    */
   route("GET", /^\/api\/polls$/, async (req, res) => {
-    const session = requireUser(req);
+    const session = requireRateLimitedUser(req, res);
 
     const rows = db
       .prepare("SELECT data FROM polls WHERE closed_at IS NULL ORDER BY id DESC")
@@ -132,7 +132,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
   });
 
   route("GET", /^\/api\/polls\/([^/]+)$/, async (req, res, params) => {
-    const session = requireUser(req);
+    const session = requireRateLimitedUser(req, res);
     const id = params[0];
 
     if (!POLL_ID_RE.test(id)) throw new HttpError(404, "Опрос не найден");
@@ -167,7 +167,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
   route("PUT", /^\/api\/polls\/([^/]+)\/answers$/, async (req, res, params) => {
     assertAuthRequest(req);
 
-    const session = requireUser(req);
+    const session = requireRateLimitedUser(req, res);
     const id = params[0];
 
     if (!POLL_ID_RE.test(id)) throw new HttpError(404, "Опрос не найден");
@@ -222,8 +222,8 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
 
   /* ---- admin ---- */
 
-  function requireAdmin(req) {
-    const session = requireUser(req);
+  function requireAdmin(req, res) {
+    const session = requireRateLimitedUser(req, res);
 
     if (session.role !== "admin") {
       throw new HttpError(403, "Недостаточно прав", "forbidden");
@@ -233,7 +233,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
   }
 
   route("GET", /^\/api\/admin\/polls$/, async (req, res) => {
-    requireAdmin(req);
+    requireAdmin(req, res);
 
     const polls = db
       .prepare("SELECT data FROM polls ORDER BY id DESC")
@@ -265,7 +265,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
 
   route("POST", /^\/api\/admin\/polls$/, async (req, res) => {
     assertAuthRequest(req);
-    requireAdmin(req);
+    requireAdmin(req, res);
 
     const body = await readJsonSafe(req);
 
@@ -299,7 +299,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
    */
   route("PATCH", /^\/api\/admin\/polls\/([^/]+)$/, async (req, res, params) => {
     assertAuthRequest(req);
-    requireAdmin(req);
+    requireAdmin(req, res);
 
     const id = params[0];
 
@@ -319,7 +319,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
   });
 
   route("GET", /^\/api\/admin\/polls\/([^/]+)$/, async (req, res, params) => {
-    requireAdmin(req);
+    requireAdmin(req, res);
 
     const id = params[0];
 
@@ -355,7 +355,7 @@ export function registerPollRoutes(route, { db, requireUser, assertAuthRequest }
 
   route("DELETE", /^\/api\/admin\/polls\/([^/]+)$/, async (req, res, params) => {
     assertAuthRequest(req);
-    requireAdmin(req);
+    requireAdmin(req, res);
 
     const id = params[0];
 

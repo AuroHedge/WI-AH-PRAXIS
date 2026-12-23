@@ -31,11 +31,16 @@ import {
   retryAfterFor,
 } from "./throttle.js";
 import {
+  API_RATE_MAX,
+  API_RATE_WINDOW_MS,
+  AUTH_MAX_CONCURRENT_SCRYPT,
   AUTH_MAX_REQUESTS,
+  AUTH_SCRYPT_QUEUE_MAX,
   AUTH_WINDOW_MS,
   VISIT_RATE_MAX,
   VISIT_RATE_WINDOW_MS,
   createFixedWindowLimiter,
+  createScryptGate,
 } from "./rateLimit.js";
 import {
   normalizeUsername,
@@ -58,6 +63,37 @@ const DUMMY_HASH = await hashPassword("praxis-timing-equaliser-0");
 
 const authLimiter = createFixedWindowLimiter(AUTH_WINDOW_MS);
 const visitLimiter = createFixedWindowLimiter(VISIT_RATE_WINDOW_MS);
+const apiLimiter = createFixedWindowLimiter(API_RATE_WINDOW_MS);
+const scryptGate = createScryptGate(
+  AUTH_MAX_CONCURRENT_SCRYPT,
+  AUTH_SCRYPT_QUEUE_MAX
+);
+
+/**
+ * Run expensive password hashing through the bounded concurrency gate.
+ *
+ * A per-username limiter stops one account from being hammered, but an
+ * attacker can rotate fresh usernames to force a hash on every attempt. This
+ * rejects the overflow instead of accumulating unlimited 32 MiB scrypt jobs.
+ */
+async function limitedScrypt(task) {
+  try {
+    return await scryptGate.run(task);
+  } catch (error) {
+    if (error?.code === "scrypt-busy") {
+      const busy = new HttpError(
+        429,
+        "Сервер занят. Попробуйте через несколько секунд.",
+        "busy"
+      );
+
+      busy.retryAfter = 5;
+      throw busy;
+    }
+
+    throw error;
+  }
+}
 
 /**
  * Coarse in-process request limiter for auth endpoints. The failure throttle
@@ -85,15 +121,43 @@ function rateLimitVisits(req, res) {
   }
 }
 
+/** Cap authenticated API traffic per account, not per shared proxy address. */
+function rateLimitApi(session, res) {
+  const retry = apiLimiter.hit(
+    `api:${session.username.toLowerCase()}`,
+    API_RATE_MAX
+  );
+
+  if (retry > 0) {
+    res.setHeader("Retry-After", String(retry));
+    throw new HttpError(429, "Слишком много запросов. Попробуйте позже.");
+  }
+}
+
 setInterval(() => {
   authLimiter.prune();
   visitLimiter.prune();
+  apiLimiter.prune();
 }, AUTH_WINDOW_MS).unref();
 
 function requireUser(req) {
   const session = currentSession(req);
 
   if (!session) throw new HttpError(401, "Требуется вход", "unauthenticated");
+
+  return session;
+}
+
+/**
+ * Resolve the session for an authenticated route and charge one API request to
+ * that account. Every authenticated read, write, module fetch and poll call
+ * goes through this, so a single account cannot flood the process; the bucket
+ * is keyed by account so the shared classroom proxy address is not punished.
+ */
+function requireRateLimitedUser(req, res) {
+  const session = requireUser(req);
+
+  rateLimitApi(session, res);
 
   return session;
 }
@@ -151,7 +215,7 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
   let passwordHash;
 
   try {
-    passwordHash = await hashPassword(password);
+    passwordHash = await limitedScrypt(() => hashPassword(password));
   } catch (error) {
     releaseRegistration(registrationBucket);
     throw error;
@@ -174,6 +238,7 @@ route("POST", /^\/api\/auth\/register$/, async (req, res) => {
   }
 
   clearFailures(...buckets);
+  invalidateSiteStats();
   issueSession(req, res, userId);
 
   sendJson(res, 201, { user: { username, role: "student" } });
@@ -215,7 +280,7 @@ route("POST", /^\/api\/auth\/login$/, async (req, res) => {
   // Always run one hash comparison so a missing account and a wrong password
   // take roughly the same time.
   const stored = user?.password_hash ?? DUMMY_HASH;
-  const ok = await verifyPassword(password, stored);
+  const ok = await limitedScrypt(() => verifyPassword(password, stored));
 
   if (!user || !ok) {
     recordFailure(...buckets);
@@ -323,12 +388,12 @@ route("POST", /^\/api\/auth\/password$/, async (req, res) => {
     .prepare("SELECT password_hash FROM users WHERE id = ?")
     .get(session.userId);
 
-  if (!user || !(await verifyPassword(current, user.password_hash))) {
+  if (!user || !(await limitedScrypt(() => verifyPassword(current, user.password_hash)))) {
     recordFailure(...buckets);
     throw new HttpError(401, "Текущий пароль неверен");
   }
 
-  const passwordHash = await hashPassword(next);
+  const passwordHash = await limitedScrypt(() => hashPassword(next));
 
   db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(
     passwordHash,
@@ -356,12 +421,13 @@ route("POST", /^\/api\/auth\/delete$/, async (req, res) => {
     .prepare("SELECT password_hash FROM users WHERE id = ?")
     .get(session.userId);
 
-  if (!user || !(await verifyPassword(password, user.password_hash))) {
+  if (!user || !(await limitedScrypt(() => verifyPassword(password, user.password_hash)))) {
     throw new HttpError(401, "Пароль неверен");
   }
 
   // ON DELETE CASCADE removes sessions, progress and notes with the account.
   db.prepare("DELETE FROM users WHERE id = ?").run(session.userId);
+  invalidateSiteStats();
 
   clearSessionCookie(res);
   sendEmpty(res, 204);
@@ -370,11 +436,30 @@ route("POST", /^\/api\/auth\/delete$/, async (req, res) => {
 /* ---- public stats ---- */
 
 /**
+ * Public counters, memoised per process for a minute like the Vercel function.
+ *
+ * Unauthenticated polling of `/api/stats` would otherwise re-scan and re-parse
+ * every progress row on each request, which is a cheap way to burn the single
+ * self-hosted process. Mutating routes invalidate the cache so a student's
+ * actual save (or a new/removed account) still shows up immediately.
+ */
+let statsCache = { at: 0, value: null };
+
+function invalidateSiteStats() {
+  statsCache = { at: 0, value: null };
+}
+
+/**
  * Aggregate counters for the login screen. Deliberately boring: how many
  * accounts exist and how many papers have been started. No usernames, no
  * per-user data.
  */
 route("GET", /^\/api\/stats$/, async (_req, res) => {
+  if (statsCache.value && Date.now() - statsCache.at < 60_000) {
+    sendJson(res, 200, statsCache.value);
+    return;
+  }
+
   const users = db.prepare("SELECT COUNT(*) AS n FROM users").get();
   const rows = db.prepare("SELECT data FROM progress").all();
 
@@ -396,7 +481,9 @@ route("GET", /^\/api\/stats$/, async (_req, res) => {
     }
   }
 
-  sendJson(res, 200, { users: Number(users?.n ?? 0), answers });
+  statsCache = { at: Date.now(), value: { users: Number(users?.n ?? 0), answers } };
+
+  sendJson(res, 200, statsCache.value);
 });
 
 /* ---- admin ---- */
@@ -414,7 +501,7 @@ route("GET", /^\/api\/stats$/, async (_req, res) => {
  * when the store is a network call.
  */
 route("GET", /^\/api\/admin\/accounts$/, async (req, res) => {
-  const session = requireUser(req);
+  const session = requireRateLimitedUser(req, res);
 
   if (session.role !== "admin") {
     throw new HttpError(403, "Недостаточно прав", "forbidden");
@@ -519,7 +606,7 @@ route("GET", /^\/api\/admin\/accounts$/, async (req, res) => {
  * session tokens, no per-student rows.
  */
 route("GET", /^\/api\/admin\/metrics$/, async (req, res) => {
-  const session = requireUser(req);
+  const session = requireRateLimitedUser(req, res);
 
   if (session.role !== "admin") {
     throw new HttpError(403, "Недостаточно прав", "forbidden");
@@ -602,7 +689,7 @@ const PAPER_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const MAX_PROGRESS_BYTES = 8 * 1024;
 
 route("GET", /^\/api\/progress$/, async (req, res) => {
-  const session = requireUser(req);
+  const session = requireRateLimitedUser(req, res);
 
   const rows = db
     .prepare("SELECT paper_id, data, updated_at FROM progress WHERE user_id = ?")
@@ -627,7 +714,7 @@ route("GET", /^\/api\/progress$/, async (req, res) => {
 route("PUT", /^\/api\/progress\/([^/]+)$/, async (req, res, params) => {
   assertAuthRequest(req);
 
-  const session = requireUser(req);
+  const session = requireRateLimitedUser(req, res);
   const paperId = params[0];
 
   if (!PAPER_ID_RE.test(paperId)) {
@@ -654,18 +741,22 @@ route("PUT", /^\/api\/progress\/([^/]+)$/, async (req, res, params) => {
        updated_at = excluded.updated_at`
   ).run(session.userId, paperId, payload, Date.now());
 
+  invalidateSiteStats();
+
   sendEmpty(res, 204);
 });
 
 route("DELETE", /^\/api\/progress\/([^/]+)$/, async (req, res, params) => {
   assertAuthRequest(req);
 
-  const session = requireUser(req);
+  const session = requireRateLimitedUser(req, res);
 
   db.prepare("DELETE FROM progress WHERE user_id = ? AND paper_id = ?").run(
     session.userId,
     params[0]
   );
+
+  invalidateSiteStats();
 
   sendEmpty(res, 204);
 });
@@ -673,7 +764,7 @@ route("DELETE", /^\/api\/progress\/([^/]+)$/, async (req, res, params) => {
 /* ---- small key/value slot for the focus timer + checklist ---- */
 
 route("GET", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
-  const session = requireUser(req);
+  const session = requireRateLimitedUser(req, res);
 
   const row = db
     .prepare("SELECT data, updated_at FROM notes WHERE user_id = ? AND slot = ?")
@@ -693,7 +784,7 @@ route("GET", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
 route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
   assertAuthRequest(req);
 
-  const session = requireUser(req);
+  const session = requireRateLimitedUser(req, res);
   const slot = params[0];
 
   if (!PAPER_ID_RE.test(slot)) throw new HttpError(400, "Некорректный слот");
@@ -718,11 +809,11 @@ route("PUT", /^\/api\/notes\/([^/]+)$/, async (req, res, params) => {
 
 /* ---- module library (developer PDFs) ---- */
 
-registerModuleRoutes(route, { requireUser, assertAuthRequest });
+registerModuleRoutes(route, { requireRateLimitedUser, assertAuthRequest });
 
 /* ---- authored polls ---- */
 
-registerPollRoutes(route, { db, requireUser, assertAuthRequest });
+registerPollRoutes(route, { db, requireRateLimitedUser, assertAuthRequest });
 
 /* ---- static SPA (production) ---- */
 
@@ -939,6 +1030,10 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (error instanceof HttpError) {
+        if (error.retryAfter) {
+          res.setHeader("Retry-After", String(error.retryAfter));
+        }
+
         sendJson(res, error.status, {
           error: error.message,
           ...(error.code ? { code: error.code } : {}),

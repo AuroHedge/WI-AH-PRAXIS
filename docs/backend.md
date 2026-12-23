@@ -18,7 +18,8 @@ http.createServer
      └─ try routes in order: method + RegExp on the pathname
         └─ handler(req, res, params)
              ├─ assertAuthRequest()   origin + CSRF (state-changing routes)
-             ├─ requireUser()         401 unless a valid session cookie
+             ├─ requireRateLimitedUser()  401 unless a valid session cookie,
+             │                         then charges the per-account API budget
              ├─ readJson(req)         validated JSON body
              └─ sendJson / sendEmpty
         └─ catch → HttpError becomes { error, code } with its status
@@ -45,8 +46,9 @@ same-origin and `HttpOnly`.
 - `201` → `{ "user": { "username": "artem_gulov" } }`, sets the session cookie.
 - `400` — invalid name or password (message explains the rule).
 - `409` — name already taken.
-- `429` — throttled, or the client address is still inside the registration
-  cooldown (`Retry-After` set).
+- `429` — throttled, the server's scrypt work queue is full (`code: "busy"`), or
+  the client address is still inside the registration cooldown (`Retry-After`
+  set).
 
 Username: 3–32 chars, `[a-zA-Z0-9._-]`, unique case-insensitively. Password:
 8–200 code points, at least one digit; letters are not required (a long passphrase
@@ -122,7 +124,10 @@ No authentication. Aggregate counters for the login screen.
 
 `answers` is the sum of every stored `sectionAnswered` snapshot across all
 progress rows — an approximation of "tasks worked through", deliberately
-anonymous.
+anonymous. Both implementations memoise the result for 60 s per instance and
+invalidate it on progress writes (the self-hosted server also does so on
+account creation and deletion), so anonymous polling cannot re-scan the whole
+progress table per request.
 
 #### `POST /api/visits`
 
@@ -543,7 +548,8 @@ Every failure uses the same envelope:
 ```
 
 Messages are Russian because they are surfaced directly in the UI. `code` is
-only set where the client branches on it (`unauthenticated`).
+only set where the client branches on it (`unauthenticated`) or to make a
+flood-guard refusal distinguishable (`busy`).
 
 | Status | Meaning                                                       |
 | ------ | ------------------------------------------------------------- |
@@ -553,7 +559,7 @@ only set where the client branches on it (`unauthenticated`).
 | 409    | username taken                                                |
 | 413    | body too large                                                |
 | 415    | wrong `Content-Type`                                          |
-| 429    | throttled (`Retry-After` set)                                 |
+| 429    | throttled or busy (`Retry-After` set)                         |
 | 500    | unexpected — logged, generic message returned                 |
 
 ## Database
@@ -656,12 +662,23 @@ lookup, and expired rows are pruned periodically.
 failures in 15 minutes → lockout with `Retry-After`. Counters are in SQLite so
 they survive restarts and are shared by every process using the file. A coarse
 in-memory limiter (40 auth requests / 5 min / account identity) additionally
-stops one account from burning CPU on scrypt. Neither auth bucket is keyed by
-the client address: the self-hosted box collapses every classroom caller to one
-bridge address, so IP-keyed auth buckets would let one attacker lock out the
-whole school. Account creation has its own per-address cooldown (one successful
-registration / 10 minutes), and anonymous visits have a per-address best-effort
-cap (120 requests / 10 minutes); those are the only address-keyed limits.
+stops one account from burning CPU on scrypt. Because rotating usernames could
+bypass that account-keyed limiter, the self-hosted server also runs every
+password hash and verification through a bounded scrypt concurrency gate
+(4 active jobs, 12 queued): overflow is refused immediately with `429`,
+`code: "busy"` and `Retry-After: 5` instead of piling up 32 MiB hash jobs.
+Neither auth bucket is keyed by the client address: the self-hosted box
+collapses every classroom caller to one bridge address, so IP-keyed auth
+buckets would let one attacker lock out the whole school.
+
+**Authenticated API budget.** Every authenticated read and write — progress,
+notes, modules, polls and the admin routes — charges a per-account in-memory
+bucket of 900 requests / 5 minutes. Exceeding it returns `429` with
+`Retry-After`; another account on the same shared address keeps its own budget.
+
+Account creation has its own per-address cooldown (one successful registration
+/ 10 minutes), and anonymous visits have a per-address best-effort cap (120
+requests / 10 minutes); those are the only address-keyed limits.
 
 **Enumeration.** Login answers are identical for "no such user" and "wrong
 password", and the dummy-hash timing equaliser removes the timing side channel.

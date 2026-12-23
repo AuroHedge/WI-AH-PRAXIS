@@ -529,7 +529,9 @@ Two other differences, both deliberate:
   live in Postgres, so they survive across instances, but the in-process request
   limiter only sees one warm instance at a time. Auth limiter buckets are keyed
   per account rather than per IP, for the same shared-address reason as the
-  SQLite backend.
+  SQLite backend. The bounded scrypt concurrency gate and the per-account
+  900 requests / 5 minutes authenticated API budget are self-hosted process
+  guards and are not part of the Vercel Function.
 - **The session is a database row, not a signed token**, so revoking a session
   (logout, password change, account deletion) takes effect immediately
   everywhere. That is the same behaviour as the SQLite backend.

@@ -22,6 +22,22 @@ export const VISIT_RATE_WINDOW_MS = 10 * 60 * 1000;
 export const VISIT_RATE_MAX = 120;
 
 /**
+ * Expensive scrypt work is gated by concurrency, not just per-username hits.
+ *
+ * `AUTH_MAX_REQUESTS` is keyed by account identity so one caller cannot lock
+ * out a classroom. That also means an attacker can rotate usernames to bypass
+ * the key and force one hash per request. Each hash allocates ~32 MiB, so this
+ * gate lets at most a handful run at once and rejects overflow with 429 before
+ * it can exhaust memory or starve legitimate logins.
+ */
+export const AUTH_MAX_CONCURRENT_SCRYPT = 4;
+export const AUTH_SCRYPT_QUEUE_MAX = 12;
+
+/** Per-account request cap for authenticated API routes. */
+export const API_RATE_WINDOW_MS = 5 * 60 * 1000;
+export const API_RATE_MAX = 900;
+
+/**
  * In-process fixed-window limiter.
  *
  * `hit()` returns 0 when the request is allowed, or the number of seconds until
@@ -60,5 +76,69 @@ export function createFixedWindowLimiter(windowMs) {
     },
 
     prune,
+
+    /** Exposed for tests and diagnostics; loopback is intentionally absent. */
+    size() {
+      return entries.size;
+    },
+  };
+}
+
+/**
+ * Bounded concurrency gate for expensive hashing.
+ *
+ * `run(fn)` resolves with `fn()` once a slot is free, or rejects with an Error
+ * whose `code` is `"scrypt-busy"` when both slots and queue are full. FIFO so
+ * legitimate logins already waiting are not repeatedly jumped by new floods.
+ */
+export function createScryptGate(maxConcurrent, maxQueue) {
+  let active = 0;
+  const queue = [];
+
+  const pump = () => {
+    while (active < maxConcurrent && queue.length > 0) {
+      const next = queue.shift();
+
+      active += 1;
+
+      Promise.resolve()
+        .then(next.fn)
+        .then(next.resolve, next.reject)
+        .finally(() => {
+          active -= 1;
+          pump();
+        });
+    }
+  };
+
+  return {
+    run(fn) {
+      if (active < maxConcurrent) {
+        active += 1;
+
+        return Promise.resolve()
+          .then(fn)
+          .finally(() => {
+            active -= 1;
+            pump();
+          });
+      }
+
+      if (queue.length >= maxQueue) {
+        const error = new Error("scrypt gate is full");
+
+        error.code = "scrypt-busy";
+
+        return Promise.reject(error);
+      }
+
+      return new Promise((resolve, reject) => {
+        queue.push({ fn, resolve, reject });
+      });
+    },
+
+    stats() {
+      return { active, queued: queue.length };
+    },
   };
 }

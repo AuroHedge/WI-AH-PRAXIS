@@ -20,6 +20,7 @@
     "accounts:import": "node scripts/import-seed-accounts.mjs",
     "db:secure": "node scripts/secure-db.mjs",
     "test:rls": "node scripts/test-rls-guard.mjs",
+    "test:rate-limit": "node scripts/test-rate-limit.mjs",
     "test:serverless": "node scripts/test-vercel-api.mjs && node scripts/test-vercel-rewrite.mjs",
     "test:metrics": "node scripts/test-metrics.mjs",
     "test:recommend": "node --import ./scripts/ts-resolve.mjs scripts/test-recommend.mjs",

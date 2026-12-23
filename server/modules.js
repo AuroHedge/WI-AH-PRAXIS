@@ -298,14 +298,14 @@ export function streamModule(req, res, id) {
 }
 
 /** Register the module routes. Called from `server/index.js`. */
-export function registerModuleRoutes(route, { requireUser, assertAuthRequest }) {
+export function registerModuleRoutes(route, { requireRateLimitedUser, assertAuthRequest }) {
   route("GET", /^\/api\/modules$/, async (req, res) => {
-    requireUser(req);
+    requireRateLimitedUser(req, res);
     sendJson(res, 200, { modules: listModules() });
   });
 
   route("GET", /^\/api\/modules\/(.+)\/file$/, async (req, res, params) => {
-    requireUser(req);
+    requireRateLimitedUser(req, res);
     streamModule(req, res, params[0]);
   });
 
@@ -314,7 +314,7 @@ export function registerModuleRoutes(route, { requireUser, assertAuthRequest }) 
    * so answer it with the same headers and no body rather than a 404.
    */
   route("HEAD", /^\/api\/modules\/(.+)\/file$/, async (req, res, params) => {
-    requireUser(req);
+    requireRateLimitedUser(req, res);
 
     const file = fromId(params[0]);
 
@@ -346,7 +346,7 @@ export function registerModuleRoutes(route, { requireUser, assertAuthRequest }) 
    */
   route("PUT", /^\/api\/modules\/(.+)$/, async (req, res, params) => {
     assertAuthRequest(req);
-    requireUser(req);
+    requireRateLimitedUser(req, res);
 
     setModulePages(params[0], (await readJson(req)).pages);
 
